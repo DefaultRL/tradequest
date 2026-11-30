@@ -1,5 +1,9 @@
 # 🎯 TradeQuest · Mon Desk BTC (Paris FR)
 
+[![Ouvrir TradeQuest Desk](https://img.shields.io/badge/🚀_ACCÉDER_AU_DESK_LIVE-defaultrl.github.io%2Ftradequest-2ee59d?style=for-the-badge)](https://defaultrl.github.io/tradequest/)
+
+> 🌐 **Application en ligne (24h/24) :** **[https://defaultrl.github.io/tradequest/](https://defaultrl.github.io/tradequest/)**
+
 **TradeQuest Desk** est un terminal d'aide à la décision et d'exécution dédié au trading de session sur Bitcoin (`BTCUSDT` et autres paires Spot/Perp), conçu dans un fichier HTML unique, **100 % autonome (zéro serveur, zéro dépendance externe)** et pensé pour tenir sur un seul écran sans défilement.
 
 Il automatise la lecture de confluence institutionnelle (**Session Strategy** calée sur l'heure de Paris), propose des entrées **Ordre Limit anti-FOMO** sur **FVG** (et **OTE Fibonacci** en 2e option), intègre la détection **OPR London & New York** (Scénarios A et B avec resets horaires stricts), cartographie les **murs d'ordres Whales sur** $\pm$ **10 000 USD** et embarque un **moteur de backtest jusqu'à 30 000 bougies** avec suggestions d'optimisation.
