@@ -1,4 +1,4 @@
-# 🎯 TradeQuest · Mon Desk BTC (Paris FR)
+# 🎯 TradeQuest · Dashobard Trading (Paris FR)
 
 **TradeQuest Desk** est un terminal d'aide à la décision et d'exécution dédié au trading de session sur Bitcoin (`BTCUSDT` et autres paires Spot/Perp), conçu dans un fichier HTML unique, **100 % autonome (zéro serveur, zéro dépendance externe)** et pensé pour tenir sur un seul écran sans défilement.
 
@@ -133,7 +133,7 @@ Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requ
 3. Dépose **`index.html`** et ce fichier **`README.md`** à la racine du dépôt puis valide via **Commit changes**.
 4. Ouvre **Settings > Pages**, sélectionne la branche **`main`** (`/ (root)`) sous *Build and deployment*, puis clique sur **Save**.
 5. Ton Desk est accessible 24h/24 en HTTPS à l'adresse :
-   `https://<ton-pseudo>.github.io/<nom-du-depot>/`
+   `https://DefaultRL.github.io/traderequest/`
 
 ---
 
