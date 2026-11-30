@@ -2,7 +2,7 @@
 
 **TradeQuest Desk** est un terminal d'aide à la décision et d'exécution dédié au trading de session sur Bitcoin (`BTCUSDT` et autres paires Spot/Perp), conçu dans un fichier HTML unique, **100 % autonome (zéro serveur, zéro dépendance externe)** et pensé pour tenir sur un seul écran sans défilement.
 
-Il automatise la lecture de confluence institutionnelle (**Session Strategy** calée sur l'heure de Paris), propose des entrées **Ordre Limit anti-FOMO** sur **FVG** (et **OTE Fibonacci** en 2e option), cartographie les **murs d'ordres Whales sur $\pm$ 10 000 USD** et intègre un **moteur de backtest jusqu'à 30 000 bougies** avec suggestions d'optimisation.
+Il automatise la lecture de confluence institutionnelle (**Session Strategy** calée sur l'heure de Paris), propose des entrées **Ordre Limit anti-FOMO** sur **FVG** (et **OTE Fibonacci** en 2e option), intègre la détection **OPR London & New York** (Scénarios A et B avec resets horaires stricts), cartographie les **murs d'ordres Whales sur** $\pm$ **10 000 USD** et embarque un **moteur de backtest jusqu'à 30 000 bougies** avec suggestions d'optimisation.
 
 ## ✨ Fonctionnalités Principales
 
@@ -14,11 +14,11 @@ Il automatise la lecture de confluence institutionnelle (**Session Strategy** ca
 
   * **Mode `REST` :** scanner HTTP classique à la demande conservé avec bouclier anti-ban automatique et bascule multi-exchange de secours.
 
-* **Graphique `<canvas>` Haute Précision (façon TradingView) :** zoom molette ancré sous le curseur, navigation horizontale dans le passé, étirement vertical de l'axe des prix, réticule OHLC et filtres de couches individuels.
+* **Graphique `<canvas>` Haute Précision (façon TradingView) :** zoom molette ancré sous le curseur, navigation horizontale dans le passé, étirement vertical de l'axe des prix, réticule OHLC et filtres de couches individuels (`Position`, `FVG`, `OTE`, `OPR`, `Asie`, `Swings`, `PDH/PDL`, `SMA200`, `Whales`, `Textes`).
 
 * **Ticket d'Ordre Calibré au Risque :** calcul instantané du prix d'entrée Limit (arrondi à 10 USD), du Stop Loss structurel, du Take Profit et de la taille exacte du lot en BTC selon ton capital et ton levier.
 
-* **Radar Whales ($\pm$ 10 000 USD) & Funding 8h :** agrégation multi-carnets (Spot + Perp + Deep Book USD) filtrée par paliers psychologiques ronds (100 USD à 2 000 USD), courbe de profondeur cumulée et flux Taker/CVD (affichés à titre purement informatif, hors vote).
+* **Radar Whales (**$\pm$ **10 000 USD) & Funding 8h :** agrégation multi-carnets (Spot + Perp + Deep Book USD) filtrée par paliers psychologiques ronds (100 USD à 2 000 USD), courbe de profondeur cumulée et flux Taker/CVD (affichés à titre purement informatif, hors vote).
 
 * **Backtest Walk-Forward & Auto-Optimiseur :** simulation chronologique sans biais de lecture du futur jusqu'à 30 000 bougies avec encart de suggestions automatiques applicables en un clic.
 
@@ -30,17 +30,37 @@ Toutes les heures et clôtures journalières sont verrouillées sur le fuseau ho
 
 À chaque mise à jour, le moteur évalue 5 critères directionnels indépendants (visualisés sous forme d'anneau à 5 segments et de liste détaillée) :
 
-| # | Condition | Paramétrage | Règle de validation |
+| \# | Condition | Paramétrage | Règle de validation |
 | :--- | :--- | :--- | :--- |
 | **1** | **SMA 200** | **Verrouillée en `30m`** | Prix $>$ SMA 200 (`30m`) = **Long** · Prix $<$ SMA 200 (`30m`) = **Short** (quelle que soit l'unité de temps affichée). |
 | **2** | **Daily Bias (TFO)** | Bougies `1d` closes | Compare la clôture d'hier ($J-1$) au haut/bas d'avant-hier ($J-2$) pour déterminer si le marché cible **PDH** (haut d'hier) ou **PDL** (bas d'hier). |
 | **3** | **Jour de Paris** | Ouverture à `00h00 FR` | Compare le prix actuel au prix d'ouverture de minuit à Paris (bougie du jour haussière ou baissière). |
 | **4** | **Sweep Asie** | **Verrouillée `00h00-08h00 FR`** | Passage sous le bas d'Asie après `08h00` suivi d'une réintégration au-dessus = **Long** (et inversement sur le haut d'Asie = **Short**). |
-| **5** | **Dynamique OPR / NY** | `09h-10h`, `15h30-16h30`, `16h-17h`, `20h-21h` | Positionnement du prix par rapport au pivot médian de la session New York / Asie et horloge de compte à rebours OPR en direct. |
+| **5** | **Signal OPR (LDN / NY)** | **LDN `09h45-10h00` (Reset `13h00`)** <br> **NY `15h30-15h45` (Reset `23h00`)** | Valide **Scénario A** (clôture hors de l'OPR) ou **Scénario B** (mèche de Sweep hors OPR suivie d'une clôture réintégrée). |
+
+### Fonctionnement Détaillé de l'OPR (Opening Price Range)
+
+L'outil isole les 15 premières minutes d'ouverture institutionnelle européenne et américaine (y compris lorsque tu consultes le graphique en `30m`, `1h` ou `4h` grâce au flux `15m` lu en arrière-plan) :
+
+* **Scénarios validés sur bougies clôturées :**
+  * **Scénario A (*OPR Breakout*) :** une bougie clôture franchement au-dessus de l'`OPR High` (**Long**) ou en dessous de l'`OPR Low` (**Short**).
+  * **Scénario B (*OPR Sweep / Judas*) :** une mèche chasse la liquidité sous l'`OPR Low` puis la bougie clôture de nouveau à l'intérieur du range (**Long**), ou inversement au-dessus de l'`OPR High` (**Short**).
+
+* **Chronologie quotidienne et Resets stricts (heure de Paris) :**
+
+| Plage horaire (Paris FR) | État de la condition n°5 (`OPR`) | Comportement sur le Desk & en Backtest |
+| :--- | :--- | :--- |
+| **`00h00 - 09h45`** | **Neutre** (*Attente OPR London*) | Seuls les setups alignant déjà les 4 autres critères (`4/4`) peuvent valider le `4/5`. |
+| **`09h45 - 10h00`** | **Neutre** (*Formation OPR London*) | Phase d'observation de 15 min : construction des bornes `OPR High`, `OPR Low` et `OPR Mid`. |
+| **`10h00 - 13h00`** | **OPR London Actif** | Évaluation en direct des **Scénarios A & B** (tracé indigo sur le graphique). |
+| **`13h00 - 15h30`** | **Neutre (Reset London à `13h00`)** | Remise à zéro automatique du vote OPR et arrêt du tracé London à `13h00` pile. |
+| **`15h30 - 15h45`** | **Neutre** (*Formation OPR NY*) | Phase d'observation des 15 premières minutes d'ouverture de Wall Street. |
+| **`15h45 - 23h00`** | **OPR NY Actif** | Évaluation en direct des **Scénarios A & B** (tracé orange sur le graphique). |
+| **`23h00 - 00h00`** | **Neutre (Reset NY à `23h00`)** | Remise à zéro automatique du vote OPR et arrêt du tracé NY à `23h00` pile. |
 
 ### Validation Stricte ($\ge$ 4/5 minimum)
 
-* Un setup n'est validé que si **au moins 4 conditions sur 5** pointent dans la même direction, avec alignement sur la SMA 200 (`30m`), présence d'une FVG fraîche et ratio rendement/risque suffisant.
+* Un setup n'est validé que si **au moins 4 conditions sur 5** pointent dans la même direction, avec alignement sur la SMA 200 (`30m`), présence d'une zone d'entrée valide et ratio rendement/risque suffisant.
 
 * En dessous de 4/5, le Desk passe automatiquement en statut **`EN ATTENTE`** en indiquant précisément les critères manquants pour éviter tout trade impulsif.
 
@@ -69,11 +89,11 @@ L'outil interdit les entrées au marché pour éliminer le FOMO : toutes les ent
 * **Calculateur de Position :** la quantité de BTC ($Q_{\text{BTC}}$) à engager est ajustée selon ton capital $C$, ton pourcentage de risque $r$, ton levier maximal $L_{\max}$, le prix d'entrée $E$ et le Stop Loss $S$ :
 
 $$
-R_{\text{eff}} = \min\left(C \times \frac{r}{100},\; \frac{C \times L_{\max}}{E} \times |E - S|\right)
+R_{\text{eff}} = \min\left(C \times \frac{r}{100},\; \frac{C \times L_{\max}}{E} \times \vert{}E - S\vert{}\right)
 $$
 
 $$
-Q_{\text{BTC}} = \frac{R_{\text{eff}}}{|E - S|} \qquad \text{et} \qquad \text{RR} = \frac{|TP - E|}{|E - S|}
+Q_{\text{BTC}} = \frac{R_{\text{eff}}}{\vert{}E - S\vert{}} \qquad \text{et} \qquad \text{RR} = \frac{\vert{}TP - E\vert{}}{\vert{}E - S\vert{}}
 $$
 
 * Chaque carte du ticket (`1A`, `1B`, `SL`, `TP`, `Lot`) copie sa valeur exacte dans le presse-papiers en un clic.
@@ -82,7 +102,7 @@ $$
 
 Ces deux modules sont **strictement informatifs** : ils n'influencent jamais le score des 5 conditions.
 
-* **Radar Ordres Whales sur $\pm$ 10 000 USD :**
+* **Radar Ordres Whales sur** $\pm$ **10 000 USD :**
 
   * Fusionne la liquidité **Binance Spot** (`USDT`, `USDC`, `FDUSD`), **Binance Futures** (`USD-M`, `COIN-M`) et un flux **Deep Book USD** pour couvrir un corridor réel de -10 000 USD à +10 000 USD autour du prix actuel.
 
@@ -98,17 +118,21 @@ Ces deux modules sont **strictement informatifs** : ils n'influencent jamais le 
 
 L'onglet **Backtest** évalue objectivement la stratégie dans le passé sur l'unité de temps choisie :
 
-* **Jusqu'à 30 000 bougies d'historique :** pagination automatique par blocs de 1 000 bougies sur l'API Binance (1 000, 3 000, 5 000, 10 000, 20 000 ou 30 000 bougies) avec recalcul continu de la SMA 200 (`30m`).
+* **Jusqu'à 30 000 bougies d'historique :** pagination automatique par blocs de 1 000 bougies sur l'API Binance (1 000, 3 000, 5 000, 10 000, 20 000 ou 30 000 bougies) avec recalcul continu de la SMA 200 (`30m`) et de la précision OPR `15m`.
 
-* **Zéro biais sur le futur (*No Look-Ahead*) :**
+* **Zéro biais sur le futur (*No Look-Ahead*) & Resets OPR respectés :**
 
   * À chaque bougie $i$, seuls les prix passés ($\le i$) sont connus.
 
-  * Un ordre Limit non touché est annulé si le prix atteint le `TP`, casse le `SL` avant exécution, ou dépasse sa durée d'expiration (16 bougies par défaut).
+  * Un ordre Limit en attente est annulé si le prix atteint le `TP`, casse le `SL` avant exécution, dépasse sa durée d'expiration (16 bougies par défaut), ou **atteint l'heure de Reset OPR (`13h00` pour London / `23h00` pour NY)** lorsque la validité du setup reposait sur le vote OPR.
 
   * Priorité pessimiste : si une bougie touche à la fois le `SL` et le `TP`, une perte ($-1\text{R}$) est systématiquement comptabilisée.
 
-* **Encart Suggestions d'Optimisation :** teste en arrière-plan plusieurs variantes de règles (`Break-Even à +1R`, `SMA 200 obligatoire`, `Score 5/5`, `Créneaux OPR seuls`, `RR minimum`, `Expiration courte`, filtre `Long/Short`) et propose les meilleures améliorations chiffrées applicables en un clic.
+* **Filtres OPR & Encart Suggestions d'Optimisation :**
+
+  * Permet de comparer en un clic les modes `OPR: Libre (A+B)`, `OPR Obligatoire (A+B)`, `OPR Scénario A seul` (*Breakout*) et `OPR Scénario B seul` (*Sweep*), avec affichage séparé des performances `OPR A` et `OPR B`.
+
+  * Teste en arrière-plan plusieurs variantes (`Break-Even à +1R`, `SMA 200 obligatoire`, `Score 5/5`, `Filtres OPR`, `RR minimum`, `Expiration courte`, `Long/Short`) et propose les 3 meilleures améliorations chiffrées applicables en un clic.
 
 * **Inspection Visuelle :** cliquer sur n'importe quel trade historique centre automatiquement le graphique principal sur ce setup passé avec son tracé `Entrée / SL / TP`.
 
@@ -131,11 +155,11 @@ En cas de détection d'un code `-1003`, un bouclier met automatiquement en pause
 
 * **Clic-glisser sur l'axe des prix (à droite) :** étirer ou compresser manuellement l'échelle verticale.
 
-* **Bouton `10k` ($\pm$ 10 000 USD) :** élargir l'axe vertical en un clic pour visualiser simultanément tous les murs Whales entre -10 000 USD et +10 000 USD.
+* **Bouton `10k` (**$\pm$ **10 000 USD) :** élargir l'axe vertical en un clic pour visualiser simultanément tous les murs Whales entre -10 000 USD et +10 000 USD.
 
 * **Double-clic (ou bouton `Auto`) :** réinitialiser le cadrage automatique sur l'ordre actif.
 
-* **Filtres de notations (barre du haut) :** activer ou masquer individuellement `Position`, `FVG`, `OTE (Opt.2)`, `Swings`, `PDH/PDL`, `Asie`, `SMA200`, `Whales`, `Textes`, ou basculer en graphique vierge via `Nu / Tout`.
+* **Filtres de notations (barre du haut) :** activer ou masquer individuellement `Position`, `FVG`, `OTE (Opt.2)`, `Swings`, `PDH/PDL`, `Asie`, `OPR`, `SMA200`, `Whales`, `Textes`, ou basculer en graphique vierge via `Nu / Tout`.
 
 ## 🚀 Installation & Hébergement (GitHub Pages H24)
 
@@ -143,7 +167,7 @@ Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requ
 
 ### Utilisation locale
 
-1. Télécharge le fichier HTML principal.
+1. Télécharge le fichier HTML principal (`TradeQuest-Desk-Simple-2026-v8.html`).
 
 2. Ouvre-le simplement par double-clic dans n'importe quel navigateur moderne (Chrome, Brave, Edge, Firefox, Safari).
 
@@ -158,7 +182,7 @@ Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requ
 4. Ouvre **Settings > Pages**, sélectionne la branche **`main`** (`/ (root)`) sous *Build and deployment*, puis clique sur **Save**.
 
 5. Ton Desk est accessible 24h/24 en HTTPS à l'adresse :
-   `https://DefaultRL.github.io/tradequest/`
+   `https://<ton-pseudo>.github.io/<nom-du-depot>/`
 
 ## 🔒 Confidentialité & Avertissement
 
