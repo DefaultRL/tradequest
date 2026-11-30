@@ -669,7 +669,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       </div>
     </div>
 
-    <div class="opr-pill mono" id="oprBadge" title="Créneaux OPR Paris : 09h-10h, 15h30-16h30, 16h-17h, 20h-21h">
+    <div class="opr-pill mono" id="oprBadge" title="OPR London : 09h45–10h00 (Reset 13h00) · OPR NY : 15h30–15h45 (Reset 23h00) · Scénarios A (Breakout) & B (Sweep) — Heure de Paris">
       <span class="dot"></span>
       <span id="oprText">PARIS FR…</span>
     </div>
@@ -987,7 +987,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div class="j-card"><b>🖱️ Manipuler le graphique comme sur TradingView</b><span style="color:var(--mut)">• <b>Molette :</b> zoomer / dézoomer sous le curseur (jusqu'à 1000 bougies).<br>• <b>Clic-glisser :</b> naviguer dans le passé · <b>Axe droit :</b> étirer les prix.<br>• <b>Barres entre les blocs :</b> glisse-les pour agrandir le graphique ou les signaux.</span></div>
       <div class="j-card"><b>🧲 1A. Entrée FVG (Prioritaire) + 1B. Option OTE (2e choix)</b><span style="color:var(--mut)">Par défaut, le plan sélectionne toujours <b>1A. Entrée FVG</b> (bord de la dernière FVG d'impulsion, arrondi à 10 $) dès qu'au moins <b>4 conditions sur 5</b> sont réunies. La zone <b>1B. OTE Fibo (62%–79%, opt. 70,5 %)</b> est proposée uniquement en <b>2e option d'entrée</b> (repli plus profond) : clique dessus si tu souhaites l'utiliser.</span></div>
-      <div class="j-card"><b>📊 Backtest Étendu (jusqu'à 30 000 bougies) & Suggestions</b><span style="color:var(--mut)">Ouvre l'onglet <b>📊 Backtest</b> pour charger jusqu'à 30 000 bougies Binance et consulter l'encart <b>💡 Suggestions</b> qui teste automatiquement les filtres (`SMA200 obligatoire`, `Break-Even +1R`, `OPR seuls`, `RR ≥ 1.5`) et te propose en 1 clic les réglages les plus rentables.</span></div>
+      <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
+      <div class="j-card"><b>📊 Backtest Étendu (jusqu'à 30 000 bougies) & Suggestions</b><span style="color:var(--mut)">Ouvre l'onglet <b>📊 Backtest</b> pour charger jusqu'à 30 000 bougies Binance et comparer automatiquement les filtres (`SMA200 obligatoire`, `Break-Even +1R`, `OPR Obligatoire / Scénario A / Scénario B`, `RR ≥ 1.5`).</span></div>
       <div class="j-card"><b>🛑 Stop Loss & ✅ Take Profit automatiques</b><span style="color:var(--mut)">Placés sur le dernier grand creux (Swing Low) et grand sommet (Swing High) de l'unité de temps choisie en haut (`5m`, `15m`, `30m`, `1h`, `4h`).</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
@@ -1075,7 +1076,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const STORE_KEY = 'tq1';
 
-const DEFAULT_STRAT = { minScore: 4, reqSma: true, oprOnly: false, minRr: 1.4, beAt1R: true, maxWait: 16, dirFilter: 'BOTH', entrySource: 'fvg' };
+const DEFAULT_STRAT = { minScore: 4, reqSma: true, oprOnly: false, oprFilter: 'ALL', minRr: 1.4, beAt1R: true, maxWait: 16, dirFilter: 'BOTH', entrySource: 'fvg' };
 let S = { cap: 100000, start: 100000, risk: 0.5, lev: 5, prof: 'pf', xp: 0, streak: 0, best: 0, an: 0, tr: [], edge: false, tf: '15m', rightW: 405, dockH: 162, connMode: 'ws', entryMode: 'fvg', whaleStep: 500, whaleView: 'all', whaleSrc: 'deep', ch: null, strat: Object.assign({}, DEFAULT_STRAT) };
 try {
   const raw = localStorage.getItem(STORE_KEY);
@@ -1088,7 +1089,7 @@ try {
 const PLAN = { pf: { n: 'Propfirm', trades: 5 }, pr: { n: 'Compte propre', trades: 6 } };
 const MACRO_ITEMS = [
   'Annonces US (14h30 & 16h00 Paris FR) : vérifie toujours le calendrier économique avant de laisser un ordre Limit actif.',
-  'Ouverture US (15h30 Paris FR) : pic de volatilité idéal pour attendre un Sweep puis un retour calme en FVG.',
+  'OPR London (09h45–10h00 → Reset 13h00) & OPR NY (15h30–15h45 → Reset 23h00) : attends la fin des 15 min de formation, puis valide une cassure clôturée (Scénario A) ou un Sweep + réintégration (Scénario B) avant de poser ton Limit.',
   'Règle d’or anti-FOMO : laisse le prix venir toucher ton ordre Limit, ne poursuis jamais le marché.'
 ];
 const GLOSSARY_TIPS = {
@@ -1096,17 +1097,17 @@ const GLOSSARY_TIPS = {
   tfo: 'Compare la clôture d’hier au haut/bas d’avant-hier (Paris FR) pour cibler PDH ou PDL.',
   paris: 'Couleur de la journée depuis minuit (00h00 heure de Paris).',
   asia: 'Session Asie verrouillée sur 00h00–08h00 Paris FR. Passage sous le bas puis retour au-dessus = Sweep Asia Low.',
-  opr: 'Créneaux clés d’exécution à Paris : 09h-10h, 15h30-16h30, 16h-17h, 20h-21h.'
+  opr: 'OPR London (09h45–10h00, reset à 13h00) & OPR NY (15h30–15h45, reset à 23h00). Valide Scénario A (clôture hors OPR) et Scénario B (Sweep hors OPR + réintégration).'
 };
 
-let K_EXEC = null, K_30M = null, K_1D = null;
+let K_EXEC = null, K_15M = null, K_30M = null, K_1D = null;
 let C_CACHE = null, SW_CACHE = null, FVG_CACHE = null;
 let OB_RAW = null, OB_DATA = null, FR_DATA = null;
 let BT_RES = null, BT_FOCUS = null;
 let blobs = [], lastRes = null, activeEdgeSide = null, sample = null;
 
 let CH = Object.assign(
-  { pos: true, fvg: true, ote: true, swings: true, pdhl: false, asia: true, sma200: true, walls: true, labels: true },
+  { pos: true, fvg: true, ote: true, opr: true, swings: true, pdhl: false, asia: true, sma200: true, walls: true, labels: true },
   (S.ch && typeof S.ch === 'object') ? S.ch : {}
 );
 let VIEW = { barCount: 125, endIdx: null, autoScale: true, priceScale: 1.0, priceOffset: 0, hoverX: null, hoverY: null };
@@ -1192,21 +1193,63 @@ function getParisOffsetStr(ts = Date.now()) {
   } catch (e) { return '+01:00'; }
 }
 
+let LAST_OPR_PHASE = '';
+function fmtDurMin(mins) {
+  const d = Math.max(0, Math.round(mins));
+  return d >= 60 ? `${Math.floor(d / 60)}H${String(d % 60).padStart(2, '0')}` : `${d} MIN`;
+}
+function getOprPhaseKey(m) {
+  if (m < 585) return 'WAIT_LDN';
+  if (m < 600) return 'FORM_LDN';
+  if (m < 780) return 'ACT_LDN';
+  if (m < 930) return 'RESET_LDN';
+  if (m < 945) return 'FORM_NY';
+  if (m < 1380) return 'ACT_NY';
+  return 'RESET_NY';
+}
 function updateOprClock() {
   const nowP = pp(Date.now()), m = nowP.m;
-  const wins = [[540, 600, '09H-10H'], [930, 990, '15H30-16H30'], [960, 1020, '16H-17H'], [1200, 1260, '20H-21H']];
-  const act = wins.find(w => m >= w[0] && m < w[1]);
   const el = $('#oprText');
-  if (act) {
-    el.textContent = `OPR ACTIF (${act[2]}) · FIN DANS ${act[1] - m} MIN`;
+  const dot = $('#oprBadge .dot');
+  const phase = getOprPhaseKey(m);
+  let col = 'var(--cyan)';
+
+  if (phase === 'FORM_LDN') {
+    col = 'var(--warn)';
+    el.textContent = `FORMATION OPR LONDON (09H45-10H) · FIN ${600 - m} MIN`;
+  } else if (phase === 'ACT_LDN') {
+    col = 'var(--good)';
+    el.textContent = `OPR LONDON ACTIF · RESET 13H DANS ${fmtDurMin(780 - m)} · ${nowP.hm} FR`;
+  } else if (phase === 'RESET_LDN') {
+    col = 'var(--mut)';
+    el.textContent = `RESET LONDON (13H) · OPR NY DANS ${fmtDurMin(930 - m)} · ${nowP.hm} FR`;
+  } else if (phase === 'FORM_NY') {
+    col = 'var(--warn)';
+    el.textContent = `FORMATION OPR NY (15H30-15H45) · FIN ${945 - m} MIN`;
+  } else if (phase === 'ACT_NY') {
+    col = 'var(--good)';
+    el.textContent = `OPR NY ACTIF · RESET 23H DANS ${fmtDurMin(1380 - m)} · ${nowP.hm} FR`;
+  } else if (phase === 'RESET_NY') {
+    col = 'var(--mut)';
+    el.textContent = `RESET NY (23H) · OPR LDN DANS ${fmtDurMin(1440 - m + 585)} · ${nowP.hm} FR`;
   } else {
-    const nx = wins.find(w => w[0] > m);
-    const diff = nx ? (nx[0] - m) : (1440 - m + wins[0][0]);
-    el.textContent = `PROCHAIN OPR DANS ${Math.floor(diff / 60)}H${String(diff % 60).padStart(2, '0')} · ${nowP.hm} FR`;
+    col = 'var(--cyan)';
+    el.textContent = `PROCHAIN OPR LONDON (09H45) DANS ${fmtDurMin(585 - m)} · ${nowP.hm} FR`;
   }
+
+  if (dot) {
+    dot.style.background = col;
+    dot.style.boxShadow = `0 0 8px ${col}`;
+  }
+
+  // Bascule / Reset automatique en direct aux heures charnières (09h45, 10h00, 13h00, 15h30, 15h45, 23h00)
+  if (LAST_OPR_PHASE && LAST_OPR_PHASE !== phase && K_EXEC && K_EXEC.length > 5) {
+    renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+  }
+  LAST_OPR_PHASE = phase;
 }
 updateOprClock();
-setInterval(updateOprClock, 20000);
+setInterval(updateOprClock, 15000);
 
 function roundEntry10(v) {
   const n = +v;
@@ -1998,7 +2041,227 @@ function buildSma200Series30m(k30, kFallback) {
   return { last: pts.length ? pts[pts.length - 1].v : null, pts };
 }
 
-function calcIndicators(K, k30Opt, k1dOpt) {
+/* --- MOTEUR OPR LONDON (09h45–10h00 → RESET 13h00) & OPR NY (15h30–15h45 → RESET 23h00) --- */
+function evalOprScenariosAB(oprRange, closedPostBars, sessLbl, resetLbl) {
+  if (!oprRange || !(oprRange.hi > 0 && isFinite(oprRange.lo))) {
+    return { etat: 'aucun', vote: 0, scenario: 'NONE', note: `${sessLbl} indisponible` };
+  }
+  if (!closedPostBars || !closedPostBars.length) {
+    return {
+      etat: 'aucun', vote: 0, scenario: 'WAIT_CLOSE',
+      note: `${sessLbl} (${f(oprRange.lo, 0)}–${f(oprRange.hi, 0)} $) · Attente clôture`
+    };
+  }
+
+  const bLast = closedPostBars[closedPostBars.length - 1];
+  // Scénario A : Cassure d'impulsion clôturée hors du range OPR
+  if (bLast.c > oprRange.hi) {
+    return {
+      etat: 'long', vote: 1, scenario: 'A',
+      note: `Scén. A · Breakout ${sessLbl} > ${f(oprRange.hi, 0)} $ (Reset ${resetLbl})`
+    };
+  }
+  if (bLast.c < oprRange.lo) {
+    return {
+      etat: 'short', vote: -1, scenario: 'A',
+      note: `Scén. A · Breakout ${sessLbl} < ${f(oprRange.lo, 0)} $ (Reset ${resetLbl})`
+    };
+  }
+
+  // Scénario B : Sweep / Judas (mèche hors OPR suivie d'une clôture réintégrée dans le range)
+  let lastSwLo = -1, lastSwHi = -1;
+  for (let idx = 0; idx < closedPostBars.length; idx++) {
+    if (closedPostBars[idx].l < oprRange.lo) lastSwLo = idx;
+    if (closedPostBars[idx].h > oprRange.hi) lastSwHi = idx;
+  }
+
+  if (lastSwLo >= 0 && lastSwHi === lastSwLo) {
+    if (bLast.c > oprRange.mid) {
+      return { etat: 'long', vote: 1, scenario: 'B', note: `Scén. B · Sweep ${sessLbl} Low (${f(oprRange.lo, 0)} $) + réintég. (Reset ${resetLbl})` };
+    }
+    if (bLast.c < oprRange.mid) {
+      return { etat: 'short', vote: -1, scenario: 'B', note: `Scén. B · Sweep ${sessLbl} High (${f(oprRange.hi, 0)} $) + réintég. (Reset ${resetLbl})` };
+    }
+    return { etat: 'aucun', vote: 0, scenario: 'INSIDE', note: `Outside bar neutre dans ${sessLbl}` };
+  }
+
+  if (lastSwLo >= 0 && lastSwLo > lastSwHi && bLast.c > oprRange.lo) {
+    return {
+      etat: 'long', vote: 1, scenario: 'B',
+      note: `Scén. B · Sweep ${sessLbl} Low (${f(oprRange.lo, 0)} $) + réintég. (Reset ${resetLbl})`
+    };
+  }
+  if (lastSwHi >= 0 && bLast.c < oprRange.hi) {
+    return {
+      etat: 'short', vote: -1, scenario: 'B',
+      note: `Scén. B · Sweep ${sessLbl} High (${f(oprRange.hi, 0)} $) + réintég. (Reset ${resetLbl})`
+    };
+  }
+
+  return {
+    etat: 'aucun', vote: 0, scenario: 'INSIDE',
+    note: `Dans ${sessLbl} (${f(oprRange.lo, 0)}–${f(oprRange.hi, 0)} $) · Attente Scén. A/B`
+  };
+}
+
+function buildOprParisData(K, P, dt, k15Opt) {
+  const n = K.length;
+  const dtMin = Math.max(1, Math.round(dt / 60000));
+  const dayRanges = new Map(); // d -> { ldn: {hi, lo, mid}, ny: {hi, lo, mid} }
+  const ensureDay = d => {
+    if (!dayRanges.has(d)) dayRanges.set(d, { ldn: null, ny: null });
+    return dayRanges.get(d);
+  };
+  const mergeRange = (cur, b) => {
+    if (!cur) return { hi: b.h, lo: b.l, mid: (b.h + b.l) / 2 };
+    const hi = Math.max(cur.hi, b.h), lo = Math.min(cur.lo, b.l);
+    return { hi, lo, mid: (hi + lo) / 2 };
+  };
+
+  // 1. Si TF > 15m (30m, 1h, 4h), extrait les bornes exactes 15m depuis k15Opt
+  if (dtMin > 15 && Array.isArray(k15Opt) && k15Opt.length) {
+    for (let i = 0; i < k15Opt.length; i++) {
+      const b = k15Opt[i], p = pp(b.t);
+      if (p.m >= 585 && p.m < 600) {
+        const dr = ensureDay(p.d);
+        dr.ldn = mergeRange(dr.ldn, b);
+      } else if (p.m >= 930 && p.m < 945) {
+        const dr = ensureDay(p.d);
+        dr.ny = mergeRange(dr.ny, b);
+      }
+    }
+  }
+
+  // 2. Extrait depuis K (exact en 5m / 15m, ou repli sur jours anciens hors k15Opt)
+  const dayIdxBuckets = new Map();
+  for (let i = 0; i < n; i++) {
+    const p = P[i], b = K[i];
+    if (!dayIdxBuckets.has(p.d)) dayIdxBuckets.set(p.d, []);
+    dayIdxBuckets.get(p.d).push(i);
+
+    if (dtMin <= 15) {
+      if (p.m >= 585 && p.m < 600) {
+        const dr = ensureDay(p.d);
+        dr.ldn = mergeRange(dr.ldn, b);
+      } else if (p.m >= 930 && p.m < 945) {
+        const dr = ensureDay(p.d);
+        dr.ny = mergeRange(dr.ny, b);
+      }
+    }
+  }
+  if (dtMin > 15) {
+    dayIdxBuckets.forEach((idxs, d) => {
+      const dr = ensureDay(d);
+      if (!dr.ldn) {
+        idxs.forEach(i => { if (P[i].m < 600 && P[i].m + dtMin > 585) dr.ldn = mergeRange(dr.ldn, K[i]); });
+      }
+      if (!dr.ny) {
+        idxs.forEach(i => { if (P[i].m < 945 && P[i].m + dtMin > 930) dr.ny = mergeRange(dr.ny, K[i]); });
+      }
+    });
+  }
+
+  // 3. Construction des boîtes graphiques OPR London (-> 13h00) et OPR NY (-> 23h00)
+  const boxes = [];
+  dayIdxBuckets.forEach((idxs, d) => {
+    const dr = dayRanges.get(d);
+    if (!dr) return;
+    if (dr.ldn) {
+      const formIdxs = idxs.filter(i => P[i].m < 600 && P[i].m + dtMin > 585);
+      const actIdxs = idxs.filter(i => P[i].m < 780 && P[i].m + dtMin > 585);
+      if (formIdxs.length) {
+        boxes.push({
+          kind: 'LDN', lbl: 'OPR LDN 09H45',
+          s: formIdxs[0], e: formIdxs[formIdxs.length - 1],
+          extEnd: actIdxs.length ? actIdxs[actIdxs.length - 1] : formIdxs[formIdxs.length - 1],
+          hi: dr.ldn.hi, lo: dr.ldn.lo, mid: dr.ldn.mid
+        });
+      }
+    }
+    if (dr.ny) {
+      const formIdxs = idxs.filter(i => P[i].m < 945 && P[i].m + dtMin > 930);
+      const actIdxs = idxs.filter(i => P[i].m < 1380 && P[i].m + dtMin > 930);
+      if (formIdxs.length) {
+        boxes.push({
+          kind: 'NY', lbl: 'OPR NY 15H30',
+          s: formIdxs[0], e: formIdxs[formIdxs.length - 1],
+          extEnd: actIdxs.length ? actIdxs[actIdxs.length - 1] : formIdxs[formIdxs.length - 1],
+          hi: dr.ny.hi, lo: dr.ny.lo, mid: dr.ny.mid
+        });
+      }
+    }
+  });
+
+  // 4. Évaluation temps réel de la condition n°5 (OPR London / NY + Resets 13h et 23h)
+  const now = Date.now();
+  const lastBarEnd = K[n - 1].t + dt;
+  const evalTs = (now <= lastBarEnd + dt * 2) ? now : (lastBarEnd - 1000);
+  const evalP = pp(evalTs);
+  const evalDay = evalP.d, evalM = evalP.m;
+  const todayRanges = dayRanges.get(evalDay) || { ldn: null, ny: null };
+
+  const use15Live = dtMin > 15 && Array.isArray(k15Opt) && k15Opt.length && pp(k15Opt[k15Opt.length - 1].t).d === evalDay;
+  const srcK = use15Live ? k15Opt : K;
+  const srcDt = use15Live ? 900000 : dt;
+
+  let oprSig = { etat: 'aucun', vote: 0, scenario: 'NONE', condLbl: '5. Signal OPR (LDN / NY)', note: 'Attente OPR London (09h45–10h00)', activeRange: null };
+
+  if (evalM < 585) {
+    oprSig = { etat: 'aucun', vote: 0, scenario: 'WAIT_LDN', condLbl: '5. Signal OPR (LDN / NY)', note: 'Attente OPR London (09h45–10h00)', activeRange: null };
+  } else if (evalM < 600) {
+    const r = todayRanges.ldn;
+    oprSig = {
+      etat: 'aucun', vote: 0, scenario: 'FORM_LDN', condLbl: '5. OPR London (09h45–10h)',
+      note: r ? `En formation (${f(r.lo, 0)}–${f(r.hi, 0)} $) · Fin 10h00` : 'Formation OPR London (09h45–10h00)…',
+      activeRange: r
+    };
+  } else if (evalM < 780) {
+    const closedPost = [];
+    for (let i = srcK.length - 1; i >= 0; i--) {
+      const b = srcK[i], bp = pp(b.t);
+      if (bp.d < evalDay) break;
+      if (bp.d === evalDay && bp.m >= 600 && bp.m < 780 && (b.t + srcDt <= evalTs + 1500)) {
+        closedPost.push(b);
+      }
+    }
+    closedPost.reverse();
+    const resLdn = evalOprScenariosAB(todayRanges.ldn, closedPost, 'OPR LDN', '13h');
+    oprSig = Object.assign({ condLbl: '5. OPR London (→13h)', activeRange: todayRanges.ldn }, resLdn);
+  } else if (evalM < 930) {
+    oprSig = {
+      etat: 'aucun', vote: 0, scenario: 'RESET_LDN', condLbl: '5. OPR London (Reset 13h)',
+      note: 'Reset à 13h00 · Attente OPR NY (15h30–15h45)', activeRange: null
+    };
+  } else if (evalM < 945) {
+    const r = todayRanges.ny;
+    oprSig = {
+      etat: 'aucun', vote: 0, scenario: 'FORM_NY', condLbl: '5. OPR NY (15h30–15h45)',
+      note: r ? `En formation (${f(r.lo, 0)}–${f(r.hi, 0)} $) · Fin 15h45` : 'Formation OPR NY (15h30–15h45)…',
+      activeRange: r
+    };
+  } else if (evalM < 1380) {
+    const closedPost = [];
+    for (let i = srcK.length - 1; i >= 0; i--) {
+      const b = srcK[i], bp = pp(b.t);
+      if (bp.d < evalDay) break;
+      if (bp.d === evalDay && bp.m >= 945 && bp.m < 1380 && (b.t + srcDt <= evalTs + 1500)) {
+        closedPost.push(b);
+      }
+    }
+    closedPost.reverse();
+    const resNy = evalOprScenariosAB(todayRanges.ny, closedPost, 'OPR NY', '23h');
+    oprSig = Object.assign({ condLbl: '5. OPR NY (→23h)', activeRange: todayRanges.ny }, resNy);
+  } else {
+    oprSig = {
+      etat: 'aucun', vote: 0, scenario: 'RESET_NY', condLbl: '5. OPR NY (Reset 23h)',
+      note: 'Reset à 23h00 · Fin de session US', activeRange: null
+    };
+  }
+
+  return { boxes, oprSig, todayRanges };
+}
+
+function calcIndicators(K, k30Opt, k1dOpt, k15Opt = K_15M) {
   const n = K.length, L = K[n - 1], dt = n > 1 ? L.t - K[n - 2].t : 9e5;
   const m = dt / 6e4, iv = m >= 1440 ? '1d' : m >= 60 ? (m / 60) + 'h' : m + 'm';
   const mx = a => a.length ? Math.max(...a.map(k => k.h)) : null;
@@ -2039,12 +2302,17 @@ function calcIndicators(K, k30Opt, k1dOpt) {
   const todayP = K.filter((_, i) => P[i].d === pd);
   const pOpen = todayP.length ? todayP[0].o : null;
   const pTrend = pOpen != null ? (L.c >= pOpen ? 'haussier' : 'baissier') : null;
-  const ny = K.filter((_, i) => P[i].d === pd && P[i].m >= 840 && P[i].m < 1260);
+
+  const oprObj = buildOprParisData(K, P, dt, k15Opt);
+  const actR = oprObj.oprSig.activeRange;
 
   return {
     n, iv, L, dt, atr, pdh, pdl, tfo, s200, sma200Pts: smaObj.pts,
     ah, al, am, asiaBoxes: asObj.boxes, aftLo, aftHi, asLowSw, asHighSw, asLowRaid, asHighRaid,
-    pOpen, pTrend, nh: mx(ny), nl: mn(ny), nm: mid(ny), P
+    pOpen, pTrend,
+    oprBoxes: oprObj.boxes, oprSig: oprObj.oprSig,
+    oprHi: actR ? actR.hi : null, oprLo: actR ? actR.lo : null, oprMid: actR ? actR.mid : null,
+    P
   };
 }
 
@@ -2135,7 +2403,7 @@ function buildSidePlan(dir, K, c, sw, fvgs) {
       entryFvg = roundEntry10(fvgs.bull.haut);
       zoneFvg = { haut: fx(fvgs.bull.haut), bas: fx(fvgs.bull.bas) };
     } else {
-      const lv = [c.al, c.am, c.nl, c.nm].filter(v => v && v < px * 0.999 && v > sl + minD * 2).sort((a, b) => b - a);
+      const lv = [c.al, c.am, c.oprLo, c.oprMid].filter(v => v && v < px * 0.999 && v > sl + minD * 2).sort((a, b) => b - a);
       entryFvg = roundEntry10(lv.length ? lv[0] : Math.max(sl + minD * 2, px - atr * 0.55));
       zoneFvg = { haut: fx(entryFvg), bas: fx(Math.max(sl + minD, entryFvg - atr * 0.25)) };
     }
@@ -2176,7 +2444,7 @@ function buildSidePlan(dir, K, c, sw, fvgs) {
       entryFvg = roundEntry10(fvgs.bear.bas);
       zoneFvg = { haut: fx(fvgs.bear.haut), bas: fx(fvgs.bear.bas) };
     } else {
-      const lv = [c.ah, c.am, c.nh, c.nm].filter(v => v && v > px * 1.001 && v < sl - minD * 2).sort((a, b) => a - b);
+      const lv = [c.ah, c.am, c.oprHi, c.oprMid].filter(v => v && v > px * 1.001 && v < sl - minD * 2).sort((a, b) => a - b);
       entryFvg = roundEntry10(lv.length ? lv[0] : Math.min(sl - minD * 2, px + atr * 0.55));
       zoneFvg = { haut: fx(Math.min(sl - minD, entryFvg + atr * 0.25)), bas: fx(entryFvg) };
     }
@@ -2224,8 +2492,8 @@ function buildSidePlan(dir, K, c, sw, fvgs) {
   };
 }
 
-function buildLocalAnalysis(K, k30, k1d) {
-  const c = calcIndicators(K, k30, k1d);
+function buildLocalAnalysis(K, k30, k1d, k15 = K_15M) {
+  const c = calcIndicators(K, k30, k1d, k15);
   const sw = detectMajorSwings(K, c);
   const fvgs = detectLatestFvgs(K, c, sw);
   C_CACHE = c; SW_CACHE = sw; FVG_CACHE = fvgs;
@@ -2235,15 +2503,15 @@ function buildLocalAnalysis(K, k30, k1d) {
   const v2 = c.tfo.b === 'PDH' ? 'long' : c.tfo.b === 'PDL' ? 'short' : 'aucun';
   const v3 = c.pTrend === 'haussier' ? 'long' : c.pTrend === 'baissier' ? 'short' : 'aucun';
   const v4 = c.asLowSw ? 'long' : c.asHighSw ? 'short' : 'aucun';
-  const oprRef = c.nm || c.am;
-  const v5 = oprRef == null ? 'aucun' : px >= oprRef ? 'long' : 'short';
+  const oprSig = c.oprSig || { etat: 'aucun', condLbl: '5. Signal OPR (LDN / NY)', note: 'Attente OPR' };
+  const v5 = oprSig.etat;
 
   const votes = [
     { key: 'sma', cond: '1. SMA 200 (30m)', etat: v1, note: c.s200 ? (px > c.s200 ? 'Prix au-dessus (' + f(c.s200, 0) + ' $)' : 'Prix en dessous (' + f(c.s200, 0) + ' $)') : 'Attente 30m' },
     { key: 'tfo', cond: '2. Objectif Daily Bias', etat: v2, note: c.tfo.b !== 'aucun' ? 'Vise ' + c.tfo.b + ' · ' + c.tfo.why : c.tfo.why },
     { key: 'paris', cond: '3. Jour de Paris (00h)', etat: v3, note: c.pOpen ? (c.pTrend === 'haussier' ? 'Haussier > ' : 'Baissier < ') + f(c.pOpen, 0) + ' $' : 'Neutre' },
     { key: 'asia', cond: '4. Sweep Asie (00h–08h)', etat: v4, note: v4 === 'long' ? 'Asia Low (' + f(c.al, 0) + ') balayé + rebond' : v4 === 'short' ? 'Asia High (' + f(c.ah, 0) + ') balayé + rejet' : (c.asLowRaid ? 'Sous Asia Low : attends rebond' : c.asHighRaid ? 'Sur Asia High : attends rejet' : 'Asie ' + f(c.al, 0) + ' – ' + f(c.ah, 0)) },
-    { key: 'opr', cond: '5. Créneau OPR / NY', etat: v5, note: '09h, 15h30, 16h, 20h FR' }
+    { key: 'opr', cond: oprSig.condLbl || '5. Signal OPR (LDN / NY)', etat: v5, note: oprSig.note || '' }
   ];
 
   const lCount = votes.filter(v => v.etat === 'long').length;
@@ -2327,6 +2595,7 @@ function renderChartToolbar() {
     ['swings', '〰️ Swings', 'Lignes Swing High / Swing Low majeurs du timeframe'],
     ['pdhl', '📅 PDH/PDL', 'Plus haut et plus bas de la veille'],
     ['asia', '🟦 Asie', 'Session Asie 00h00–08h00 Paris FR'],
+    ['opr', '🟧 OPR', 'OPR London (09h45–10h → Reset 13h) & OPR NY (15h30–15h45 → Reset 23h)'],
     ['sma200', '🟨 SMA200', 'Moyenne mobile 200 (30 min)'],
     ['walls', '🐋 Whales', 'Murs d’ordres Whales du carnet'],
     ['labels', '🏷️ Textes', 'Afficher ou masquer toutes les notations écrites sur le graphique']
@@ -2450,6 +2719,46 @@ function drawTvChart() {
   for (let i = Math.ceil(visFirst / xStep) * xStep; i <= visLast; i += xStep) {
     const px = Math.round(idxToX(i)) + 0.5;
     ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, plotH); ctx.stroke();
+  }
+
+  // Boîtes OPR London (09h45–10h00 → Reset 13h00) & OPR NY (15h30–15h45 → Reset 23h00)
+  if (CH.opr && c.oprBoxes) {
+    c.oprBoxes.forEach(b => {
+      if (b.extEnd < visFirst || b.s > visLast) return;
+      const x1 = Math.max(0, idxToX(b.s) - bw * 0.5);
+      const x2 = Math.min(plotW, idxToX(b.e) + bw * 0.5);
+      const xE = Math.min(plotW, idxToX(b.extEnd) + bw * 0.5);
+      const yH = yOf(b.hi), yL = yOf(b.lo), yM = yOf(b.mid);
+      const isNy = b.kind === 'NY';
+      const strokeMain = isNy ? 'rgba(251, 146, 60, 0.72)' : 'rgba(129, 140, 248, 0.72)';
+      const fillBox = isNy ? 'rgba(251, 146, 60, 0.14)' : 'rgba(129, 140, 248, 0.14)';
+      const txtCol = isNy ? '#fb923c' : '#818cf8';
+
+      if (x2 > x1) {
+        ctx.fillStyle = fillBox;
+        ctx.fillRect(x1, yH, Math.max(2, x2 - x1), Math.max(1.5, yL - yH));
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 1.15;
+        ctx.strokeRect(x1, yH, Math.max(2, x2 - x1), Math.max(1.5, yL - yH));
+      }
+      if (xE > x1) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x1, yH); ctx.lineTo(xE, yH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, yL); ctx.lineTo(xE, yL); ctx.stroke();
+        ctx.setLineDash([2, 4]);
+        ctx.strokeStyle = isNy ? 'rgba(251, 146, 60, 0.42)' : 'rgba(129, 140, 248, 0.42)';
+        ctx.beginPath(); ctx.moveTo(x1, yM); ctx.lineTo(xE, yM); ctx.stroke();
+        ctx.restore();
+        if (CH.labels && (xE - x1) > 26) {
+          ctx.fillStyle = txtCol;
+          ctx.font = '700 9px ui-monospace, monospace';
+          ctx.fillText(b.lbl + (isNy ? ' (→23H)' : ' (→13H)'), x1 + 4, yH - 4);
+        }
+      }
+    });
   }
 
   // Session Asie 00h-08h Paris FR
@@ -2911,7 +3220,12 @@ function renderResult(res) {
   const fvgOk = sideObj.has_fvg !== false;
   const entryCondOk = useOte ? (sideObj.ote_valid !== false) : fvgOk;
   const rrOk = rr >= minRrReq;
-  const setupReady = scoreOk && smaOk && entryCondOk && rrOk;
+  const oprF = (S.strat && S.strat.oprFilter) || (S.strat && S.strat.oprOnly ? 'ACTIVE' : 'ALL');
+  const vOprObj = votes.find(v => v.key === 'opr') || {};
+  const oprAligned = vOprObj.etat === (isLong ? 'long' : 'short');
+  const oprScenLive = (C_CACHE && C_CACHE.oprSig && C_CACHE.oprSig.scenario) || '';
+  const oprFilterOk = oprF === 'ALL' ? true : oprF === 'ACTIVE' ? oprAligned : oprF === 'SCEN_A' ? (oprAligned && oprScenLive === 'A') : (oprAligned && oprScenLive === 'B');
+  const setupReady = scoreOk && smaOk && entryCondOk && rrOk && oprFilterOk;
 
   let edgeBtns = '';
   if (S.edge && res.plan_long && res.plan_short) {
@@ -2985,6 +3299,7 @@ function renderResult(res) {
     if (!smaOk) reasons.push('Contre SMA 200 (30m)');
     if (!entryCondOk) reasons.push(useOte ? 'Zone OTE dépassée' : 'Pas de FVG fraîche non comblée');
     if (!rrOk) reasons.push(`RR 1:${f(rr, 2)} < ${minRrReq}`);
+    if (!oprFilterOk) reasons.push(`Filtre OPR (${oprF}) non validé`);
     $('#actionHint').innerHTML = `⏸️ <b>Ne pas forcer :</b> ${reasons.join(' · ')} (1A FVG : ${f(eFvg, 0)} $ · 1B OTE : ${f(eOte, 0)} $).`;
   }
 
@@ -3231,8 +3546,10 @@ function connectSpotWebSocket(sym, iv) {
   if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
 
   const sLow = sym.toLowerCase();
+  const need15mWs = iv !== '5m' && iv !== '15m';
   const streams = [
     `${sLow}@kline_${iv}`,
+    need15mWs ? `${sLow}@kline_15m` : null,
     iv !== '30m' ? `${sLow}@kline_30m` : null,
     `${sLow}@kline_1d`,
     `${sLow}@depth20@1000ms`,
@@ -3281,6 +3598,12 @@ function connectSpotWebSocket(sym, iv) {
             scheduleWsUiFlush(true);
           } else {
             scheduleWsUiFlush(false);
+          }
+        } else if (k.i === '15m' && K_15M && iv !== '15m') {
+          const isNew15 = upsertKlineBar(K_15M, bar);
+          if (isNew15 || k.x) {
+            cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
+            scheduleWsUiFlush(true);
           }
         } else if (k.i === '30m' && K_30M) {
           const isNew30 = upsertKlineBar(K_30M, bar);
@@ -3386,9 +3709,11 @@ async function startWebSocketSession(silent = false) {
   const st = $('#scanStatus');
   st.textContent = `📡 Init WS ${sym} (${iv})…`;
 
+  const need15m = iv !== '5m' && iv !== '15m';
   // 1. Restauration immédiate depuis le cache IndexedDB (0 appel REST au rechargement F5 !)
-  const [cExec, c30, c1d, cOb, cFr] = await Promise.all([
+  const [cExec, c15, c30, c1d, cOb, cFr] = await Promise.all([
     cacheGet(`kl_${sym}_${iv}`),
+    need15m ? cacheGet(`kl_${sym}_15m`) : Promise.resolve(null),
     iv === '30m' ? Promise.resolve(null) : cacheGet(`kl_${sym}_30m`),
     cacheGet(`kl_${sym}_1d`),
     cacheGet(`ob_${sym}`),
@@ -3400,6 +3725,7 @@ async function startWebSocketSession(silent = false) {
 
   if (hasFreshExec) {
     K_EXEC = cExec.data;
+    K_15M = !need15m ? K_EXEC : (c15 && c15.data ? c15.data : null);
     K_30M = iv === '30m' ? K_EXEC : (c30 && c30.data ? c30.data : null);
     K_1D = c1d && c1d.data ? c1d.data : null;
     if (cOb && cOb.data && now - cOb.ts < 300000) { OB_RAW = cOb.data; OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500); }
@@ -3421,15 +3747,18 @@ async function startWebSocketSession(silent = false) {
   // 3. Rattrapage incrémental ultra-léger des bougies manquantes (weight = 1 à 2 max, ou fallback Bybit/Bfx si banni)
   try {
     if (!hasFreshExec) {
-      const [kExec, k30, k1d] = await Promise.all([
+      const [kExec, k15, k30, k1d] = await Promise.all([
         fetchKlinesRaw(sym, iv, 1000),
+        need15m ? fetchKlinesRaw(sym, '15m', 600).catch(() => null) : Promise.resolve(null),
         iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
         fetchKlinesRaw(sym, '1d', 400).catch(() => null)
       ]);
       K_EXEC = kExec;
+      K_15M = !need15m ? kExec : k15;
       K_30M = iv === '30m' ? kExec : k30;
       K_1D = k1d;
       cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
+      if (K_15M && need15m) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
       if (K_30M && iv !== '30m') cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
       if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
     } else if (!getMaxActiveBan() && K_EXEC.length) {
@@ -3441,8 +3770,18 @@ async function startWebSocketSession(silent = false) {
         if (delta && delta.length) {
           delta.forEach(b => upsertKlineBar(K_EXEC, b));
           if (K_EXEC.length > 1000) K_EXEC = K_EXEC.slice(-1000);
+          if (!need15m) K_15M = K_EXEC;
           if (iv === '30m') K_30M = K_EXEC;
           cacheSet(`kl_${sym}_${iv}`, K_EXEC);
+        }
+      }
+      if (need15m) {
+        if (!K_15M || !K_15M.length) {
+          K_15M = await fetchKlinesRaw(sym, '15m', 600).catch(() => null);
+          if (K_15M) cacheSet(`kl_${sym}_15m`, K_15M);
+        } else if (now - K_15M[K_15M.length - 1].t > 720000) {
+          const d15 = await fetchKlinesRaw(sym, '15m', 120, K_15M[K_15M.length - 1].t).catch(() => null);
+          if (d15 && d15.length) { d15.forEach(b => upsertKlineBar(K_15M, b)); if (K_15M.length > 1000) K_15M = K_15M.slice(-1000); cacheSet(`kl_${sym}_15m`, K_15M); }
         }
       }
       if (iv !== '30m' && (!K_30M || !K_30M.length)) {
@@ -3509,15 +3848,18 @@ async function runLocalScan(silent = false) {
   const iv = S.tf || '15m';
   st.textContent = `SYNC REST ${sym} ${iv} (1000B)…`;
 
+  const need15m = iv !== '5m' && iv !== '15m';
   try {
-    const [kExec, k30, k1d, ob, fr] = await Promise.all([
+    const [kExec, k15, k30, k1d, ob, fr] = await Promise.all([
       fetchKlinesRaw(sym, iv, 1000),
+      need15m ? fetchKlinesRaw(sym, '15m', 1000).catch(() => null) : Promise.resolve(null),
       iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
       fetchKlinesRaw(sym, '1d', 1000).catch(() => null),
       fetchOrderBook(sym),
       fetchFundingRate(sym)
     ]);
     K_EXEC = kExec;
+    K_15M = !need15m ? kExec : k15;
     K_30M = iv === '30m' ? kExec : k30;
     K_1D = k1d;
     if (ob) OB_DATA = ob;
@@ -3525,6 +3867,7 @@ async function runLocalScan(silent = false) {
 
     // Alimente aussi le cache local pour protéger les prochains rechargements
     cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
+    if (K_15M && need15m) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
     if (K_30M && iv !== '30m') cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
     if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
     if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW);
@@ -3608,7 +3951,7 @@ $('#copyUrlBtn').onclick = async () => {
 $('#applyJsonBtn').onclick = () => {
   const parsed = parseK($('#kd').value);
   if (!parsed || parsed.length < 5) { toast('JSON invalide'); return; }
-  K_EXEC = parsed.slice(-1000); K_30M = null; K_1D = null;
+  K_EXEC = parsed.slice(-1000); K_15M = null; K_30M = null; K_1D = null;
   $('#jsonModal').classList.remove('open');
   const res = buildLocalAnalysis(K_EXEC, null, null);
   resetView(); renderResult(res);
@@ -3653,7 +3996,7 @@ $('#runAiBtn').onclick = async () => {
     if (!sample) throw { code: 'na' };
     const chosenTf = S.tf || '15m';
     const locCtx = K_EXEC ? JSON.stringify(buildLocalAnalysis(K_EXEC, K_30M, K_1D)) : 'aucune';
-    const prompt = `Coach trading Session Strategy BTC concis (Paris FR). Règles strictes : 1A Entrée principale = FVG (prioritaire), 1B 2e option = OTE Fibo 70.5% (62%-79%, non prioritaire), confluence stricte >= 4/5 minimum, Session Asie fixe 00h00-08h00 FR, SMA 200 fixe 30m. Entrées LIMIT arrondies à 10 $ : entry_fvg (haut dernière FVG en LONG, bas en SHORT) et entry_ote (2e option Fibo 70.5%). SL et TP1 sur Swing Low et Swing High majeurs du timeframe ${chosenTf}. Contexte local : ${locCtx}. Note : ${$('#aiNote').value || 'aucune'}. Réponds UNIQUEMENT en JSON : {"pair":"BTCUSDT","tf":"${chosenTf}","direction":"LONG|SHORT","entry_fvg":0,"entry_ote":0,"sl":0,"tp1":0,"prix_actuel":0,"confidence":0,"votes":[{"key":"sma","cond":"1. SMA 200 (30m)","etat":"long|short|aucun","note":""},{"key":"tfo","cond":"2. Objectif Daily Bias","etat":"long|short|aucun","note":""},{"key":"paris","cond":"3. Jour de Paris (00h)","etat":"long|short|aucun","note":""},{"key":"asia","cond":"4. Sweep Asie (00h–08h)","etat":"long|short|aucun","note":""},{"key":"opr","cond":"5. Créneau OPR / NY","etat":"long|short|aucun","note":""}]}`;
+    const prompt = `Coach trading Session Strategy BTC concis (Paris FR). Règles strictes : 1A Entrée principale = FVG (prioritaire), 1B 2e option = OTE Fibo 70.5% (62%-79%, non prioritaire), confluence stricte >= 4/5 minimum, Session Asie fixe 00h00-08h00 FR, SMA 200 fixe 30m. Entrées LIMIT arrondies à 10 $ : entry_fvg (haut dernière FVG en LONG, bas en SHORT) et entry_ote (2e option Fibo 70.5%). SL et TP1 sur Swing Low et Swing High majeurs du timeframe ${chosenTf}. Contexte local : ${locCtx}. Note : ${$('#aiNote').value || 'aucune'}. Réponds UNIQUEMENT en JSON : {"pair":"BTCUSDT","tf":"${chosenTf}","direction":"LONG|SHORT","entry_fvg":0,"entry_ote":0,"sl":0,"tp1":0,"prix_actuel":0,"confidence":0,"votes":[{"key":"sma","cond":"1. SMA 200 (30m)","etat":"long|short|aucun","note":""},{"key":"tfo","cond":"2. Objectif Daily Bias","etat":"long|short|aucun","note":""},{"key":"paris","cond":"3. Jour de Paris (00h)","etat":"long|short|aucun","note":""},{"key":"asia","cond":"4. Sweep Asie (00h–08h)","etat":"long|short|aucun","note":""},{"key":"opr","cond":"5. Signal OPR (LDN 09h45→13h / NY 15h30→23h)","etat":"long|short|aucun","note":""}]}`;
     const r = await sample(prompt, Object.assign({ modelTier: 'complex', cache: !blobs.length }, blobs.length ? { images: blobs } : {}));
     const m = r.text.match(/\{[\s\S]*\}/);
     if (!m) throw { code: 'parse' };
@@ -3719,7 +4062,7 @@ async function fetchExtendedHistory(sym, iv, totalBars = 5000, onProgress = null
   return out.length > 20 ? out : null;
 }
 
-function prepareBacktestData(K, k30, k1d) {
+function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
   if (!K || K.length < 110) return null;
   const n = K.length;
   const P = K.map(k => pp(k.t));
@@ -3777,17 +4120,131 @@ function prepareBacktestData(K, k30, k1d) {
     dailyBiasByDay.set(sortedDays[di], bias);
   }
 
-  // 4. Pré-calcul des votes barre par barre + candidats Swings & FVG d'impulsion
+  // 4. Pré-calcul O(n) exact de l'OPR London (09h45–10h00 → Reset 13h00) & OPR NY (15h30–15h45 → Reset 23h00) avec Scénarios A & B
+  const dt = n > 1 ? (K[1].t - K[0].t) : 900000;
+  const dtMin = Math.max(1, Math.round(dt / 60000));
+
+  const computeOprSeries = (arr, arrP, barMs) => {
+    const len = arr.length;
+    const voteArr = new Int8Array(len);   // 1 = long, -1 = short, 0 = neutre/reset
+    const scenArr = new Uint8Array(len);  // 0 = none, 1 = Scénario A (Breakout), 2 = Scénario B (Sweep)
+    const winArr = new Uint8Array(len);   // 1 = dans fenêtre active (10h00–13h00 ou 15h45–23h00)
+    const bMin = Math.max(1, Math.round(barMs / 60000));
+
+    let cDay = '';
+    let ldnH = -Infinity, ldnL = Infinity, ldnSwLo = -1, ldnSwHi = -1, ldnCnt = 0;
+    let nyH = -Infinity, nyL = Infinity, nySwLo = -1, nySwHi = -1, nyCnt = 0;
+
+    for (let i = 0; i < len; i++) {
+      const pd = arrP[i].d, pm = arrP[i].m, b = arr[i];
+      if (pd !== cDay) {
+        cDay = pd;
+        ldnH = -Infinity; ldnL = Infinity; ldnSwLo = -1; ldnSwHi = -1; ldnCnt = 0;
+        nyH = -Infinity; nyL = Infinity; nySwLo = -1; nySwHi = -1; nyCnt = 0;
+      }
+
+      // Formation & suivi OPR London (09h45–10h00, actif 10h00–13h00)
+      if (bMin <= 15 ? (pm >= 585 && pm < 600) : (pm < 600 && pm + bMin > 585)) {
+        if (b.h > ldnH) ldnH = b.h;
+        if (b.l < ldnL) ldnL = b.l;
+      } else if (pm >= 600 && pm < 780 && isFinite(ldnH) && isFinite(ldnL)) {
+        ldnCnt++;
+        if (b.l < ldnL) ldnSwLo = i;
+        if (b.h > ldnH) ldnSwHi = i;
+      }
+
+      // Formation & suivi OPR NY (15h30–15h45, actif 15h45–23h00)
+      if (bMin <= 15 ? (pm >= 930 && pm < 945) : (pm < 945 && pm + bMin > 930)) {
+        if (b.h > nyH) nyH = b.h;
+        if (b.l < nyL) nyL = b.l;
+      } else if (pm >= 945 && pm < 1380 && isFinite(nyH) && isFinite(nyL)) {
+        nyCnt++;
+        if (b.l < nyL) nySwLo = i;
+        if (b.h > nyH) nySwHi = i;
+      }
+
+      // Heure exacte de prise de décision à la clôture de la bougie i
+      const decP = pp(b.t + barMs);
+      const decM = decP.d !== pd ? 1440 : decP.m;
+
+      if (decM >= 600 && decM < 780) {
+        winArr[i] = 1;
+        if (ldnCnt > 0 && isFinite(ldnH) && isFinite(ldnL)) {
+          if (b.c > ldnH) { voteArr[i] = 1; scenArr[i] = 1; }
+          else if (b.c < ldnL) { voteArr[i] = -1; scenArr[i] = 1; }
+          else if (ldnSwLo >= 0 && ldnSwHi === ldnSwLo) {
+            const mid = (ldnH + ldnL) / 2;
+            if (b.c > mid) { voteArr[i] = 1; scenArr[i] = 2; }
+            else if (b.c < mid) { voteArr[i] = -1; scenArr[i] = 2; }
+          } else if (ldnSwLo >= 0 && ldnSwLo > ldnSwHi && b.c > ldnL) {
+            voteArr[i] = 1; scenArr[i] = 2;
+          } else if (ldnSwHi >= 0 && b.c < ldnH) {
+            voteArr[i] = -1; scenArr[i] = 2;
+          }
+        }
+      } else if (decM >= 945 && decM < 1380) {
+        winArr[i] = 1;
+        if (nyCnt > 0 && isFinite(nyH) && isFinite(nyL)) {
+          if (b.c > nyH) { voteArr[i] = 1; scenArr[i] = 1; }
+          else if (b.c < nyL) { voteArr[i] = -1; scenArr[i] = 1; }
+          else if (nySwLo >= 0 && nySwHi === nySwLo) {
+            const mid = (nyH + nyL) / 2;
+            if (b.c > mid) { voteArr[i] = 1; scenArr[i] = 2; }
+            else if (b.c < mid) { voteArr[i] = -1; scenArr[i] = 2; }
+          } else if (nySwLo >= 0 && nySwLo > nySwHi && b.c > nyL) {
+            voteArr[i] = 1; scenArr[i] = 2;
+          } else if (nySwHi >= 0 && b.c < nyH) {
+            voteArr[i] = -1; scenArr[i] = 2;
+          }
+        }
+      }
+      // À 13h00 (780 <= decM < 945) et à 23h00 (decM >= 1380), voteArr[i] = 0 & scenArr[i] = 0 (Reset automatique !)
+    }
+    return { voteArr, scenArr, winArr };
+  };
+
+  const baseOpr = computeOprSeries(K, P, dt);
+  let oprVote = baseOpr.voteArr;
+  let oprScen = baseOpr.scenArr;
+  let isOprArr = baseOpr.winArr;
+
+  // Si TF > 15m (30m, 1h, 4h) et que k15 est disponible, projette la série OPR 15m exacte sans aucun look-ahead
+  if (dtMin > 15 && Array.isArray(k15) && k15.length > 10) {
+    const P15 = k15.map(b => pp(b.t));
+    const exact15 = computeOprSeries(k15, P15, 900000);
+    oprVote = new Int8Array(n);
+    oprScen = new Uint8Array(n);
+    isOprArr = new Uint8Array(n);
+    let qPtr = 0;
+    for (let i = 0; i < n; i++) {
+      const decTs = K[i].t + dt;
+      const decP = pp(decTs);
+      const decM = decP.d !== P[i].d ? 1440 : decP.m;
+      if (decTs < k15[0].t + 900000) {
+        oprVote[i] = baseOpr.voteArr[i];
+        oprScen[i] = baseOpr.scenArr[i];
+        isOprArr[i] = baseOpr.winArr[i];
+        continue;
+      }
+      while (qPtr + 1 < k15.length && k15[qPtr + 1].t + 900000 <= decTs) qPtr++;
+      if ((decM >= 600 && decM < 780) || (decM >= 945 && decM < 1380)) {
+        isOprArr[i] = 1;
+        if (P15[qPtr].d === P[i].d) {
+          oprVote[i] = exact15.voteArr[qPtr];
+          oprScen[i] = exact15.scenArr[qPtr];
+        }
+      }
+    }
+  }
+
+  // 5. Pré-calcul des 5 votes barre par barre
   const lVotes = new Uint8Array(n);
   const sVotes = new Uint8Array(n);
   const smaVote = new Int8Array(n);
-  const isOprArr = new Uint8Array(n);
 
   let curDay = '', dayOpen = null;
   let asiaHi = -Infinity, asiaLo = Infinity, prevAsiaHi = null, prevAsiaLo = null;
   let postAsiaLo = Infinity, postAsiaHi = -Infinity;
-  let nyHi = -Infinity, nyLo = Infinity;
-  const isOprMin = m => (m >= 540 && m < 600) || (m >= 930 && m < 990) || (m >= 960 && m < 1020) || (m >= 1200 && m < 1260);
 
   for (let i = 0; i < n; i++) {
     const pd = P[i].d, pm = P[i].m, k = K[i];
@@ -3796,7 +4253,6 @@ function prepareBacktestData(K, k30, k1d) {
       curDay = pd; dayOpen = k.o;
       asiaHi = -Infinity; asiaLo = Infinity;
       postAsiaLo = Infinity; postAsiaHi = -Infinity;
-      nyHi = -Infinity; nyLo = Infinity;
     }
     if (pm < 480) {
       if (k.h > asiaHi) asiaHi = k.h;
@@ -3805,16 +4261,9 @@ function prepareBacktestData(K, k30, k1d) {
       if (k.l < postAsiaLo) postAsiaLo = k.l;
       if (k.h > postAsiaHi) postAsiaHi = k.h;
     }
-    if (pm >= 840 && pm < 1260) {
-      if (k.h > nyHi) nyHi = k.h;
-      if (k.l < nyLo) nyLo = k.l;
-    }
 
-    isOprArr[i] = isOprMin(pm) ? 1 : 0;
     const refAsiaH = pm >= 480 && isFinite(asiaHi) ? asiaHi : prevAsiaHi;
     const refAsiaL = pm >= 480 && isFinite(asiaLo) ? asiaLo : prevAsiaLo;
-    const refAsiaMid = (refAsiaH != null && refAsiaL != null) ? (refAsiaH + refAsiaL) / 2 : null;
-    const nyMid = (isFinite(nyHi) && isFinite(nyLo)) ? (nyHi + nyLo) / 2 : null;
 
     const v1 = smaAt[i] == null ? 0 : (k.c > smaAt[i] ? 1 : -1);
     const v2 = dailyBiasByDay.get(pd) || 0;
@@ -3824,8 +4273,7 @@ function prepareBacktestData(K, k30, k1d) {
       if (postAsiaLo < refAsiaL && k.c > refAsiaL) v4 = 1;
       else if (postAsiaHi > refAsiaH && k.c < refAsiaH) v4 = -1;
     }
-    const oprPivot = nyMid || refAsiaMid;
-    const v5 = oprPivot == null ? 0 : (k.c >= oprPivot ? 1 : -1);
+    const v5 = oprVote[i];
 
     smaVote[i] = v1;
     let lc = 0, sc = 0;
@@ -3834,7 +4282,7 @@ function prepareBacktestData(K, k30, k1d) {
     sVotes[i] = sc;
   }
 
-  // Pré-calcul des pivots structurels locaux (4 à gauche, 3 à droite) pour accélérer x20 la recherche de Swings
+  // Pré-calcul des pivots structurels locaux (4 à gauche, 3 à droite)
   const pivHi = new Uint8Array(n);
   const pivLo = new Uint8Array(n);
   for (let s = 4; s < n - 3; s++) {
@@ -3850,15 +4298,15 @@ function prepareBacktestData(K, k30, k1d) {
     if (pl) pivLo[s] = 1;
   }
 
-  return { K, n, P, ATR, lVotes, sVotes, smaVote, isOprArr, pivHi, pivLo };
+  return { K, n, P, dt, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo };
 }
 
 function simulateFvgBacktest(prep, cfg = {}) {
   if (!prep) return null;
-  const { K, n, P, ATR, lVotes, sVotes, smaVote, isOprArr, pivHi, pivLo } = prep;
+  const { K, n, P, dt, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo } = prep;
   const minScore = Math.max(4, cfg.minScore || 4); // Toujours Strict >= 4/5 minimum !
   const reqSma = !!cfg.reqSma;
-  const oprOnly = !!cfg.oprOnly;
+  const oprFilter = cfg.oprFilter || (cfg.oprOnly ? 'ACTIVE' : 'ALL');
   const minRr = cfg.minRr || 1.3;
   const beAt1R = !!cfg.beAt1R;
   const maxWait = cfg.maxWait || 18;
@@ -3869,7 +4317,6 @@ function simulateFvgBacktest(prep, cfg = {}) {
 
   for (let i = 85; i < n - 2; i++) {
     if (i < cooldownUntil) continue;
-    if (oprOnly && !isOprArr[i]) continue;
 
     const lC = lVotes[i], sC = sVotes[i];
     const bestScore = lC > sC ? lC : sC;
@@ -3878,6 +4325,11 @@ function simulateFvgBacktest(prep, cfg = {}) {
     const dir = lC > sC ? 'LONG' : 'SHORT';
     if (dirFilter !== 'BOTH' && dir !== dirFilter) continue;
     if (reqSma && ((dir === 'LONG' && smaVote[i] !== 1) || (dir === 'SHORT' && smaVote[i] !== -1))) continue;
+
+    const oprAligned = (dir === 'LONG' && oprVote[i] === 1) || (dir === 'SHORT' && oprVote[i] === -1);
+    if (oprFilter === 'ACTIVE' && !oprAligned) continue;
+    if (oprFilter === 'SCEN_A' && (!oprAligned || oprScen[i] !== 1)) continue;
+    if (oprFilter === 'SCEN_B' && (!oprAligned || oprScen[i] !== 2)) continue;
 
     const k = K[i], px = k.c, atr = ATR[i] || px * 0.004;
     const minD = px * 0.0006;
@@ -3976,10 +4428,19 @@ function simulateFvgBacktest(prep, cfg = {}) {
     const rr = +(Math.abs(tp - entry) / Math.max(1e-9, riskDist)).toFixed(2);
     if (rr < minRr || rr > 12) continue;
 
-    // Attente d'exécution de l'ordre Limit FVG (annulé si SL/TP touché avant ou si expiré après maxWait bougies)
+    // Attente d'exécution de l'ordre Limit (annulé si SL/TP touché avant, après maxWait bougies, ou au Reset OPR 13h/23h si l'ordre dépendait de l'OPR)
+    const reliedOnOpr = oprFilter !== 'ALL' || (oprAligned && (bestScore - 1) < minScore);
+    const sigDecM = pp(K[i].t + (dt || 900000)).m;
+    const wasLdnOpr = oprAligned && sigDecM >= 600 && sigDecM < 780;
+    const wasNyOpr = oprAligned && sigDecM >= 945 && sigDecM < 1380;
+
     let fillIdx = -1;
     const waitEnd = Math.min(n - 2, i + maxWait);
     for (let j = i + 1; j <= waitEnd; j++) {
+      if (reliedOnOpr) {
+        if (wasLdnOpr && (P[j].d !== P[i].d || P[j].m >= 780)) break; // Reset OPR London à 13h00
+        if (wasNyOpr && (P[j].d !== P[i].d || P[j].m >= 1380)) break; // Reset OPR NY à 23h00
+      }
       if (dir === 'LONG') {
         if (K[j].l <= sl || K[j].h >= tp) { cooldownUntil = j + 1; break; }
         if (K[j].l <= entry) { fillIdx = j; break; }
@@ -4024,9 +4485,10 @@ function simulateFvgBacktest(prep, cfg = {}) {
       }
     }
 
+    const oprTag = oprAligned ? (oprScen[i] === 1 ? 'OPR-A' : oprScen[i] === 2 ? 'OPR-B' : '') : '';
     trades.push({
       sigIdx: i, fillIdx, exitIdx, tFill: K[fillIdx].t,
-      dir, entryType: usedEntryType, entry, sl, tp, rr, res, rMult,
+      dir, entryType: usedEntryType, oprTag, entry, sl, tp, rr, res, rMult,
       score: bestScore, isOpr: !!isOprArr[i], smaOk: (dir === 'LONG' && smaVote[i] === 1) || (dir === 'SHORT' && smaVote[i] === -1)
     });
     cooldownUntil = exitIdx + 2;
@@ -4076,7 +4538,9 @@ function simulateFvgBacktest(prep, cfg = {}) {
     longStats: subCalc(t => t.dir === 'LONG'),
     shortStats: subCalc(t => t.dir === 'SHORT'),
     s4Stats: subCalc(t => t.score === 4),
-    s5Stats: subCalc(t => t.score === 5)
+    s5Stats: subCalc(t => t.score === 5),
+    scenAStats: subCalc(t => t.oprTag === 'OPR-A'),
+    scenBStats: subCalc(t => t.oprTag === 'OPR-B')
   };
 }
 
@@ -4108,10 +4572,17 @@ function renderStrategyRulesBar() {
       click: () => { st.reqSma = !st.reqSma; }
     },
     {
-      lbl: '🕒 OPR Seuls',
-      on: !!st.oprOnly,
-      tip: 'Prendre uniquement les signaux dans les créneaux OPR (09h, 15h30, 16h, 20h FR)',
-      click: () => { st.oprOnly = !st.oprOnly; }
+      lbl: (st.oprFilter || 'ALL') === 'ALL' ? '🟧 OPR: Libre (A+B)'
+         : st.oprFilter === 'ACTIVE' ? '🟧 OPR Oblig. (A+B)'
+         : st.oprFilter === 'SCEN_A' ? '🚀 OPR Scén. A seul'
+         : '🧲 OPR Scén. B seul',
+      on: (st.oprFilter || 'ALL') !== 'ALL',
+      tip: 'OPR London (09h45–10h → 13h) & NY (15h30–15h45 → 23h). Cliquer pour alterner : Libre / OPR Obligatoire (A+B) / Scénario A seul (Breakout) / Scénario B seul (Sweep).',
+      click: () => {
+        const curF = st.oprFilter || 'ALL';
+        st.oprFilter = curF === 'ALL' ? 'ACTIVE' : curF === 'ACTIVE' ? 'SCEN_A' : curF === 'SCEN_A' ? 'SCEN_B' : 'ALL';
+        st.oprOnly = st.oprFilter !== 'ALL';
+      }
     },
     {
       lbl: `⚖️ RR ≥ ${st.minRr.toFixed(1)}`,
@@ -4202,13 +4673,25 @@ function buildBacktestSuggestions(prep, curBt) {
       `Plus d’opportunités FVG (${sim.closedCount} trades) → Gain net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
     );
   }
-  if (!cur.oprOnly) {
-    tryVariant({ oprOnly: true }, 'Filtrer Créneaux OPR seuls', (sim, dR, dW) =>
-      `Concentre les entrées sur 09h / 15h30 / 16h / 20h → WR <b>${Math.round(sim.winrate)}%</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
+  const curOprF = cur.oprFilter || 'ALL';
+  if (curOprF !== 'ACTIVE') {
+    tryVariant({ oprFilter: 'ACTIVE', oprOnly: true }, 'Exiger OPR London/NY validé (Scén. A+B)', (sim, dR, dW) =>
+      `Trade uniquement entre 10h–13h & 15h45–23h avec OPR validé → WR <b>${Math.round(sim.winrate)}%</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
     );
-  } else {
-    tryVariant({ oprOnly: false }, 'Autoriser toutes les heures post-Asie', (sim, dR) =>
-      `Capte les retests hors OPR (${sim.closedCount} trades) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b> supplémentaires`
+  }
+  if (curOprF !== 'SCEN_A') {
+    tryVariant({ oprFilter: 'SCEN_A', oprOnly: true }, 'Cibler OPR Scénario A (Breakout)', (sim, dR, dW) =>
+      `Cassures franches OPR London/NY (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
+    );
+  }
+  if (curOprF !== 'SCEN_B') {
+    tryVariant({ oprFilter: 'SCEN_B', oprOnly: true }, 'Cibler OPR Scénario B (Sweep + réintég.)', (sim, dR, dW) =>
+      `Chasses de liquidité OPR London/NY (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
+    );
+  }
+  if (curOprF !== 'ALL') {
+    tryVariant({ oprFilter: 'ALL', oprOnly: false }, 'Autoriser aussi les 4/5 hors OPR', (sim, dR) =>
+      `Ajoute les setups 4/4 hors OPR (${sim.closedCount} trades) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b>`
     );
   }
   if (cur.minRr < 1.65) {
@@ -4275,7 +4758,7 @@ function runAndRenderBacktest() {
   // Sous-statistiques Long/Short & 4/5 vs 5/5
   const fmtS = (lbl, st) => `${lbl}: ${st.count}tr (${st.wr}% · ${st.sumR >= 0 ? '+' : ''}${f(st.sumR, 1)}R)`;
   $('#btLsStats').innerHTML = `${fmtS('L', bt.longStats)}<br>${fmtS('S', bt.shortStats)}`;
-  $('#btScoreStats').innerHTML = `${fmtS('4/5', bt.s4Stats)}<br>${fmtS('5/5', bt.s5Stats)}`;
+  $('#btScoreStats').innerHTML = `${fmtS('4/5', bt.s4Stats)} · ${fmtS('5/5', bt.s5Stats)}<br><span style="color:#fb923c">${fmtS('OPR A', bt.scenAStats)}</span><br><span style="color:#818cf8">${fmtS('OPR B', bt.scenBStats)}</span>`;
 
   // Encart Suggestions d'optimisation
   const sugBox = $('#btSuggestList'), sugTag = $('#btSugTag');
@@ -4373,7 +4856,7 @@ function runAndRenderBacktest() {
     row.innerHTML = `
       <div>
         <span style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'};font-weight:800">${t.dir}</span>
-        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.entryType} ${t.score}/5]</span>
+        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.entryType} ${t.score}/5${t.oprTag ? ' · ' + t.oprTag : ''}]</span>
         <span style="color:var(--mut)">${pt.dm} ${pt.hm}</span>
         <div style="color:var(--tx-dim);font-size:9.8px">@ ${f(t.entry, 0)} $ · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
       </div>
@@ -4436,16 +4919,20 @@ $('#btLoadHistBtn').onclick = async () => {
     // Calcule combien de bougies 30m sont utiles si iv = 1h ou 4h (pour 5m/15m, buildSma200Series30m ré-échantillonne automatiquement K_EXEC !)
     const ivMin = iv === '5m' ? 5 : iv === '15m' ? 15 : iv === '30m' ? 30 : iv === '1h' ? 60 : 240;
     const need30m = iv === '30m' ? 0 : (ivMin <= 15 ? 1000 : Math.min(15000, Math.ceil((targetBars * ivMin) / 30) + 250));
+    const need15m = ivMin <= 15 ? 0 : Math.min(12000, Math.ceil((targetBars * ivMin) / 15));
 
-    const [extExec, ext30] = await Promise.all([
+    const [extExec, ext30, ext15] = await Promise.all([
       fetchExtendedHistory(sym, iv, targetBars, (done, tot) => {
         btn.textContent = `⏳ ${Math.min(99, Math.round((done / tot) * 100))}%`;
       }),
-      need30m > 1000 ? fetchExtendedHistory(sym, '30m', need30m).catch(() => null) : Promise.resolve(K_30M)
+      need30m > 1000 ? fetchExtendedHistory(sym, '30m', need30m).catch(() => null) : Promise.resolve(K_30M),
+      need15m > 1000 ? fetchExtendedHistory(sym, '15m', need15m).catch(() => null) : Promise.resolve(K_15M)
     ]);
 
     if (extExec && extExec.length > 50) {
       K_EXEC = extExec;
+      if (ivMin <= 15) K_15M = extExec;
+      else if (ext15 && ext15.length) K_15M = ext15;
       if (iv === '30m') K_30M = extExec;
       else if (ext30 && ext30.length) K_30M = ext30;
       BT_FOCUS = null;
