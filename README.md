@@ -182,7 +182,7 @@ Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requ
 4. Ouvre **Settings > Pages**, sélectionne la branche **`main`** (`/ (root)`) sous *Build and deployment*, puis clique sur **Save**.
 
 5. Ton Desk est accessible 24h/24 en HTTPS à l'adresse :
-   `https://<ton-pseudo>.github.io/<nom-du-depot>/`
+   `https://defaultrl.github.io/tradequest/`
 
 ## 🔒 Confidentialité & Avertissement
 
