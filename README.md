@@ -1,23 +1,26 @@
-# 🎯 TradeQuest · Dashobard Trading (Paris FR)
+# 🎯 TradeQuest · Mon Desk BTC (Paris FR)
 
 **TradeQuest Desk** est un terminal d'aide à la décision et d'exécution dédié au trading de session sur Bitcoin (`BTCUSDT` et autres paires Spot/Perp), conçu dans un fichier HTML unique, **100 % autonome (zéro serveur, zéro dépendance externe)** et pensé pour tenir sur un seul écran sans défilement.
 
-Il automatise la lecture de confluence institutionnelle (**Session Strategy** calée sur l'heure de Paris), propose des entrées **Ordre Limit** sur **FVG** (et **OTE Fibonacci** en 2e option), cartographie les **murs d'ordres Whales** et intègre un **moteur de backtest** avec suggestions d'optimisation.
-
----
+Il automatise la lecture de confluence institutionnelle (**Session Strategy** calée sur l'heure de Paris), propose des entrées **Ordre Limit anti-FOMO** sur **FVG** (et **OTE Fibonacci** en 2e option), cartographie les **murs d'ordres Whales sur $\pm$ 10 000 USD** et intègre un **moteur de backtest jusqu'à 30 000 bougies** avec suggestions d'optimisation.
 
 ## ✨ Fonctionnalités Principales
 
 * **Cockpit Zéro-Scroll & Redimensionnable :** interface sombre ou claire à deux panneaux séparés par des poignées glissantes (largeur des signaux et hauteur du ticket ajustables et mémorisées).
-* **Double Moteur Temps Réel (Anti-Ban IP `-1003`) :**
-  * **Mode `WS Live` (par défaut) :** flux WebSocket multiplexés Spot + Futures consommant **$0$ point de quota REST**, couplés à un cache local `IndexedDB` pour recharger la page instantanément.
-  * **Mode `REST` :** scanner HTTP classique à la demande conservé avec bouclier anti-ban automatique et bascule multi-exchange de secours.
-* **Graphique `<canvas>` Haute Précision (façon TradingView) :** zoom molette ancré sous le curseur, navigation horizontale dans le passé, étirement vertical de l'axe des prix, réticule OHLC et filtres de couches individuels.
-* **Ticket d'Ordre Calibré au Risque :** calcul instantané du prix d'entrée Limit (arrondi à $10\text{ \$}$), du Stop Loss structurel, du Take Profit et de la taille exacte du lot en BTC selon ton capital et ton levier.
-* **Radar Whales $\pm 10\,000\text{ \$}$ & Funding 8h :** agrégation multi-carnets (Spot + Perp + Deep Book USD) filtrée par paliers psychologiques ronds ($100\text{ \$}$ à $2\,000\text{ \$}$), courbe de profondeur cumulée et flux Taker/CVD (affichés à titre purement informatif, hors vote).
-* **Backtest Walk-Forward & Auto-Optimiseur :** simulation chronologique sans biais de lecture du futur jusqu'à $30\,000$ bougies avec encart de suggestions automatiques applicables en un clic.
 
----
+* **Double Moteur Temps Réel (Anti-Ban IP `-1003`) :**
+
+  * **Mode `WS Live` (par défaut) :** flux WebSocket multiplexés Spot + Futures consommant **0 point de quota REST**, couplés à un cache local `IndexedDB` pour recharger la page instantanément.
+
+  * **Mode `REST` :** scanner HTTP classique à la demande conservé avec bouclier anti-ban automatique et bascule multi-exchange de secours.
+
+* **Graphique `<canvas>` Haute Précision (façon TradingView) :** zoom molette ancré sous le curseur, navigation horizontale dans le passé, étirement vertical de l'axe des prix, réticule OHLC et filtres de couches individuels.
+
+* **Ticket d'Ordre Calibré au Risque :** calcul instantané du prix d'entrée Limit (arrondi à 10 USD), du Stop Loss structurel, du Take Profit et de la taille exacte du lot en BTC selon ton capital et ton levier.
+
+* **Radar Whales ($\pm$ 10 000 USD) & Funding 8h :** agrégation multi-carnets (Spot + Perp + Deep Book USD) filtrée par paliers psychologiques ronds (100 USD à 2 000 USD), courbe de profondeur cumulée et flux Taker/CVD (affichés à titre purement informatif, hors vote).
+
+* **Backtest Walk-Forward & Auto-Optimiseur :** simulation chronologique sans biais de lecture du futur jusqu'à 30 000 bougies avec encart de suggestions automatiques applicables en un clic.
 
 ## 🧠 Règles de la Stratégie (Session Strategy · Fuseau `Europe/Paris`)
 
@@ -29,71 +32,85 @@ Toutes les heures et clôtures journalières sont verrouillées sur le fuseau ho
 
 | # | Condition | Paramétrage | Règle de validation |
 | :--- | :--- | :--- | :--- |
-| **1** | **SMA 200** | **Verrouillée en `30m`** | Prix $> \text{SMA}_{200\text{ (30m)}}$ = **Long** · Prix $< \text{SMA}_{200\text{ (30m)}}$ = **Short** (quelle que soit l'unité de temps affichée). |
+| **1** | **SMA 200** | **Verrouillée en `30m`** | Prix $>$ SMA 200 (`30m`) = **Long** · Prix $<$ SMA 200 (`30m`) = **Short** (quelle que soit l'unité de temps affichée). |
 | **2** | **Daily Bias (TFO)** | Bougies `1d` closes | Compare la clôture d'hier ($J-1$) au haut/bas d'avant-hier ($J-2$) pour déterminer si le marché cible **PDH** (haut d'hier) ou **PDL** (bas d'hier). |
 | **3** | **Jour de Paris** | Ouverture à `00h00 FR` | Compare le prix actuel au prix d'ouverture de minuit à Paris (bougie du jour haussière ou baissière). |
-| **4** | **Sweep Asie** | **Verrouillée `00h00–08h00 FR`** | Passage sous le bas d'Asie après `08h00` suivi d'une réintégration au-dessus = **Long** (et inversement sur le haut d'Asie = **Short**). |
+| **4** | **Sweep Asie** | **Verrouillée `00h00-08h00 FR`** | Passage sous le bas d'Asie après `08h00` suivi d'une réintégration au-dessus = **Long** (et inversement sur le haut d'Asie = **Short**). |
 | **5** | **Dynamique OPR / NY** | `09h-10h`, `15h30-16h30`, `16h-17h`, `20h-21h` | Positionnement du prix par rapport au pivot médian de la session New York / Asie et horloge de compte à rebours OPR en direct. |
 
-### Validation Stricte ($\ge 4/5$ minimum)
+### Validation Stricte ($\ge$ 4/5 minimum)
 
-* Un setup n'est validé que si **au moins $4$ conditions sur $5$** pointent dans la même direction, avec alignement sur la $\text{SMA}_{200\text{ (30m)}}$, présence d'une FVG fraîche et ratio rendement/risque suffisant.
-* En dessous de $4/5$, le Desk passe automatiquement en statut **`EN ATTENTE`** en indiquant précisément les critères manquants pour éviter tout trade impulsif.
+* Un setup n'est validé que si **au moins 4 conditions sur 5** pointent dans la même direction, avec alignement sur la SMA 200 (`30m`), présence d'une FVG fraîche et ratio rendement/risque suffisant.
 
----
+* En dessous de 4/5, le Desk passe automatiquement en statut **`EN ATTENTE`** en indiquant précisément les critères manquants pour éviter tout trade impulsif.
 
 ## 🎯 Prise de Position & Gestion du Risque
 
-L'outil interdit les entrées au marché pour éliminer le FOMO : toutes les entrées sont des **Ordres Limit** arrondis à la dizaine de dollars la plus proche ($10\text{ \$}$).
+L'outil interdit les entrées au marché pour éliminer le FOMO : toutes les entrées sont des **Ordres Limit** arrondis à la dizaine de dollars la plus proche (10 USD).
 
 ### Hiérarchie des 2 Options d'Entrée
 
 1. **`1A. Entrée FVG` (Prioritaire par défaut) :**
+
    * Sélectionnée automatiquement à chaque analyse.
+
    * Placée sur le haut de la dernière *Fair Value Gap* d'impulsion haussière non comblée en Long (ou le bas en Short), exigeant un corps d'impulsion franc ($\ge 0.35 \times \text{ATR}_{14}$).
+
 2. **`1B. Option OTE` (2e option d'entrée non prioritaire) :**
-   * Calculée sur la zone *Optimal Trade Entry* de Fibonacci ($61.8\,\% - 79\,\%$, niveau optimal à $70.5\,\%$) de la jambe d'impulsion active.
+
+   * Calculée sur la zone *Optimal Trade Entry* de Fibonacci (61,8 % à 79 %, niveau optimal à 70,5 %) de la jambe d'impulsion active.
+
    * Affichée en ligne pointillée secondaire sur le graphique ; un clic sur la carte `1B` permet de basculer volontairement le ticket et le calcul de lot sur cette seconde option.
 
 ### Stop Loss, Take Profit & Taille de Lot
 
 * **Swings Dynamiques :** le **Stop Loss** et le **Take Profit** s'adaptent automatiquement aux derniers *Swing Low* et *Swing High* majeurs non cassés de l'unité de temps choisie (`5m`, `15m`, `30m`, `1h`, `4h`), avec un coussin de sécurité de $0.12 \times \text{ATR}_{14}$ sur le Stop Loss pour éviter les chasses de mèches.
-* **Calculateur de Position :** la quantité de BTC à engager est ajustée selon ton capital $C$, ton pourcentage de risque $r$, ton levier maximal $L_{\max}$, le prix d'entrée $E$ et le Stop Loss $S$ :
 
-$$R_{\text{eff}} = \min\left(C \times \frac{r}{100},\; \frac{C \times L_{\max}}{E} \times |E - S|\right)$$
+* **Calculateur de Position :** la quantité de BTC ($Q_{\text{BTC}}$) à engager est ajustée selon ton capital $C$, ton pourcentage de risque $r$, ton levier maximal $L_{\max}$, le prix d'entrée $E$ et le Stop Loss $S$ :
 
-$$\text{Quantité (BTC)} = \frac{R_{\text{eff}}}{|E - S|} \qquad \text{et} \qquad \text{RR} = \frac{|TP - E|}{|E - S|}$$
+$$
+R_{\text{eff}} = \min\left(C \times \frac{r}{100},\; \frac{C \times L_{\max}}{E} \times |E - S|\right)
+$$
+
+$$
+Q_{\text{BTC}} = \frac{R_{\text{eff}}}{|E - S|} \qquad \text{et} \qquad \text{RR} = \frac{|TP - E|}{|E - S|}
+$$
 
 * Chaque carte du ticket (`1A`, `1B`, `SL`, `TP`, `Lot`) copie sa valeur exacte dans le presse-papiers en un clic.
 
----
-
-## 🐋 Microstructure : Radar Whales ($\pm 10\,000\text{ \$}$) & Funding
+## 🐋 Microstructure : Radar Whales ($\pm$ 10 000 USD) & Funding
 
 Ces deux modules sont **strictement informatifs** : ils n'influencent jamais le score des 5 conditions.
 
-* **Radar Ordres Whales sur $\pm 10\,000\text{ \$}$ :**
-  * Fusionne la liquidité **Binance Spot** (`USDT`, `USDC`, `FDUSD`), **Binance Futures** (`USD-M`, `COIN-M`) et un flux **Deep Book USD** pour couvrir un corridor réel de $-10\,000\text{ \$}$ à $+10\,000\text{ \$}$ autour du prix actuel.
-  * Regroupe tous les ordres par paliers ronds sans bruit (`100 $`, `250 $`, `500 $` par défaut, `1 000 $`, `2 000 $`).
-  * Affiche le **Spread** (en $\$$ et $\text{bps}$), le **Delta Net** (en BTC et $\text{M\$}$), le **Flux Taker / CVD** sur les $1\,000$ derniers trades exécutés, $4$ jauges de déséquilibre ($\pm 1\,000\text{ \$}$, $\pm 2\,500\text{ \$}$, $\pm 5\,000\text{ \$}$, $\pm 10\,000\text{ \$}$), une courbe de profondeur cumulée et des badges de confluence (`FVG`, `OTE`, `TP`, `SL`) si un mur institutionnel protège ton niveau.
-* **Funding Rate 8h :**
-  * Indique en direct le taux de financement des contrats perpétuels, l'heure française du prochain règlement et l'état du levier ambiant (*Sain*, *Euphorie Long* si $> +0.03\,\%$, ou *Shorts majoritaires* si $< -0.005\,\%$).
+* **Radar Ordres Whales sur $\pm$ 10 000 USD :**
 
----
+  * Fusionne la liquidité **Binance Spot** (`USDT`, `USDC`, `FDUSD`), **Binance Futures** (`USD-M`, `COIN-M`) et un flux **Deep Book USD** pour couvrir un corridor réel de -10 000 USD à +10 000 USD autour du prix actuel.
+
+  * Regroupe tous les ordres par paliers ronds sans bruit (100 USD, 250 USD, 500 USD par défaut, 1 000 USD, 2 000 USD).
+
+  * Affiche le **Spread** (en USD et en bps), le **Delta Net** (en BTC et en millions USD), le **Flux Taker / CVD** sur les 1 000 derniers trades exécutés, 4 jauges de déséquilibre ($\pm$ 1 000 USD, $\pm$ 2 500 USD, $\pm$ 5 000 USD, $\pm$ 10 000 USD), une courbe de profondeur cumulée et des badges de confluence (`FVG`, `OTE`, `TP`, `SL`) si un mur institutionnel protège ton niveau.
+
+* **Funding Rate 8h :**
+
+  * Indique en direct le taux de financement des contrats perpétuels, l'heure française du prochain règlement et l'état du levier ambiant (*Sain*, *Euphorie Long* si $> +0.03\,\%$, ou *Shorts majoritaires* si $< -0.005\,\%$).
 
 ## 📊 Backtest Walk-Forward & Auto-Optimiseur
 
 L'onglet **Backtest** évalue objectivement la stratégie dans le passé sur l'unité de temps choisie :
 
-* **Jusqu'à $30\,000$ bougies d'historique :** pagination automatique par blocs de $1\,000$ bougies sur l'API Binance (`1 000`, `3 000`, `5 000`, `10 000`, `20 000` ou `30 000` bougies) avec recalcul continu de la $\text{SMA}_{200\text{ (30m)}}$.
-* **Zéro biais sur le futur (*No Look-Ahead*) :**
-  * À chaque bougie $i$, seuls les prix passés ($\le i$) sont connus.
-  * Un ordre Limit non touché est annulé si le prix atteint le `TP`, casse le `SL` avant exécution, ou dépasse sa durée d'expiration (`16` bougies par défaut).
-  * Priorité pessimiste : si une bougie touche à la fois le `SL` et le `TP`, une perte ($-1R$) est systématiquement comptabilisée.
-* **Encart Suggestions d'Optimisation :** teste en arrière-plan plusieurs variantes de règles (`Break-Even à +1R`, `SMA 200 obligatoire`, `Score 5/5`, `Créneaux OPR seuls`, `RR minimum`, `Expiration courte`, filtre `Long/Short`) et propose les meilleures améliorations chiffrées applicables en un clic.
-* **Inspection Visuelle :** cliquer sur n'importe quel trade historique centre automatiquement le graphique principal sur ce setup passé avec son tracé `Entrée / SL / TP`.
+* **Jusqu'à 30 000 bougies d'historique :** pagination automatique par blocs de 1 000 bougies sur l'API Binance (1 000, 3 000, 5 000, 10 000, 20 000 ou 30 000 bougies) avec recalcul continu de la SMA 200 (`30m`).
 
----
+* **Zéro biais sur le futur (*No Look-Ahead*) :**
+
+  * À chaque bougie $i$, seuls les prix passés ($\le i$) sont connus.
+
+  * Un ordre Limit non touché est annulé si le prix atteint le `TP`, casse le `SL` avant exécution, ou dépasse sa durée d'expiration (16 bougies par défaut).
+
+  * Priorité pessimiste : si une bougie touche à la fois le `SL` et le `TP`, une perte ($-1\text{R}$) est systématiquement comptabilisée.
+
+* **Encart Suggestions d'Optimisation :** teste en arrière-plan plusieurs variantes de règles (`Break-Even à +1R`, `SMA 200 obligatoire`, `Score 5/5`, `Créneaux OPR seuls`, `RR minimum`, `Expiration courte`, filtre `Long/Short`) et propose les meilleures améliorations chiffrées applicables en un clic.
+
+* **Inspection Visuelle :** cliquer sur n'importe quel trade historique centre automatiquement le graphique principal sur ce setup passé avec son tracé `Entrée / SL / TP`.
 
 ## 📡 Architecture Réseau : `WS Live` vs `REST`
 
@@ -101,43 +118,50 @@ Pour éviter les blocages temporaires d'IP par Binance (`HTTP 418 / 429`, code `
 
 | Mode | Quota REST utilisé | Fonctionnement |
 | :--- | :--- | :--- |
-| **`WS Live` (Défaut)** | **$0$ weight** en continu | Charge instantanément le cache `IndexedDB` local au démarrage, complète uniquement les quelques bougies manquantes (`weight = 1`), puis écoute en direct les flux WebSocket `@kline`, `@depth20`, `@aggTrade` et `@markPrice@1s`. |
+| **`WS Live` (Défaut)** | **0 weight** en continu | Charge instantanément le cache `IndexedDB` local au démarrage, complète uniquement les quelques bougies manquantes (`weight = 1`), puis écoute en direct les flux WebSocket `@kline`, `@depth20`, `@aggTrade` et `@markPrice@1s`. |
 | **`REST` (Manuel)** | À la demande | Coupe les WebSockets et exécute un scan HTTP complet uniquement lorsque tu cliques sur le bouton `Scanner REST`. |
 
 En cas de détection d'un code `-1003`, un bouclier met automatiquement en pause les requêtes REST vers l'hôte concerné jusqu'à l'expiration exacte du ban, affiche un bandeau d'information avec l'heure de reprise et bascule sur le flux WebSocket ainsi que sur des bougies publiques de secours (`Bybit` / `Bitfinex`) ou l'import manuel `JSON`.
 
----
-
 ## 🖱️ Raccourcis & Contrôles du Graphique
 
 * **Molette souris / Pincement tactile :** zoomer et dézoomer exactement à l'emplacement du curseur.
-* **Clic-glisser sur le graphique :** naviguer horizontalement dans l'historique des bougies.
-* **Clic-glisser sur l'axe des prix (à droite) :** étirer ou compresser manuellement l'échelle verticale.
-* **Bouton `±10k$` :** élargir l'axe vertical en un clic pour visualiser simultanément tous les murs Whales entre $-10\,000\text{ \$}$ et $+10\,000\text{ \$}$.
-* **Double-clic (ou bouton `Auto`) :** réinitialiser le cadrage automatique sur l'ordre actif.
-* **Filtres de notations (barre du haut) :** activer ou masquer individuellement `Position`, `FVG`, `OTE (Opt.2)`, `Swings`, `PDH/PDL`, `Asie`, `SMA200`, `Whales`, `Textes`, ou basculer en graphique vierge via `Nu / Tout`.
 
----
+* **Clic-glisser sur le graphique :** naviguer horizontalement dans l'historique des bougies.
+
+* **Clic-glisser sur l'axe des prix (à droite) :** étirer ou compresser manuellement l'échelle verticale.
+
+* **Bouton `10k` ($\pm$ 10 000 USD) :** élargir l'axe vertical en un clic pour visualiser simultanément tous les murs Whales entre -10 000 USD et +10 000 USD.
+
+* **Double-clic (ou bouton `Auto`) :** réinitialiser le cadrage automatique sur l'ordre actif.
+
+* **Filtres de notations (barre du haut) :** activer ou masquer individuellement `Position`, `FVG`, `OTE (Opt.2)`, `Swings`, `PDH/PDL`, `Asie`, `SMA200`, `Whales`, `Textes`, ou basculer en graphique vierge via `Nu / Tout`.
 
 ## 🚀 Installation & Hébergement (GitHub Pages H24)
 
 Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requise.
 
 ### Utilisation locale
+
 1. Télécharge le fichier HTML principal.
+
 2. Ouvre-le simplement par double-clic dans n'importe quel navigateur moderne (Chrome, Brave, Edge, Firefox, Safari).
 
 ### Hébergement gratuit en ligne 24h/24 sur GitHub Pages
-1. Renomme le fichier HTML en **`index.html`** (en minuscules).
-2. Crée un nouveau dépôt **Public** sur GitHub (ex. `tradequest`).
-3. Dépose **`index.html`** et ce fichier **`README.md`** à la racine du dépôt puis valide via **Commit changes**.
-4. Ouvre **Settings > Pages**, sélectionne la branche **`main`** (`/ (root)`) sous *Build and deployment*, puis clique sur **Save**.
-5. Ton Desk est accessible 24h/24 en HTTPS à l'adresse :
-   `https://defaultrl.github.io/tradequest/`
 
----
+1. Renomme le fichier HTML en **`index.html`** (en minuscules).
+
+2. Crée un nouveau dépôt **Public** sur GitHub (ex. `tradequest`).
+
+3. Dépose **`index.html`** et ce fichier **`README.md`** à la racine du dépôt puis valide via **Commit changes**.
+
+4. Ouvre **Settings > Pages**, sélectionne la branche **`main`** (`/ (root)`) sous *Build and deployment*, puis clique sur **Save**.
+
+5. Ton Desk est accessible 24h/24 en HTTPS à l'adresse :
+   `https://<ton-pseudo>.github.io/<nom-du-depot>/`
 
 ## 🔒 Confidentialité & Avertissement
 
 * **Stockage 100 % local :** ton capital, tes paramètres de risque, ton journal de trades et ton cache de marché sont enregistrés exclusivement dans le navigateur de ton appareil (`localStorage` et `IndexedDB`). Aucune donnée personnelle n'est envoyée vers un serveur tiers ni visible sur GitHub.
+
 * **Avertissement sur les risques :** cet outil est un support technique d'analyse et de gestion du risque à vocation éducative et informative. Il ne constitue en aucun cas un conseil en investissement financier. Le trading de crypto-actifs avec effet de levier comporte un risque élevé de perte en capital.
