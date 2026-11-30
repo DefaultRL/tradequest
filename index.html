@@ -2,7 +2,14 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d14" id="metaThemeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TradeQuest">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0d14'/%3E%3Ccircle cx='32' cy='32' r='24' fill='url(%23g)'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232ee59d'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ctext x='32' y='38' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='20' fill='%23061018'%3ETQ%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22TradeQuest%20Desk%20BTC%22%2C%22short_name%22%3A%22TradeQuest%22%2C%22start_url%22%3A%22https%3A%2F%2Fdefaultrl.github.io%2Ftradequest%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0d14%22%2C%22theme_color%22%3A%22%230a0d14%22%7D">
 <title>TradeQuest · Mon Desk BTC (Paris FR)</title>
 <style>
 :root[data-theme="dark"] {
@@ -62,7 +69,14 @@
   color-scheme: light;
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --axis-w: 78px;
+}
 html, body {
   margin: 0; padding: 0;
   width: 100%; height: 100%; overflow: hidden;
@@ -122,8 +136,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .desk {
   position: relative; z-index: 1;
   display: flex; flex-direction: column;
-  height: 100vh; width: 100vw;
-  padding: 8px 10px; gap: 8px; overflow: hidden;
+  height: 100vh; height: 100dvh; width: 100vw;
+  padding: calc(8px + var(--safe-t)) calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
+  gap: 8px; overflow: hidden;
 }
 
 /* BARRE SUPÉRIEURE STYLE CAPTAIN TRADING */
@@ -301,7 +316,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   padding: 3px 9px; border-radius: 6px; border: 1px solid var(--bd);
 }
 .chart-float-btns {
-  position: absolute; bottom: 27px; right: 88px; z-index: 2; display: flex; gap: 4px;
+  position: absolute; bottom: 27px; right: calc(var(--axis-w, 78px) + 8px); z-index: 2; display: flex; gap: 4px;
 }
 .float-btn {
   background: var(--panel); border: 1px solid var(--bd); color: var(--tx-dim);
@@ -615,22 +630,335 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   display: none; z-index: 99; box-shadow: 0 6px 24px rgba(0,0,0,.35);
 }
 
-/* RESPONSIVE TABLETTE & MOBILE */
-@media (max-width: 1260px) {
-  .left-pane { --dock-h: 210px; }
-  .kpi-row { grid-template-columns: repeat(4, 1fr); }
+/* ==========================================================================
+   COMPOSANTS ADAPTATIFS SUPPLÉMENTAIRES (FOCUS GRAPHE, DRAWER, QUICK-BAR, NAV)
+   ========================================================================== */
+.mob-menu-btn {
+  display: none; padding: 5px 9px; border-radius: 7px; font-size: 13px;
+  background: var(--panel-alt); border: 1px solid var(--bd); color: var(--tx);
 }
-@media (max-width: 960px) {
-  .desk { height: 100dvh; padding: 6px; gap: 6px; }
-  .opr-pill, .v-resizer, .h-resizer { display: none; }
+.mob-drawer {
+  display: none; flex-direction: column; gap: 7px;
+  background: var(--panel); backdrop-filter: blur(14px);
+  border: 1px solid var(--bd-strong); border-radius: 10px;
+  padding: 9px 11px; flex: none; animation: fadeSlide .16s ease;
+}
+.mob-drawer.open { display: flex; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.mob-drawer-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+}
+
+/* Bandeau d'exécution rapide sous le graphique (Smartphone) */
+.mob-quick-ticket {
+  display: none; align-items: center; gap: 6px;
+  padding: 6px 8px; border-top: 1px solid var(--bd);
+  background: var(--panel-solid); overflow-x: auto; flex: none;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.mob-quick-ticket::-webkit-scrollbar { display: none; }
+.mq-pill {
+  display: inline-flex; flex-direction: column; justify-content: center;
+  padding: 3px 8px; border-radius: 7px; background: var(--panel-alt);
+  border: 1px solid var(--bd); cursor: pointer; flex: none; min-width: 68px;
+}
+.mq-pill:active { transform: scale(0.97); border-color: var(--ac); }
+.mq-pill span { font-size: 8.5px; text-transform: uppercase; color: var(--mut); letter-spacing: .06em; }
+.mq-pill b { font-size: 11.5px; line-height: 1.15; }
+
+/* Bandeau OPR dédié dans l'onglet Ticket sur Mobile/Tablette */
+.exec-opr-mobile {
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; border-radius: 8px; background: var(--panel-alt);
+  border: 1px solid var(--bd); font-size: 10.5px; color: var(--tx-dim); flex: none;
+}
+
+/* Barre de navigation basse ergonomique au pouce (Smartphone) */
+.mob-bottom-nav {
+  display: none; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  background: var(--panel-solid); border: 1px solid var(--bd-strong);
+  border-radius: 12px; padding: 4px; flex: none; z-index: 20;
+}
+.mob-nav-btn {
+  position: relative; background: transparent; color: var(--mut);
+  border-radius: 8px; padding: 5px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .01em; border: 0;
+}
+.mob-nav-btn .ico { font-size: 14px; line-height: 1; }
+.mob-nav-btn.on {
+  background: var(--ac-soft); color: var(--ac);
+}
+.mob-nav-badge {
+  position: absolute; top: 2px; right: 6px;
+  padding: 0 4px; min-width: 14px; height: 13px; border-radius: 99px;
+  font-size: 8.5px; font-weight: 800; line-height: 13px; text-align: center;
+  background: var(--panel-alt); color: var(--tx-dim); border: 1px solid var(--bd);
+}
+.mob-nav-badge.ready { background: var(--good); color: #05140d; border-color: transparent; }
+
+/* Bouton flottant de retour rapide au Backtest quand on inspecte un trade sur mobile/tablette */
+.bt-inspect-banner {
+  display: none; position: absolute; top: 40px; left: 10px; z-index: 5;
+  align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+  background: var(--ac); color: var(--ac-ink); font-size: 10.5px; font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;
+}
+.bt-inspect-banner.show { display: inline-flex; }
+
+/* MODE PLEIN ÉCRAN GRAPHIQUE (PC, LAPTOP & TABLETTE — Touche F ou bouton ⛶) */
+.desk.chart-focus .v-resizer,
+.desk.chart-focus .h-resizer,
+.desk.chart-focus .right-pane,
+.desk.chart-focus .exec-card,
+.desk.chart-focus .mob-tabs { display: none !important; }
+.desk.chart-focus .desk-body { display: flex !important; flex: 1; }
+.desk.chart-focus .left-pane { display: flex !important; flex-direction: column; flex: 1; width: 100%; }
+.desk.chart-focus .chart-card { flex: 1; height: 100%; }
+.desk.chart-focus .mob-quick-ticket { display: flex !important; }
+
+/* Poignée visuelle des modales Bottom-Sheet sur mobile */
+.modal::before {
+  content: ""; display: none; width: 38px; height: 4px; border-radius: 99px;
+  background: var(--bd-strong); margin: -4px auto 4px; flex: none;
+}
+
+/* ==========================================================================
+   PALIER 1 : ÉCRANS ULTRA-WIDE / 2K / 4K (>= 1920px)
+   ========================================================================== */
+@media (min-width: 1920px) {
+  html, body { font-size: 14px; }
+  .desk { padding: 12px 16px; gap: 10px; }
+  .desk-body { --right-w: 465px; grid-template-columns: minmax(0, 1fr) 8px var(--right-w); }
+  .left-pane { --dock-h: 182px; grid-template-rows: minmax(260px, 1fr) 8px var(--dock-h); }
+  .topbar { padding: 8px 16px; }
+  .kpi-val { font-size: 17.5px; }
+  .kpi-sub { font-size: 10.5px; }
+  .sig-title { font-size: 27px; }
+  .v-row { padding: 9px 11px; }
+  .v-left b { font-size: 12.5px; }
+  .v-left span { font-size: 11px; }
+}
+
+/* ==========================================================================
+   PALIER 2 : LAPTOPS COMPACTS 13"–15" (1024px – 1366px ou hauteur <= 790px)
+   ========================================================================== */
+@media (min-width: 1024px) and (max-width: 1366px) {
+  .desk-body { --right-w: 362px; }
+  .brand-id span { display: none; }
+  .opr-pill { padding: 4px 9px; font-size: 9.5px; letter-spacing: .05em; }
+  .topbar { gap: 6px; padding: 5px 10px; }
+  .kpi-row { grid-template-columns: repeat(5, minmax(0, 1fr)) 1.35fr 0.92fr; gap: 5px; }
+  .kpi { padding: 5px 7px; }
+  .kpi-val { font-size: 14px; }
+}
+@media (min-width: 1024px) and (max-height: 790px) {
+  .desk { padding: 5px 8px; gap: 5px; }
+  .left-pane { --dock-h: 144px; }
+  .exec-card { padding: 6px 10px; gap: 4px; }
+  .right-pane { padding: 8px 10px; gap: 6px; }
+  .sig-summary { padding: 5px 8px; grid-template-columns: 1fr 84px; }
+  .sig-title { font-size: 20px; }
+  #ringBox svg { width: 78px !important; height: 78px !important; }
+  #ringBox { width: 82px !important; height: 82px !important; }
+  .v-row { padding: 5px 8px; }
+  .validate-box { padding-top: 5px; gap: 5px; }
+  .cta-pill { padding: 7px 12px; }
+  .ai-foot { padding: 4px 8px; }
+}
+
+/* ==========================================================================
+   PALIER 3 : TABLETTE PAYSAGE (768px – 1023px Landscape) -> VRAI SPLIT 2 COLONNES
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
+  .desk { padding: 6px 8px; gap: 6px; }
+  .opr-pill, .brand-id span, .v-resizer, .h-resizer { display: none; }
+  .topbar { padding: 5px 9px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .topbar::-webkit-scrollbar { display: none; }
+  .desk-body { grid-template-columns: minmax(0, 1fr) 334px; gap: 6px; }
+  .left-pane { display: flex; flex-direction: column; gap: 6px; }
+  .chart-card { flex: 1; min-height: 210px; }
+  .exec-card { flex: none; padding: 7px 9px; }
+  .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .kpi-val { font-size: 13.5px; }
+  .right-pane { padding: 8px 10px; gap: 6px; }
+}
+
+/* ==========================================================================
+   PALIER 4 : TABLETTE PORTRAIT (768px – 1023px Portrait)
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) {
+  .desk { padding: calc(8px + var(--safe-t)) 10px calc(8px + var(--safe-b)); gap: 8px; }
+  .v-resizer, .h-resizer, .opr-pill { display: none; }
+  .exec-opr-mobile { display: flex; }
   .mob-tabs { display: flex; }
+  .mob-tabs button { padding: 8px 10px; font-size: 12px; border-radius: 8px; }
   .desk-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .left-pane, .right-pane { display: none; flex: 1; height: 100%; overflow-y: auto; }
+  .left-pane, .right-pane { display: none; flex: 1; height: 100%; min-height: 0; }
   .left-pane.mob-on { display: flex; flex-direction: column; gap: 8px; }
   .right-pane.mob-on { display: flex; }
-  .chart-card { min-height: 270px; flex: 1; }
-  .exec-card { flex: none; }
-  .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  .chart-card { flex: 1; min-height: 360px; }
+  .exec-card { flex: none; padding: 10px 12px; }
+  .kpi-row { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .kpi { min-height: 58px; }
+}
+
+/* ==========================================================================
+   PALIER 5 : SMARTPHONE PORTRAIT (<= 767px) — EXPÉRIENCE APP NATIVE AU POUCE
+   ========================================================================== */
+@media (max-width: 767px) {
+  .desk {
+    padding: calc(5px + var(--safe-t)) calc(6px + var(--safe-r)) calc(5px + var(--safe-b)) calc(6px + var(--safe-l));
+    gap: 5px;
+  }
+  .v-resizer, .h-resizer, .opr-pill, .top-right, .mob-tabs { display: none !important; }
+  .mob-menu-btn { display: inline-flex; }
+
+  /* Topbar 1 seule ligne fluide sur mobile */
+  .topbar {
+    padding: 5px 8px; gap: 5px; border-radius: 10px;
+    flex-wrap: nowrap; justify-content: space-between;
+  }
+  .brand-left {
+    gap: 5px; flex-wrap: nowrap; flex: 1; min-width: 0;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .brand-left::-webkit-scrollbar { display: none; }
+  .brand-id { padding-right: 6px; gap: 5px; flex: none; }
+  .brand-id div { display: none; } /* Garde le badge TQ compact */
+  .avatar { width: 25px; height: 25px; font-size: 11px; }
+
+  .scan-controls { flex-wrap: nowrap; gap: 4px; flex: 1; min-width: 0; }
+  .pair-input {
+    width: 78px !important; padding: 4px 6px !important;
+    font-size: 16px !important; /* Empêche le zoom forcé iOS Safari */
+    transform: scale(0.86); transform-origin: left center; margin-right: -8px;
+  }
+  .tf-pills { padding: 1.5px; gap: 1px; flex: none; }
+  .tf-btn { padding: 4px 6.5px; font-size: 10.5px; }
+  .mode-btn { padding: 4px 6px; font-size: 10px; }
+  #modeRestBtn { display: none; } /* Basculable dans le drawer mobile pour gagner de la place */
+  .btn-scan { padding: 5px 8px; font-size: 10px; }
+  .btn-scan .scan-lbl-desk { display: none; }
+
+  /* Barre d'outils du graphique scrollable horizontalement sur 1 seule ligne */
+  .chart-bar {
+    padding: 4px 7px; gap: 6px; flex-wrap: nowrap;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chart-bar::-webkit-scrollbar { display: none; }
+  .chips, #chartBtns { flex-wrap: nowrap !important; flex: none; }
+  .chip { padding: 4px 8px; font-size: 10.5px; flex: none; }
+
+  .ohlc-hud {
+    top: 6px; left: 6px; right: calc(var(--axis-w, 64px) + 6px);
+    font-size: 10px; padding: 2.5px 7px; gap: 5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chart-float-btns { bottom: 25px; gap: 3px; }
+  .float-btn { padding: 4px 7px; font-size: 10.5px; min-height: 26px; }
+
+  /* Corps piloté par la Bottom Navigation Bar (5 vues dédiées) */
+  .desk-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .left-pane, .right-pane { display: none; flex: 1; height: 100%; min-height: 0; overflow: hidden; }
+  .left-pane.mob-on { display: flex; flex-direction: column; gap: 6px; }
+  .right-pane.mob-on { display: flex; padding: 9px 10px; }
+
+  /* Sous-vues mobile : Graphe plein écran + Quick-Bar OU Ticket complet */
+  .chart-card.mob-hide, .exec-card.mob-hide { display: none !important; }
+  .right-pane .seg-tabs { display: none; } /* Piloté directement par la barre du bas */
+
+  .chart-card { flex: 1; min-height: 220px; }
+  .mob-quick-ticket { display: flex; }
+
+  .exec-card {
+    flex: 1; overflow-y: auto; justify-content: flex-start;
+    padding: 10px; gap: 8px;
+  }
+  .exec-opr-mobile { display: flex; }
+  .beginner-line { white-space: normal; line-height: 1.35; font-size: 11px; }
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px; flex: none;
+  }
+  .kpi { padding: 9px 10px; min-height: 64px; }
+  .kpi-val { font-size: 16.5px; }
+  .kpi-sub { font-size: 10px; }
+  .kpi.lot { grid-column: span 2; }
+  .info-box { padding: 8px 10px; min-height: 64px; }
+
+  .sig-summary { padding: 7px 9px; grid-template-columns: 1fr 90px; }
+  .sig-title { font-size: 21px; }
+  .v-row { padding: 8px 9px; }
+  .v-left span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .cta-pill { padding: 11px 14px; font-size: 11.5px; }
+
+  .mob-bottom-nav { display: grid; }
+
+  /* Modales converties en Bottom-Sheets natives glissant du bas */
+  .modal-bg { align-items: flex-end; padding: 0; }
+  .modal {
+    max-width: 100% !important; width: 100%;
+    max-height: 90dvh; border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    padding: 12px 14px calc(16px + var(--safe-b));
+    animation: sheetUp .2s cubic-bezier(.2,.8,.2,1);
+  }
+  .modal::before { display: block; }
+  @keyframes sheetUp {
+    from { transform: translateY(40px); opacity: 0.5; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  input, select, textarea { font-size: 16px; } /* Zéro zoom parasite iOS dans les modales */
+  #whaleModal select { font-size: 12px !important; }
+  .ob-metrics-grid { grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .ob-bands-grid { grid-template-columns: 1fr; gap: 5px; }
+  .ob-palier-row {
+    grid-template-columns: 92px 1fr 116px; gap: 5px;
+    padding: 5px 6px; font-size: 10.2px;
+  }
+  #toast { bottom: calc(68px + var(--safe-b)); font-size: 11.5px; padding: 7px 14px; }
+}
+
+/* Très petits écrans (iPhone SE / 320px–360px) */
+@media (max-width: 370px) {
+  .tf-btn { padding: 4px 5px; font-size: 9.8px; }
+  .pair-input { width: 70px !important; }
+  .ob-palier-row { grid-template-columns: 82px 1fr 104px; font-size: 9.5px; }
+}
+
+/* ==========================================================================
+   PALIER 6 : SMARTPHONE PAYSAGE (Orientation Landscape & hauteur <= 500px)
+   -> MODE CINÉMA GRAPHIQUE PLEIN ÉCRAN AUTOMATIQUE
+   ========================================================================== */
+@media (max-width: 932px) and (max-height: 500px) and (orientation: landscape) {
+  .desk {
+    padding: 3px calc(8px + var(--safe-r)) 3px calc(8px + var(--safe-l));
+    gap: 4px;
+  }
+  .opr-pill, .top-right, .v-resizer, .h-resizer, .mob-tabs, .exec-opr-mobile { display: none !important; }
+  .mob-menu-btn { display: inline-flex; padding: 3px 7px; font-size: 11px; }
+  .topbar { padding: 3px 8px; border-radius: 8px; flex-wrap: nowrap; }
+  .brand-id span, .brand-id b { display: none; }
+  .avatar { width: 22px; height: 22px; font-size: 10px; }
+  .tf-btn { padding: 2px 6px; font-size: 10px; }
+  .btn-scan { padding: 3px 8px; font-size: 10px; }
+
+  .desk-body { display: grid !important; grid-template-columns: minmax(0, 1fr) 270px; gap: 5px; }
+  .left-pane { display: flex !important; flex-direction: column; min-height: 0; }
+  .chart-card { flex: 1 !important; display: flex !important; min-height: 0; }
+  .exec-card { display: none !important; }
+  .mob-quick-ticket { display: flex !important; padding: 3px 6px; }
+  .right-pane { display: flex !important; padding: 6px 8px; gap: 4px; overflow-y: auto; }
+  .right-pane .seg-tabs { display: flex !important; }
+  .sig-summary { grid-template-columns: 1fr 64px; padding: 4px 6px; }
+  .sig-title { font-size: 16px; }
+  #ringBox, #ringBox svg { width: 60px !important; height: 60px !important; }
+  .mob-bottom-nav { display: none !important; }
+  .chart-bar { padding: 2px 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 }
 </style>
 </head>
@@ -665,7 +993,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             ⚡ REST
           </button>
         </div>
-        <button type="button" class="btn-scan" id="localScanBtn" title="Lancer un scan REST manuel (protégé anti-ban)">⚡ Scanner REST</button>
+        <button type="button" class="btn-scan" id="localScanBtn" title="Lancer un scan REST manuel (protégé anti-ban)">⚡ <span class="scan-lbl-desk">Scanner REST</span></button>
       </div>
     </div>
 
@@ -685,7 +1013,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <button type="button" class="sec sm" id="openGlossaryBtn">❓ Guide</button>
       <button type="button" class="sec sm" id="openMacroBtn">🌍 Macro</button>
     </div>
+    <button type="button" class="mob-menu-btn mono" id="mobMenuBtn" aria-label="Menu outils & réglages" title="Ouvrir OPR, Capital, Mode WS/REST, Thème & Guide">☰</button>
   </header>
+
+  <!-- TIROIR RAPIDE MOBILE (OPR LIVE, CAPITAL, MODE CONNEXION, THÈME & AIDE) -->
+  <div class="mob-drawer" id="mobTopDrawer">
+    <div class="mob-drawer-row">
+      <div class="opr-pill mono" style="display:inline-flex;flex:1;justify-content:center">
+        <span class="dot" id="oprDotMob"></span>
+        <span id="oprTextMob">OPR PARIS FR…</span>
+      </div>
+    </div>
+    <div class="mob-drawer-row">
+      <button type="button" class="cap-btn mono" id="openPlanBtnMob" style="flex:1;justify-content:center">
+        💼 <b id="capTopMob">100 000 $</b> · <span id="riskTopMob">0,5%</span>
+      </button>
+      <button type="button" class="sec sm mono" id="mobToggleConnBtn">📡 WS / REST</button>
+      <button type="button" class="sec sm mono" id="mobThemeBtn">🌗 Thème</button>
+    </div>
+    <div class="mob-drawer-row">
+      <button type="button" class="sec sm" id="openGlossaryBtnMob" style="flex:1">❓ Guide</button>
+      <button type="button" class="sec sm" id="openMacroBtnMob" style="flex:1">🌍 Macro</button>
+      <button type="button" class="sec sm" id="openAiModalBtnMob" style="flex:1">📸 Avis IA</button>
+    </div>
+  </div>
 
   <!-- ALERTE AUTOMATIQUE EN CAS DE BAN IP REST BINANCE (-1003) -->
   <div class="ban-banner mono" id="banBanner">
@@ -693,10 +1044,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <button type="button" class="ghost sm mono" id="clearBanBtn" title="Réinitialiser le verrou anti-ban et retester REST">Réessayer REST</button>
   </div>
 
-  <!-- ONGLETS MOBILE -->
+  <!-- ONGLETS TABLETTE PORTRAIT -->
   <nav class="mob-tabs" id="mobTabs">
-    <button type="button" data-col="colMain" class="on">1. Graphique & Ordre</button>
-    <button type="button" data-col="colRight" class="sec">2. Signaux & Journal</button>
+    <button type="button" data-tabview="desk" class="on">📈 Graphe & Ordre</button>
+    <button type="button" data-tabview="votes" class="sec">🧭 Signaux (5)</button>
+    <button type="button" data-tabview="backtest" class="sec">📊 Backtest</button>
+    <button type="button" data-tabview="journal" class="sec">📓 Journal</button>
   </nav>
 
   <!-- CORPS DU DESK (CONTENEURS PROPORTIONNÉS + REDIMENSIONNABLES) -->
@@ -725,11 +1078,45 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <div class="canvas-stage" id="chartStage">
           <canvas id="tvCanvas"></canvas>
           <div class="ohlc-hud mono" id="ohlcHud">Chargement BTCUSDT (1000 bougies · Paris FR)…</div>
+          <button type="button" class="bt-inspect-banner mono" id="btReturnBanner" title="Retourner à la liste des trades du Backtest">← Retour Backtest</button>
           <div class="chart-float-btns">
             <button type="button" class="float-btn mono" id="zoomWhale10kBtn" title="Dézoomer l'axe vertical à ±10 000 $ pour voir tous les murs Whales sur le graphique">🐋 ±10k$</button>
             <button type="button" class="float-btn mono" id="zoomInBtn" title="Zoomer (+)">＋</button>
             <button type="button" class="float-btn mono" id="zoomOutBtn" title="Dézoomer (-)">－</button>
-            <button type="button" class="float-btn mono" id="resetViewBtn" title="Recadrer automatiquement (Double-clic)">⟲ Auto</button>
+            <button type="button" class="float-btn mono" id="resetViewBtn" title="Recadrer automatiquement (Double-clic / Double-tap)">⟲ Auto</button>
+            <button type="button" class="float-btn mono" id="focusChartBtn" title="Basculer le mode Plein Écran Graphique (Touche F)">⛶</button>
+          </div>
+        </div>
+
+        <!-- BANDEAU MINI-TICKET TACTILE (VISIBLE SOUS LE GRAPHIQUE SUR MOBILE & EN MODE FOCUS) -->
+        <div class="mob-quick-ticket mono" id="mobQuickTicket">
+          <div class="mq-pill" id="mqSigBtn" title="Voir le détail des 5 signaux">
+            <span>Signal</span>
+            <b id="mqSigVal">…</b>
+          </div>
+          <div class="mq-pill" id="mqFvgBtn" title="Copier 1A. Entrée FVG">
+            <span style="color:var(--ac)">1A FVG ★</span>
+            <b id="mqFvgVal" style="color:var(--ac)">—</b>
+          </div>
+          <div class="mq-pill" id="mqOteBtn" title="Copier 1B. Option OTE">
+            <span style="color:var(--ote)">1B OTE</span>
+            <b id="mqOteVal" style="color:var(--ote)">—</b>
+          </div>
+          <div class="mq-pill" id="mqSlBtn" title="Copier Stop Loss">
+            <span>Stop Loss</span>
+            <b id="mqSlVal" style="color:var(--bad)">—</b>
+          </div>
+          <div class="mq-pill" id="mqTpBtn" title="Copier Take Profit">
+            <span>Take Profit</span>
+            <b id="mqTpVal" style="color:var(--good)">—</b>
+          </div>
+          <div class="mq-pill" id="mqLotBtn" title="Copier la taille du Lot">
+            <span id="mqLotLbl">Lot</span>
+            <b id="mqLotVal">—</b>
+          </div>
+          <div class="mq-pill" id="mqWhaleBtn" title="Ouvrir le Radar Whales ±10 000 $">
+            <span>Whales</span>
+            <b style="color:var(--cyan)">🐋 ±10k$</b>
           </div>
         </div>
       </section>
@@ -738,7 +1125,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div class="h-resizer" id="hResizer" title="Glisser pour ajuster la hauteur du graphique"></div>
 
       <!-- CONTENEUR 2 : TICKET D'ORDRE CLAIR + CARNET & FUNDING INFORMATIFS -->
-      <section class="exec-card">
+      <section class="exec-card" id="execCard">
+        <div class="exec-opr-mobile mono" id="execOprMob">
+          <span>🟧 Session OPR :</span>
+          <b id="oprTextExec" style="color:var(--tx)">PARIS FR…</b>
+        </div>
         <div class="exec-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap" id="execHeader">
             <span class="micro-lbl">CALCUL DU PLAN D'ORDRE…</span>
@@ -957,6 +1348,32 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </aside>
 
   </div>
+
+  <!-- BARRE DE NAVIGATION BASSE AU POUCE (SMARTPHONE PORTRAIT) -->
+  <nav class="mob-bottom-nav" id="mobBottomNav" aria-label="Navigation mobile">
+    <button type="button" class="mob-nav-btn on" data-mobview="chart">
+      <span class="ico">📈</span>
+      <span>Graphe</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mobview="ticket">
+      <span class="ico">🎯</span>
+      <span>Ordre</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mobview="votes">
+      <span class="ico">🧭</span>
+      <span>Signaux</span>
+      <span class="mob-nav-badge mono" id="mobSigBadge">0/5</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mobview="backtest">
+      <span class="ico">📊</span>
+      <span>Backtest</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mobview="journal">
+      <span class="ico">📓</span>
+      <span>Journal</span>
+      <span class="mob-nav-badge mono" id="mobJrBadge">0</span>
+    </button>
+  </nav>
 </div>
 
 <!-- MODALE 1 : CAPITAL & RISQUE -->
@@ -1130,8 +1547,8 @@ function save() {
 /* --- REDIMENSIONNEMENT FLUIDE DES CONTENEURS (LARGEUR DROITE & HAUTEUR TICKET) --- */
 (function initContainerResizers() {
   const body = $('#deskBody'), left = $('#colMain'), vRes = $('#vResizer'), hRes = $('#hResizer');
-  if (S.rightW >= 320 && S.rightW <= 560) body.style.setProperty('--right-w', S.rightW + 'px');
-  if (S.dockH >= 125 && S.dockH <= 260) left.style.setProperty('--dock-h', S.dockH + 'px');
+  if (S.rightW >= 320 && S.rightW <= 680) body.style.setProperty('--right-w', S.rightW + 'px');
+  if (S.dockH >= 125 && S.dockH <= 300) left.style.setProperty('--dock-h', S.dockH + 'px');
 
   vRes.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -1139,7 +1556,8 @@ function save() {
     vRes.classList.add('dragging');
     const move = ev => {
       const rect = body.getBoundingClientRect();
-      const w = Math.max(320, Math.min(540, Math.round(rect.right - ev.clientX)));
+      const maxRight = window.innerWidth >= 1920 ? 680 : 540;
+      const w = Math.max(320, Math.min(maxRight, Math.round(rect.right - ev.clientX)));
       S.rightW = w;
       body.style.setProperty('--right-w', w + 'px');
       requestDraw();
@@ -1159,7 +1577,8 @@ function save() {
     hRes.classList.add('dragging');
     const move = ev => {
       const rect = left.getBoundingClientRect();
-      const h = Math.max(128, Math.min(250, Math.round(rect.bottom - ev.clientY)));
+      const maxDock = window.innerHeight >= 1000 ? 300 : 250;
+      const h = Math.max(128, Math.min(maxDock, Math.round(rect.bottom - ev.clientY)));
       S.dockH = h;
       left.style.setProperty('--dock-h', h + 'px');
       requestDraw();
@@ -1241,6 +1660,10 @@ function updateOprClock() {
     dot.style.background = col;
     dot.style.boxShadow = `0 0 8px ${col}`;
   }
+  const dotM = $('#oprDotMob'), txtM = $('#oprTextMob'), txtEx = $('#oprTextExec');
+  if (dotM) { dotM.style.background = col; dotM.style.boxShadow = `0 0 8px ${col}`; }
+  if (txtM) txtM.textContent = el.textContent;
+  if (txtEx) { txtEx.textContent = el.textContent; txtEx.style.color = col; }
 
   // Bascule / Reset automatique en direct aux heures charnières (09h45, 10h00, 13h00, 15h30, 15h45, 23h00)
   if (LAST_OPR_PHASE && LAST_OPR_PHASE !== phase && K_EXEC && K_EXEC.length > 5) {
@@ -2674,7 +3097,11 @@ function drawTvChart() {
 
   const K = K_EXEC, n = K.length, c = C_CACHE, fvgs = FVG_CACHE;
   const activeTrade = getActivePlan(lastRes);
-  const axisW = 80, timeH = 22;
+  const isCompactChart = W < 520;
+  const isUltraChart = W >= 1650;
+  const axisW = isCompactChart ? 64 : isUltraChart ? 88 : 78;
+  const timeH = isCompactChart ? 20 : 22;
+  stage.style.setProperty('--axis-w', axisW + 'px');
   const plotW = Math.max(50, W - axisW), plotH = Math.max(50, H - timeH);
 
   if (VIEW.endIdx == null) resetView();
@@ -3050,12 +3477,12 @@ function drawTvChart() {
   const badges = [{ y: yCur, txt: f(c.L.c, 0), bg: '#0284c7', fg: '#fff' }];
   if (CH.pos && activeTrade && primEntry > 0) {
     badges.push(
-      { y: yOf(+activeTrade.tp1), txt: 'TP ' + f(+activeTrade.tp1, 0), bg: goodCol, fg: '#07120d' },
-      { y: yOf(eFvgVal), txt: '1A FVG ' + f(eFvgVal, 0), bg: acCol, fg: isDark ? '#08101e' : '#fff' },
-      { y: yOf(+activeTrade.sl), txt: 'SL ' + f(+activeTrade.sl, 0), bg: badCol, fg: '#190805' }
+      { y: yOf(+activeTrade.tp1), txt: (isCompactChart ? '' : 'TP ') + f(+activeTrade.tp1, 0), bg: goodCol, fg: '#07120d' },
+      { y: yOf(eFvgVal), txt: (isCompactChart ? 'FVG ' : '1A ') + f(eFvgVal, 0), bg: acCol, fg: isDark ? '#08101e' : '#fff' },
+      { y: yOf(+activeTrade.sl), txt: (isCompactChart ? '' : 'SL ') + f(+activeTrade.sl, 0), bg: badCol, fg: '#190805' }
     );
     if (eOteVal > 0 && (CH.ote || useOte)) {
-      badges.push({ y: yOf(eOteVal), txt: '2.OTE ' + f(eOteVal, 0), bg: oteCol, fg: '#fff' });
+      badges.push({ y: yOf(eOteVal), txt: (isCompactChart ? 'OTE ' : '2.OTE ') + f(eOteVal, 0), bg: oteCol, fg: '#fff' });
     }
   }
   if (VIEW.hoverY != null && VIEW.hoverY < plotH && VIEW.hoverX < plotW) {
@@ -3067,8 +3494,8 @@ function drawTvChart() {
     if (b.y < -8 || b.y > plotH + 8) return;
     const by = Math.max(9, Math.min(plotH - 9, b.y));
     ctx.fillStyle = b.bg; ctx.beginPath(); ctx.roundRect(plotW + 3, by - 8, axisW - 6, 16, 4); ctx.fill();
-    ctx.fillStyle = b.fg; ctx.font = '700 9.5px ui-monospace, monospace';
-    ctx.fillText(b.txt, plotW + 6, by + 3.3);
+    ctx.fillStyle = b.fg; ctx.font = (isCompactChart ? '700 8.5px ' : '700 9.5px ') + 'ui-monospace, monospace';
+    ctx.fillText(b.txt, plotW + (isCompactChart ? 4.5 : 6), by + 3.3);
   });
 
   // Axe du temps en bas (Paris FR)
@@ -3083,29 +3510,52 @@ function drawTvChart() {
   }
 
   const chg = ((hBar.c - hBar.o) / hBar.o) * 100, hPt = c.P[hIdx] || pp(hBar.t);
-  $('#ohlcHud').innerHTML = `
-    <b>${($('#ksym').value || 'BTCUSDT').toUpperCase()} · ${c.iv}</b>
-    <span style="color:var(--mut)">${hPt.dm} ${hPt.hm} FR</span>
-    <span>O <b>${f(hBar.o, 0)}</b></span>
-    <span>H <b>${f(hBar.h, 0)}</b></span>
-    <span>B <b>${f(hBar.l, 0)}</b></span>
-    <span>C <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} (${chg >= 0 ? '+' : ''}${f(chg, 2)}%)</b></span>
-    ${c.s200 ? `<span style="color:#f5b041">SMA200(30m) ${f(c.s200, 0)}</span>` : ''}
-  `;
+  if (isCompactChart) {
+    $('#ohlcHud').innerHTML = `
+      <b>${($('#ksym').value || 'BTCUSDT').toUpperCase()}·${c.iv}</b>
+      <span style="color:var(--mut)">${hPt.hm}</span>
+      <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} $ (${chg >= 0 ? '+' : ''}${f(chg, 1)}%)</b>
+      ${c.s200 ? `<span style="color:#f5b041">SMA ${f(c.s200, 0)}</span>` : ''}
+    `;
+  } else {
+    $('#ohlcHud').innerHTML = `
+      <b>${($('#ksym').value || 'BTCUSDT').toUpperCase()} · ${c.iv}</b>
+      <span style="color:var(--mut)">${hPt.dm} ${hPt.hm} FR</span>
+      <span>O <b>${f(hBar.o, 0)}</b></span>
+      <span>H <b>${f(hBar.h, 0)}</b></span>
+      <span>B <b>${f(hBar.l, 0)}</b></span>
+      <span>C <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} (${chg >= 0 ? '+' : ''}${f(chg, 2)}%)</b></span>
+      ${c.s200 ? `<span style="color:#f5b041">SMA200(30m) ${f(c.s200, 0)}</span>` : ''}
+    `;
+  }
 
   ctx.restore();
 }
 
-/* --- NAVIGATION SOURIS / MOLETTE / TACTILE SUR LE GRAPHIQUE --- */
+/* --- NAVIGATION SOURIS / MOLETTE / MULTI-TOUCH FLUIDE SUR LE GRAPHIQUE --- */
+function toggleChartFocusMode() {
+  const desk = $('.desk');
+  const on = desk.classList.toggle('chart-focus');
+  const btn = $('#focusChartBtn');
+  if (btn) btn.textContent = on ? '✕' : '⛶';
+  requestDraw();
+  toast(on ? 'Mode Plein Écran Graphique activé (Échap ou ✕ pour quitter)' : 'Retour au Desk complet');
+}
+
 (function initChartInteractions() {
   const stage = $('#chartStage'), canvas = $('#tvCanvas');
   new ResizeObserver(() => requestDraw()).observe(stage);
-  let mode = null, sx = 0, sy = 0, sEnd = 0, sScale = 1, sOff = 0, pDist = null, pBars = 125;
+
+  const getAxisW = w => (w < 520 ? 64 : w >= 1650 ? 88 : 78);
+  const ptrs = new Map();
+  let mode = null, sx = 0, sy = 0, sEnd = 0, sScale = 1, sOff = 0;
+  let pinchDist0 = 0, pinchBars0 = 125, pinchAnchorIdx = 0;
+  let lastTapTs = 0, lastTapX = 0, lastTapY = 0;
 
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     if (!K_EXEC) return;
-    const rect = canvas.getBoundingClientRect(), plotW = Math.max(50, rect.width - 80);
+    const rect = canvas.getBoundingClientRect(), plotW = Math.max(50, rect.width - getAxisW(rect.width));
     const mx = Math.max(0, Math.min(plotW, e.clientX - rect.left));
     const anchor = (VIEW.endIdx - VIEW.barCount) + (mx / plotW) * VIEW.barCount;
     const nextC = Math.max(18, Math.min(K_EXEC.length + 40, VIEW.barCount * (e.deltaY > 0 ? 1.11 : 0.90)));
@@ -3116,46 +3566,97 @@ function drawTvChart() {
 
   canvas.addEventListener('pointerdown', e => {
     if (!K_EXEC) return;
-    const rect = canvas.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
-    canvas.setPointerCapture(e.pointerId);
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const axW = getAxisW(rect.width), plotW = Math.max(50, rect.width - axW);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    ptrs.set(e.pointerId, { x, y });
+
+    // Détection Double-Tap tactile pour recadrer instantanément
+    if (e.pointerType === 'touch' && ptrs.size === 1) {
+      const now = Date.now();
+      if (now - lastTapTs < 300 && Math.hypot(x - lastTapX, y - lastTapY) < 28) {
+        lastTapTs = 0;
+        ptrs.clear();
+        mode = null;
+        resetView();
+        toast('Graphique recadré ⟲');
+        return;
+      }
+      lastTapTs = now; lastTapX = x; lastTapY = y;
+    }
+
+    if (ptrs.size === 2) {
+      // Bascule proprement en Pinch-to-Zoom à 2 doigts (ancré au centre des 2 doigts)
+      const [p1, p2] = [...ptrs.values()];
+      mode = 'pinch';
+      pinchDist0 = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      pinchBars0 = VIEW.barCount;
+      const midX = Math.max(0, Math.min(plotW, (p1.x + p2.x) / 2));
+      pinchAnchorIdx = (VIEW.endIdx - VIEW.barCount) + (midX / plotW) * VIEW.barCount;
+      VIEW.hoverX = null; VIEW.hoverY = null;
+      return;
+    }
+
     sx = x; sy = y;
-    if (x >= rect.width - 80) { mode = 'yscale'; VIEW.autoScale = false; sScale = VIEW.priceScale; }
-    else { mode = 'pan'; sEnd = VIEW.endIdx; sOff = VIEW.priceOffset; }
+    const hitAxis = x >= rect.width - (axW + (e.pointerType === 'touch' ? 10 : 0));
+    if (hitAxis) {
+      mode = 'yscale'; VIEW.autoScale = false; sScale = VIEW.priceScale;
+    } else {
+      mode = 'pan'; sEnd = VIEW.endIdx; sOff = VIEW.priceOffset;
+      if (e.pointerType === 'touch') { VIEW.hoverX = x; VIEW.hoverY = y; requestDraw(); }
+    }
   });
 
   canvas.addEventListener('pointermove', e => {
-    const rect = canvas.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
-    const plotW = Math.max(50, rect.width - 80);
-    VIEW.hoverX = x; VIEW.hoverY = y;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const axW = getAxisW(rect.width), plotW = Math.max(50, rect.width - axW);
+
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x, y });
+
+    if (mode === 'pinch' && ptrs.size >= 2 && K_EXEC) {
+      const [p1, p2] = [...ptrs.values()];
+      const dist = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const midX = Math.max(0, Math.min(plotW, (p1.x + p2.x) / 2));
+      const nextBars = Math.max(18, Math.min(K_EXEC.length + 40, pinchBars0 * (pinchDist0 / dist)));
+      VIEW.barCount = nextBars;
+      VIEW.endIdx = (pinchAnchorIdx - (midX / plotW) * nextBars) + nextBars;
+      requestDraw();
+      return;
+    }
+
+    if (e.pointerType !== 'touch') { VIEW.hoverX = x; VIEW.hoverY = y; }
     if (!mode) { canvas.style.cursor = x >= plotW ? 'ns-resize' : 'crosshair'; requestDraw(); return; }
+
     if (mode === 'pan') {
       VIEW.endIdx = sEnd - ((x - sx) / plotW) * VIEW.barCount;
       if (!VIEW.autoScale && C_CACHE) VIEW.priceOffset = sOff + ((y - sy) / Math.max(50, rect.height - 22)) * (C_CACHE.atr * 18 * VIEW.priceScale);
+      if (e.pointerType === 'touch') { VIEW.hoverX = x; VIEW.hoverY = y; }
     } else if (mode === 'yscale') {
       VIEW.priceScale = Math.max(0.2, Math.min(20, sScale * Math.exp((y - sy) * 0.006)));
     }
     requestDraw();
   });
 
-  const stop = () => { mode = null; canvas.style.cursor = 'crosshair'; };
-  canvas.addEventListener('pointerup', stop);
-  canvas.addEventListener('pointercancel', stop);
-  canvas.addEventListener('pointerleave', () => { if (!mode) { VIEW.hoverX = null; VIEW.hoverY = null; requestDraw(); } });
+  const endPtr = e => {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size === 1 && K_EXEC) {
+      // Transition fluide de 2 doigts -> 1 doigt sans saut brutal du graphique
+      const [rem] = [...ptrs.values()];
+      mode = 'pan'; sx = rem.x; sy = rem.y; sEnd = VIEW.endIdx; sOff = VIEW.priceOffset;
+    } else if (ptrs.size === 0) {
+      mode = null;
+      canvas.style.cursor = 'crosshair';
+      if (e.pointerType === 'touch') { VIEW.hoverX = null; VIEW.hoverY = null; requestDraw(); }
+    }
+  };
+  canvas.addEventListener('pointerup', endPtr);
+  canvas.addEventListener('pointercancel', endPtr);
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'touch' && !mode) { VIEW.hoverX = null; VIEW.hoverY = null; requestDraw(); }
+  });
   canvas.addEventListener('dblclick', resetView);
-
-  stage.addEventListener('touchstart', e => {
-    if (e.touches.length === 2) {
-      pDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      pBars = VIEW.barCount;
-    }
-  }, { passive: true });
-  stage.addEventListener('touchmove', e => {
-    if (e.touches.length === 2 && pDist > 10 && K_EXEC) {
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      VIEW.barCount = Math.max(18, Math.min(K_EXEC.length + 40, pBars * (pDist / Math.max(10, d))));
-      requestDraw();
-    }
-  }, { passive: true });
 
   $('#zoomWhale10kBtn').onclick = () => {
     if (!K_EXEC || !C_CACHE) return;
@@ -3181,6 +3682,13 @@ function drawTvChart() {
   $('#zoomInBtn').onclick = () => { if (K_EXEC) { VIEW.barCount = Math.max(18, VIEW.barCount * 0.78); requestDraw(); } };
   $('#zoomOutBtn').onclick = () => { if (K_EXEC) { VIEW.barCount = Math.min(K_EXEC.length + 40, VIEW.barCount * 1.28); requestDraw(); } };
   $('#resetViewBtn').onclick = resetView;
+  if ($('#focusChartBtn')) $('#focusChartBtn').onclick = toggleChartFocusMode;
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleChartFocusMode(); }
+    else if (e.key === 'Escape' && $('.desk').classList.contains('chart-focus')) toggleChartFocusMode();
+  });
 })();
 
 /* --- AFFICHAGE DU TICKET D'ORDRE & DES 5 SIGNAUX --- */
@@ -3349,6 +3857,32 @@ function renderResult(res) {
     warnEl.style.color = 'var(--good)';
   }
 
+  // Mise à jour du Mini-Ticket rapide (Mobile & Mode Focus) + Badge Signaux barre basse
+  if ($('#mqSigVal')) {
+    const mqSig = $('#mqSigVal');
+    mqSig.textContent = setupReady ? `${isLong ? '🟢 L' : '🔴 S'} ${alignedCnt}/5` : `⏸️ ${alignedCnt}/5`;
+    mqSig.style.color = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
+    $('#mqFvgVal').textContent = f(eFvg, 0) + '$';
+    $('#mqOteVal').textContent = f(eOte, 0) + '$';
+    $('#mqSlVal').textContent = f(sl, 0) + '$';
+    $('#mqTpVal').textContent = f(tp, 0) + '$';
+    $('#mqLotLbl').textContent = `Lot ${unit}`;
+    $('#mqLotVal').textContent = f(qty, 4);
+
+    $('#mqSigBtn').onclick = () => switchMobileView('votes');
+    $('#mqFvgBtn').onclick = () => $('#kpiEntFvg').click();
+    $('#mqOteBtn').onclick = () => $('#kpiEntOte').click();
+    $('#mqSlBtn').onclick = () => $('#kpiSl').click();
+    $('#mqTpBtn').onclick = () => $('#kpiTp').click();
+    $('#mqLotBtn').onclick = () => $('#kpiLot').click();
+    $('#mqWhaleBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
+  }
+  const mBadge = $('#mobSigBadge');
+  if (mBadge) {
+    mBadge.textContent = `${alignedCnt}/5`;
+    mBadge.classList.toggle('ready', setupReady);
+  }
+
   const chk = $('#disciplineCheck'), saveBtn = $('#saveTradeBtn');
   chk.checked = false; saveBtn.disabled = true;
   chk.onchange = () => { saveBtn.disabled = !chk.checked; };
@@ -3358,7 +3892,8 @@ function renderResult(res) {
     chk.checked = false; saveBtn.disabled = true;
     save(); renderHUD();
     toast('Ordre enregistré dans le Journal ✅');
-    switchRightTab('journal');
+    if (window.innerWidth <= 767) switchMobileView('journal');
+    else switchRightTab('journal');
   };
 
   requestDraw();
@@ -3368,6 +3903,8 @@ function renderResult(res) {
 function renderHUD() {
   $('#capTop').textContent = f(S.cap, 0) + ' $';
   $('#riskTop').textContent = f(S.risk, 2) + '%';
+  if ($('#capTopMob')) $('#capTopMob').textContent = f(S.cap, 0) + ' $';
+  if ($('#riskTopMob')) $('#riskTopMob').textContent = f(S.risk, 2) + '%';
   $('#edgeToggle').checked = !!S.edge;
   $$('#tfPills .tf-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-tf') === (S.tf || '15m')));
 
@@ -3377,6 +3914,7 @@ function renderHUD() {
   $('#profInput').value = S.prof || 'pf';
 
   $('#jrCount').textContent = S.tr.length;
+  if ($('#mobJrBadge')) $('#mobJrBadge').textContent = S.tr.length;
   const closed = S.tr.filter(t => t.st !== 'open');
   const wins = closed.filter(t => t.st === 'tp').length;
   $('#winrateBadge').textContent = closed.length ? `Winrate ${Math.round(wins / closed.length * 100)}% (${wins}/${closed.length})` : 'Aucun trade clos';
@@ -4870,8 +5408,15 @@ function runAndRenderBacktest() {
       VIEW.endIdx = Math.min(K_EXEC.length - 1 + 15, Math.max(spanBars * 0.6, t.exitIdx + Math.round(spanBars * 0.25)));
       VIEW.autoScale = true;
       runAndRenderBacktest();
+      // Sur Smartphone ou Tablette Portrait, bascule automatiquement sur le Graphique avec un bouton de retour rapide
+      const isNarrowSinglePane = window.innerWidth <= 767 || (window.innerWidth <= 1023 && window.matchMedia('(orientation: portrait)').matches);
+      if (isNarrowSinglePane) {
+        if ($('#btReturnBanner')) $('#btReturnBanner').classList.add('show');
+        if (window.innerWidth <= 767) switchMobileView('chart');
+        else switchTabletPortraitView('desk');
+      }
       requestDraw();
-      toast(`Graphique centré sur le trade FVG ${t.dir} (${t.score}/5) du ${pt.dm} ${pt.hm} 🔍`);
+      toast(`Graphique centré sur le trade ${t.entryType} ${t.dir} (${t.score}/5) du ${pt.dm} ${pt.hm} 🔍`);
     };
     list.append(row);
   });
@@ -4904,6 +5449,7 @@ $('#btResetRulesBtn').onclick = () => {
 $('#btClearFocusBtn').onclick = () => {
   BT_FOCUS = null;
   $('#btClearFocusBtn').style.display = 'none';
+  if ($('#btReturnBanner')) $('#btReturnBanner').classList.remove('show');
   resetView();
   runAndRenderBacktest();
 };
@@ -4988,17 +5534,116 @@ $('#whaleSrcSel').onchange = () => {
   }
 };
 
-$$('#mobTabs button').forEach(b => b.onclick = () => {
-  const id = b.getAttribute('data-col');
-  $$('#colMain, #colRight').forEach(c => c.classList.toggle('mob-on', c.id === id));
-  $$('#mobTabs button').forEach(x => x.className = x === b ? 'on' : 'sec');
+let CUR_MOB_VIEW = 'chart'; // 'chart' | 'ticket' | 'votes' | 'backtest' | 'journal'
+
+function switchMobileView(view) {
+  CUR_MOB_VIEW = view;
+  const colMain = $('#colMain'), colRight = $('#colRight');
+  const chartCard = $('.chart-card'), execCard = $('#execCard');
+
+  $$('#mobBottomNav .mob-nav-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-mobview') === view));
+
+  if (view === 'chart') {
+    colMain.classList.add('mob-on'); colRight.classList.remove('mob-on');
+    chartCard.classList.remove('mob-hide'); execCard.classList.add('mob-hide');
+  } else if (view === 'ticket') {
+    colMain.classList.add('mob-on'); colRight.classList.remove('mob-on');
+    chartCard.classList.add('mob-hide'); execCard.classList.remove('mob-hide');
+  } else {
+    colMain.classList.remove('mob-on'); colRight.classList.add('mob-on');
+    chartCard.classList.remove('mob-hide'); execCard.classList.remove('mob-hide');
+    switchRightTab(view);
+  }
+  if ($('#mobTopDrawer')) $('#mobTopDrawer').classList.remove('open');
   requestDraw();
+}
+
+function switchTabletPortraitView(tview) {
+  const colMain = $('#colMain'), colRight = $('#colRight');
+  const chartCard = $('.chart-card'), execCard = $('#execCard');
+  chartCard.classList.remove('mob-hide'); execCard.classList.remove('mob-hide');
+
+  $$('#mobTabs button').forEach(x => x.className = x.getAttribute('data-tabview') === tview ? 'on' : 'sec');
+  if (tview === 'desk') {
+    colMain.classList.add('mob-on'); colRight.classList.remove('mob-on');
+  } else {
+    colMain.classList.remove('mob-on'); colRight.classList.add('mob-on');
+    switchRightTab(tview);
+  }
+  requestDraw();
+}
+
+$$('#mobBottomNav .mob-nav-btn').forEach(b => {
+  b.onclick = () => switchMobileView(b.getAttribute('data-mobview'));
 });
+
+$$('#mobTabs button').forEach(b => {
+  b.onclick = () => switchTabletPortraitView(b.getAttribute('data-tabview'));
+});
+
+if ($('#btReturnBanner')) {
+  $('#btReturnBanner').onclick = () => {
+    $('#btReturnBanner').classList.remove('show');
+    if (window.innerWidth <= 767) switchMobileView('backtest');
+    else switchTabletPortraitView('backtest');
+  };
+}
+
+// Synchronisation automatique lors d'une rotation d'écran (Portrait <-> Paysage) ou redimensionnement fenêtre
+let lastBpMode = '';
+function syncViewportMode() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const isPhonePortrait = w <= 767 && !(h <= 500 && w > h);
+  const isTabPortrait = w >= 768 && w <= 1023 && h > w;
+  const bp = isPhonePortrait ? 'phoneP' : isTabPortrait ? 'tabP' : 'multiPane';
+
+  if (bp !== lastBpMode) {
+    lastBpMode = bp;
+    if (bp === 'phoneP') {
+      switchMobileView(CUR_MOB_VIEW || 'chart');
+    } else if (bp === 'tabP') {
+      const tabTarget = (CUR_MOB_VIEW === 'votes' || CUR_MOB_VIEW === 'backtest' || CUR_MOB_VIEW === 'journal') ? CUR_MOB_VIEW : 'desk';
+      switchTabletPortraitView(tabTarget);
+    } else {
+      // Sur PC / Laptop / Tablette Paysage / Mobile Paysage Cinéma : réaffiche toutes les cartes
+      $('.chart-card').classList.remove('mob-hide');
+      $('#execCard').classList.remove('mob-hide');
+      $('#colMain').classList.add('mob-on');
+      if ($('#mobTopDrawer')) $('#mobTopDrawer').classList.remove('open');
+    }
+  }
+  requestDraw();
+}
+window.addEventListener('resize', syncViewportMode);
+window.addEventListener('orientationchange', () => setTimeout(syncViewportMode, 120));
+
+// Contrôles du tiroir rapide Mobile (#mobTopDrawer)
+if ($('#mobMenuBtn')) {
+  $('#mobMenuBtn').onclick = () => $('#mobTopDrawer').classList.toggle('open');
+}
+if ($('#openPlanBtnMob')) $('#openPlanBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#planModal').classList.add('open'); };
+if ($('#openGlossaryBtnMob')) $('#openGlossaryBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#glossaryModal').classList.add('open'); };
+if ($('#openMacroBtnMob')) $('#openMacroBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#macroModal').classList.add('open'); };
+if ($('#openAiModalBtnMob')) $('#openAiModalBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#aiModal').classList.add('open'); };
+if ($('#mobToggleConnBtn')) {
+  $('#mobToggleConnBtn').onclick = () => {
+    setConnectionMode(S.connMode === 'ws' ? 'rest' : 'ws');
+    $('#mobTopDrawer').classList.remove('open');
+  };
+}
+if ($('#mobThemeBtn')) {
+  $('#mobThemeBtn').onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  };
+}
 
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   $('#btnDark').classList.toggle('on', t === 'dark');
   $('#btnLight').classList.toggle('on', t === 'light');
+  const metaTc = $('#metaThemeColor');
+  if (metaTc) metaTc.setAttribute('content', t === 'light' ? '#eef2f8' : '#0a0d14');
   try { localStorage.setItem('tq_theme', t); } catch (e) {}
   requestDraw();
 }
@@ -5035,6 +5680,7 @@ $('#savePlanBtn').onclick = () => {
   renderChartToolbar();
   renderCompactRing([]);
   renderHUD();
+  syncViewportMode();
   if (S.connMode === 'ws') startWebSocketSession(true);
   else runLocalScan(true);
 })();
