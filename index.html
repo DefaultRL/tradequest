@@ -1420,9 +1420,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div class="j-card"><b>🖱️ Manipuler le graphique comme sur TradingView</b><span style="color:var(--mut)">• <b>Molette :</b> zoomer / dézoomer sous le curseur (jusqu'à 1000 bougies).<br>• <b>Clic-glisser :</b> naviguer dans le passé · <b>Axe droit :</b> étirer les prix.<br>• <b>Barres entre les blocs :</b> glisse-les pour agrandir le graphique ou les signaux.</span></div>
-      <div class="j-card"><b>🧲 1A. Entrée FVG (Prioritaire) + 1B. Option OTE (2e choix)</b><span style="color:var(--mut)">Par défaut, le plan sélectionne toujours <b>1A. Entrée FVG</b> (bord de la dernière FVG d'impulsion, arrondi à 10 $) dès qu'au moins <b>4 conditions sur 5</b> sont réunies. La zone <b>1B. OTE Fibo (62%–79%, opt. 70,5 %)</b> est proposée uniquement en <b>2e option d'entrée</b> (repli plus profond) : clique dessus si tu souhaites l'utiliser.</span></div>
+      <div class="j-card"><b>📐 Indicateurs TradingView intégrés (Noms d'origine)</b><span style="color:var(--mut)">• <b>SMA 200 (30min) :</b> moyenne mobile 200 fixe en 30 minutes.<br>• <b>Daily Biais Target :</b> cible journalière <b>PDH / PDL</b> selon la clôture d'hier vs avant-hier.<br>• <b>Session Daily Trend</b> <i>(LuxAlgo · 00:00 Europe/Paris)</i> : biais <b>Bullish / Bearish</b> depuis minuit + série consécutive.<br>• <b>Asia Session Sweep</b> <i>(AsiaSessionHighLowMidLines · 00h–08h FR)</i> : chasse de liquidité sur Asia High / Low + Midline.<br>• <b>Smart Money Concepts</b> <i>(LuxAlgo)</i> : calques <b>FVG</b>, <b>OTE</b>, <b>Swings</b> et <b>PDH/PDL</b>.</span></div>
+      <div class="j-card"><b>🧲 1A. Entrée FVG (Prioritaire) + 1B. Option OTE (2e choix)</b><span style="color:var(--mut)">Par défaut, le plan sélectionne toujours <b>1A. Entrée FVG</b> (bord de la dernière FVG d'impulsion, arrondi à 10 $) dès qu'au moins <b>4 conditions sur 5</b> sont réunies. La zone <b>1B. OTE</b> (62%–79%, opt. 70,5 %) est proposée en <b>2e option d'entrée</b> : clique dessus si tu souhaites l'utiliser.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
-      <div class="j-card"><b>📊 Backtest Étendu (jusqu'à 30 000 bougies) & Suggestions</b><span style="color:var(--mut)">Ouvre l'onglet <b>📊 Backtest</b> pour charger jusqu'à 30 000 bougies Binance et comparer automatiquement les filtres (`SMA200 obligatoire`, `Break-Even +1R`, `OPR Obligatoire / Scénario A / Scénario B`, `RR ≥ 1.5`).</span></div>
+      <div class="j-card"><b>📊 Backtest Étendu (jusqu'à 30 000 bougies) & Suggestions</b><span style="color:var(--mut)">Ouvre l'onglet <b>📊 Backtest</b> pour charger jusqu'à 30 000 bougies Binance et comparer automatiquement les filtres (`SMA 200 (30min)`, `Break-Even +1R`, `OPR Obligatoire / Scénario A / Scénario B`, `RR ≥ 1.5`).</span></div>
       <div class="j-card"><b>🛑 Stop Loss & ✅ Take Profit automatiques</b><span style="color:var(--mut)">Placés sur le dernier grand creux (Swing Low) et grand sommet (Swing High) de l'unité de temps choisie en haut (`5m`, `15m`, `30m`, `1h`, `4h`).</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
@@ -1527,10 +1528,10 @@ const MACRO_ITEMS = [
   'Règle d’or anti-FOMO : laisse le prix venir toucher ton ordre Limit, ne poursuis jamais le marché.'
 ];
 const GLOSSARY_TIPS = {
-  sma: 'Moyenne des 200 bougies de 30 minutes (fixe). Prix au-dessus = tendance de fond acheteuse.',
-  tfo: 'Compare la clôture d’hier au haut/bas d’avant-hier (Paris FR) pour cibler PDH ou PDL.',
-  paris: 'Couleur de la journée depuis minuit (00h00 heure de Paris).',
-  asia: 'Session Asie verrouillée sur 00h00–08h00 Paris FR. Passage sous le bas puis retour au-dessus = Sweep Asia Low.',
+  sma: 'SMA 200 (30min) : moyenne mobile simple des 200 bougies de 30 minutes (fixe). Prix au-dessus = tendance de fond acheteuse.',
+  tfo: 'Daily Biais Target : compare la clôture d’hier au haut/bas d’avant-hier (Paris FR) pour cibler PDH ou PDL.',
+  paris: 'Session Daily Trend [LuxAlgo — 00:00 Europe/Paris] : biais Bullish / Bearish depuis l’ouverture de minuit à Paris + série de jours consécutifs.',
+  asia: 'Asia Session Sweep [AsiaSessionHighLowMidLines — 00h00–08h00 Paris FR] : passage sous Asia Low puis réintégration = Long ; passage sur Asia High puis rejet = Short.',
   opr: 'OPR London (09h45–10h00, reset à 13h00) & OPR NY (15h30–15h45, reset à 23h00). Valide Scénario A (clôture hors OPR) et Scénario B (Sweep hors OPR + réintégration).'
 };
 
@@ -2752,9 +2753,33 @@ function calcIndicators(K, k30Opt, k1dOpt, k15Opt = K_15M) {
   const asHighRaid = ah != null && asObj.aft.length > 0 && aftHi > ah && L.c >= ah;
 
   const P = K.map(k => pp(k.t)), pd = P[n - 1].d;
-  const todayP = K.filter((_, i) => P[i].d === pd);
-  const pOpen = todayP.length ? todayP[0].o : null;
+  const daySessions = new Map();
+  if (k1dOpt && k1dOpt.length) {
+    k1dOpt.forEach(d => {
+      const dp = pp(d.t).d;
+      if (dp !== pd) daySessions.set(dp, { o: d.o, c: d.c });
+    });
+  }
+  for (let i = 0; i < n; i++) {
+    const dp = P[i].d;
+    if (!daySessions.has(dp)) daySessions.set(dp, { o: K[i].o, c: K[i].c });
+    else if (dp === pd || !(k1dOpt && k1dOpt.length)) daySessions.get(dp).c = K[i].c;
+  }
+  const todaySess = daySessions.get(pd);
+  const pOpen = todaySess ? todaySess.o : null;
   const pTrend = pOpen != null ? (L.c >= pOpen ? 'haussier' : 'baissier') : null;
+
+  // Calcul du streak consécutif fidèle à Session Daily Trend [LuxAlgo — 00:00 Europe/Paris]
+  let pStreak = 1;
+  if (pTrend) {
+    const wantBull = pTrend === 'haussier';
+    const sortedSessDays = [...daySessions.keys()].filter(d => d < pd).sort();
+    for (let sIdx = sortedSessDays.length - 1; sIdx >= 0; sIdx--) {
+      const ds = daySessions.get(sortedSessDays[sIdx]);
+      if ((ds.c >= ds.o) === wantBull) pStreak++;
+      else break;
+    }
+  }
 
   const oprObj = buildOprParisData(K, P, dt, k15Opt);
   const actR = oprObj.oprSig.activeRange;
@@ -2762,7 +2787,7 @@ function calcIndicators(K, k30Opt, k1dOpt, k15Opt = K_15M) {
   return {
     n, iv, L, dt, atr, pdh, pdl, tfo, s200, sma200Pts: smaObj.pts,
     ah, al, am, asiaBoxes: asObj.boxes, aftLo, aftHi, asLowSw, asHighSw, asLowRaid, asHighRaid,
-    pOpen, pTrend,
+    pOpen, pTrend, pStreak,
     oprBoxes: oprObj.boxes, oprSig: oprObj.oprSig,
     oprHi: actR ? actR.hi : null, oprLo: actR ? actR.lo : null, oprMid: actR ? actR.mid : null,
     P
@@ -2960,11 +2985,11 @@ function buildLocalAnalysis(K, k30, k1d, k15 = K_15M) {
   const v5 = oprSig.etat;
 
   const votes = [
-    { key: 'sma', cond: '1. SMA 200 (30m)', etat: v1, note: c.s200 ? (px > c.s200 ? 'Prix au-dessus (' + f(c.s200, 0) + ' $)' : 'Prix en dessous (' + f(c.s200, 0) + ' $)') : 'Attente 30m' },
-    { key: 'tfo', cond: '2. Objectif Daily Bias', etat: v2, note: c.tfo.b !== 'aucun' ? 'Vise ' + c.tfo.b + ' · ' + c.tfo.why : c.tfo.why },
-    { key: 'paris', cond: '3. Jour de Paris (00h)', etat: v3, note: c.pOpen ? (c.pTrend === 'haussier' ? 'Haussier > ' : 'Baissier < ') + f(c.pOpen, 0) + ' $' : 'Neutre' },
-    { key: 'asia', cond: '4. Sweep Asie (00h–08h)', etat: v4, note: v4 === 'long' ? 'Asia Low (' + f(c.al, 0) + ') balayé + rebond' : v4 === 'short' ? 'Asia High (' + f(c.ah, 0) + ') balayé + rejet' : (c.asLowRaid ? 'Sous Asia Low : attends rebond' : c.asHighRaid ? 'Sur Asia High : attends rejet' : 'Asie ' + f(c.al, 0) + ' – ' + f(c.ah, 0)) },
-    { key: 'opr', cond: oprSig.condLbl || '5. Signal OPR (LDN / NY)', etat: v5, note: oprSig.note || '' }
+    { key: 'sma', cond: '1. SMA 200 (30min)', etat: v1, note: c.s200 ? (px > c.s200 ? 'Au-dessus (' + f(c.s200, 0) + ' $)' : 'En dessous (' + f(c.s200, 0) + ' $)') : 'Attente 30min' },
+    { key: 'tfo', cond: '2. Daily Biais Target', etat: v2, note: c.tfo.b !== 'aucun' ? 'Target ' + c.tfo.b + ' · ' + c.tfo.why : c.tfo.why },
+    { key: 'paris', cond: '3. Session Daily Trend', etat: v3, note: c.pOpen ? (c.pTrend === 'haussier' ? `Bullish (${c.pStreak || 1}) · > ` : `Bearish (${c.pStreak || 1}) · < `) + f(c.pOpen, 0) + ' $ (00h FR)' : 'Neutre' },
+    { key: 'asia', cond: '4. Asia Session Sweep', etat: v4, note: v4 === 'long' ? 'Sweep Asia Low (' + f(c.al, 0) + ') + réintég.' : v4 === 'short' ? 'Sweep Asia High (' + f(c.ah, 0) + ') + rejet' : (c.asLowRaid ? 'Sous Asia Low : attends rebond' : c.asHighRaid ? 'Sur Asia High : attends rejet' : 'Range ' + f(c.al, 0) + '–' + f(c.ah, 0) + ' (Mid ' + f(c.am, 0) + ')') },
+    { key: 'opr', cond: oprSig.condLbl || '5. OPR (LDN / NY)', etat: v5, note: oprSig.note || '' }
   ];
 
   const lCount = votes.filter(v => v.etat === 'long').length;
@@ -3043,14 +3068,14 @@ function renderChartToolbar() {
   bar.innerHTML = '';
   const items = [
     ['pos', '🎯 Position', 'Boîte TP/SL et lignes d’entrée Limit'],
-    ['fvg', '🕳️ FVG', 'Zone Fair Value Gap (Entrée principale 1A)'],
-    ['ote', '📐 OTE (Opt.2)', 'Zone Fibonacci OTE 61.8%–79% et ligne 70.5% (2e option d’entrée 1B)'],
-    ['swings', '〰️ Swings', 'Lignes Swing High / Swing Low majeurs du timeframe'],
-    ['pdhl', '📅 PDH/PDL', 'Plus haut et plus bas de la veille'],
-    ['asia', '🟦 Asie', 'Session Asie 00h00–08h00 Paris FR'],
+    ['fvg', '🕳️ FVG', 'Fair Value Gaps — Smart Money Concepts [LuxAlgo] (Entrée principale 1A)'],
+    ['ote', '📐 OTE', 'Optimal Trade Entry Fibo 61.8%–79% et ligne 70.5% (2e option 1B)'],
+    ['swings', '〰️ Swings', 'Swing Structure High/Low — Smart Money Concepts [LuxAlgo]'],
+    ['pdhl', '📅 PDH/PDL', 'Previous Day High/Low — Highs & Lows MTF [LuxAlgo]'],
+    ['asia', '🟦 Asia Session', 'AsiaSessionHighLowMidLines (00h00–08h00 Paris FR : High, Low & Midline)'],
     ['opr', '🟧 OPR', 'OPR London (09h45–10h → Reset 13h) & OPR NY (15h30–15h45 → Reset 23h)'],
-    ['sma200', '🟨 SMA200', 'Moyenne mobile 200 (30 min)'],
-    ['walls', '🐋 Whales', 'Murs d’ordres Whales du carnet'],
+    ['sma200', '🟨 SMA 200 (30min)', 'Moving Average Simple — SMA 200 (30min)'],
+    ['walls', '🐋 Whales', 'Murs d’ordres Whales du carnet (±10 000 $)'],
     ['labels', '🏷️ Textes', 'Afficher ou masquer toutes les notations écrites sur le graphique']
   ];
   items.forEach(([k, lbl, tip]) => {
@@ -3245,7 +3270,7 @@ function drawTvChart() {
         ctx.strokeRect(x1, yH, x2 - x1, Math.max(1, yL - yH));
         if (CH.labels && x2 - x1 > 48) {
           ctx.fillStyle = '#38bdf8'; ctx.font = '700 9.5px ui-monospace, monospace';
-          ctx.fillText('ASIE 00H-08H', x1 + 5, yH + 11);
+          ctx.fillText('ASIA SESSION 00H-08H', x1 + 5, yH + 11);
         }
       }
       if (xE > x1) {
@@ -3325,7 +3350,7 @@ function drawTvChart() {
       if (CH.labels) {
         ctx.fillStyle = oteCol;
         ctx.font = '700 9px ui-monospace, monospace';
-        ctx.fillText('OTE 62%–79% (Option 2)', x0 + 5, yTop + 10);
+        ctx.fillText('OTE (62%–79%)', x0 + 5, yTop + 10);
       }
     }
   }
@@ -3560,7 +3585,7 @@ function drawTvChart() {
       <b>${($('#ksym').value || 'BTCUSDT').toUpperCase()}·${c.iv}</b>
       <span style="color:var(--mut)">${hPt.hm}</span>
       <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} $ (${chg >= 0 ? '+' : ''}${f(chg, 1)}%)</b>
-      ${c.s200 ? `<span style="color:#f5b041">SMA ${f(c.s200, 0)}</span>` : ''}
+      ${c.s200 ? `<span style="color:#f5b041">SMA 200 ${f(c.s200, 0)}</span>` : ''}
     `;
   } else {
     $('#ohlcHud').innerHTML = `
@@ -3570,7 +3595,7 @@ function drawTvChart() {
       <span>H <b>${f(hBar.h, 0)}</b></span>
       <span>B <b>${f(hBar.l, 0)}</b></span>
       <span>C <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} (${chg >= 0 ? '+' : ''}${f(chg, 2)}%)</b></span>
-      ${c.s200 ? `<span style="color:#f5b041">SMA200(30m) ${f(c.s200, 0)}</span>` : ''}
+      ${c.s200 ? `<span style="color:#f5b041">SMA 200 (30min) ${f(c.s200, 0)}</span>` : ''}
     `;
   }
 
@@ -3855,7 +3880,7 @@ function renderResult(res) {
   } else {
     const reasons = [];
     if (!scoreOk) reasons.push(`Confluence ${alignedCnt}/5 (strict ≥ ${minReq}/5 requis)`);
-    if (!smaOk) reasons.push('Contre SMA 200 (30m)');
+    if (!smaOk) reasons.push('Contre SMA 200 (30min)');
     if (!entryCondOk) reasons.push(useOte ? 'Zone OTE dépassée' : 'Pas de FVG fraîche non comblée');
     if (!rrOk) reasons.push(`RR 1:${f(rr, 2)} < ${minRrReq}`);
     if (!oprFilterOk) reasons.push(`Filtre OPR (${oprF}) non validé`);
@@ -4833,7 +4858,7 @@ $('#runAiBtn').onclick = async () => {
     if (!sample) throw { code: 'na' };
     const chosenTf = S.tf || '15m';
     const locCtx = K_EXEC ? JSON.stringify(buildLocalAnalysis(K_EXEC, K_30M, K_1D)) : 'aucune';
-    const prompt = `Coach trading Session Strategy BTC concis (Paris FR). Règles strictes : 1A Entrée principale = FVG (prioritaire), 1B 2e option = OTE Fibo 70.5% (62%-79%, non prioritaire), confluence stricte >= 4/5 minimum, Session Asie fixe 00h00-08h00 FR, SMA 200 fixe 30m. Entrées LIMIT arrondies à 10 $ : entry_fvg (haut dernière FVG en LONG, bas en SHORT) et entry_ote (2e option Fibo 70.5%). SL et TP1 sur Swing Low et Swing High majeurs du timeframe ${chosenTf}. Contexte local : ${locCtx}. Note : ${$('#aiNote').value || 'aucune'}. Réponds UNIQUEMENT en JSON : {"pair":"BTCUSDT","tf":"${chosenTf}","direction":"LONG|SHORT","entry_fvg":0,"entry_ote":0,"sl":0,"tp1":0,"prix_actuel":0,"confidence":0,"votes":[{"key":"sma","cond":"1. SMA 200 (30m)","etat":"long|short|aucun","note":""},{"key":"tfo","cond":"2. Objectif Daily Bias","etat":"long|short|aucun","note":""},{"key":"paris","cond":"3. Jour de Paris (00h)","etat":"long|short|aucun","note":""},{"key":"asia","cond":"4. Sweep Asie (00h–08h)","etat":"long|short|aucun","note":""},{"key":"opr","cond":"5. Signal OPR (LDN 09h45→13h / NY 15h30→23h)","etat":"long|short|aucun","note":""}]}`;
+    const prompt = `Coach trading Session Strategy BTC concis (Paris FR). Règles strictes : 1A Entrée principale = FVG (prioritaire), 1B 2e option = OTE Fibo 70.5% (62%-79%, non prioritaire), confluence stricte >= 4/5 minimum, Session Asie fixe 00h00-08h00 FR, SMA 200 fixe 30m. Entrées LIMIT arrondies à 10 $ : entry_fvg (haut dernière FVG en LONG, bas en SHORT) et entry_ote (2e option Fibo 70.5%). SL et TP1 sur Swing Low et Swing High majeurs du timeframe ${chosenTf}. Contexte local : ${locCtx}. Note : ${$('#aiNote').value || 'aucune'}. Réponds UNIQUEMENT en JSON : {"pair":"BTCUSDT","tf":"${chosenTf}","direction":"LONG|SHORT","entry_fvg":0,"entry_ote":0,"sl":0,"tp1":0,"prix_actuel":0,"confidence":0,"votes":[{"key":"sma","cond":"1. SMA 200 (30min)","etat":"long|short|aucun","note":""},{"key":"tfo","cond":"2. Daily Biais Target","etat":"long|short|aucun","note":""},{"key":"paris","cond":"3. Session Daily Trend","etat":"long|short|aucun","note":""},{"key":"asia","cond":"4. Asia Session Sweep","etat":"long|short|aucun","note":""},{"key":"opr","cond":"5. OPR (LDN 09h45→13h / NY 15h30→23h)","etat":"long|short|aucun","note":""}]}`;
     const r = await sample(prompt, Object.assign({ modelTier: 'complex', cache: !blobs.length }, blobs.length ? { images: blobs } : {}));
     const m = r.text.match(/\{[\s\S]*\}/);
     if (!m) throw { code: 'parse' };
@@ -5403,9 +5428,9 @@ function renderStrategyRulesBar() {
       click: () => { st.minScore = st.minScore === 4 ? 5 : 4; }
     },
     {
-      lbl: '📈 SMA200 Oblig.',
+      lbl: '📈 SMA 200 (30min)',
       on: !!st.reqSma,
-      tip: 'Interdit de trader contre la SMA 200 (30m)',
+      tip: 'Interdit de trader contre la SMA 200 (30min)',
       click: () => { st.reqSma = !st.reqSma; }
     },
     {
@@ -5497,7 +5522,7 @@ function buildBacktestSuggestions(prep, curBt) {
     );
   }
   if (!cur.reqSma) {
-    tryVariant({ reqSma: true }, 'Imposer SMA 200 (30m) alignée', (sim, dR, dW) =>
+    tryVariant({ reqSma: true }, 'Imposer SMA 200 (30min) alignée', (sim, dR, dW) =>
       `Écarte les FVG à contre-tendance → Winrate <b>${Math.round(sim.winrate)}%</b> (${dW >= 0 ? '+' : ''}${Math.round(dW)} pts) · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
     );
   }
@@ -5554,7 +5579,7 @@ function buildBacktestSuggestions(prep, curBt) {
   }
   // Combo optimal (SMA200 + BE +1R + RR 1.5)
   if (!cur.beAt1R || !cur.reqSma || cur.minRr < 1.5) {
-    tryVariant({ reqSma: true, beAt1R: true, minRr: 1.5 }, 'Pack Optimal (SMA200 + BE 1R + RR 1.5)', (sim, dR, dW) =>
+    tryVariant({ reqSma: true, beAt1R: true, minRr: 1.5 }, 'Pack Optimal (SMA 200 (30min) + BE 1R + RR 1.5)', (sim, dR, dW) =>
       `Combinaison haute précision → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
     );
   }
