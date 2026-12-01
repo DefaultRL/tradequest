@@ -624,10 +624,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .drop input { display: none; }
 
 #toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px;
-  background: var(--ac); color: var(--ac-ink); padding: 7px 16px;
-  border-radius: 99px; font-weight: 800; font-size: 12px;
-  display: none; z-index: 99; box-shadow: 0 6px 24px rgba(0,0,0,.35);
+  position: fixed; left: 50%; transform: translateX(-50%);
+  top: calc(54px + var(--safe-t)); bottom: auto;
+  background: var(--ac); color: var(--ac-ink); padding: 6px 15px;
+  border-radius: 99px; font-weight: 800; font-size: 11.5px;
+  max-width: min(92vw, 520px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none; display: none; z-index: 120;
+  box-shadow: 0 6px 22px rgba(0,0,0,.38);
+  animation: toastDrop .16s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes toastDrop {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.kpi.copied-ok, .mq-pill.copied-ok {
+  border-color: var(--good) !important;
+  box-shadow: 0 0 0 1px var(--good), 0 0 12px var(--good-soft) !important;
 }
 
 /* ==========================================================================
@@ -794,6 +806,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .desk { padding: calc(8px + var(--safe-t)) 10px calc(8px + var(--safe-b)); gap: 8px; }
   .v-resizer, .h-resizer, .opr-pill { display: none; }
   .exec-opr-mobile { display: flex; }
+  #toast { top: calc(8px + var(--safe-t)); bottom: auto; }
   .mob-tabs { display: flex; }
   .mob-tabs button { padding: 8px 10px; font-size: 12px; border-radius: 8px; }
   .desk-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -920,7 +933,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     grid-template-columns: 92px 1fr 116px; gap: 5px;
     padding: 5px 6px; font-size: 10.2px;
   }
-  #toast { bottom: calc(68px + var(--safe-b)); font-size: 11.5px; padding: 7px 14px; }
+  #toast {
+    top: calc(6px + var(--safe-t)); bottom: auto;
+    font-size: 11px; padding: 5px 13px; max-width: calc(100vw - 18px);
+  }
 }
 
 /* Très petits écrans (iPhone SE / 320px–360px) */
@@ -957,6 +973,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .sig-summary { grid-template-columns: 1fr 64px; padding: 4px 6px; }
   .sig-title { font-size: 16px; }
   #ringBox, #ringBox svg { width: 60px !important; height: 60px !important; }
+  #toast { top: 4px; bottom: auto; font-size: 10.5px; padding: 4px 11px; }
   .mob-bottom-nav { display: none !important; }
   .chart-bar { padding: 2px 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 }
@@ -1533,11 +1550,19 @@ const f = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocale
 const lvl = () => Math.floor(Math.sqrt((S.xp || 0) / 40)) + 1;
 
 let toastTmr;
-function toast(msg) {
+function toast(msg, duration = 1850) {
   const t = $('#toast');
-  t.textContent = msg; t.style.display = 'block';
+  if (!t) return;
+  t.textContent = msg;
+  t.style.display = 'block';
   clearTimeout(toastTmr);
-  toastTmr = setTimeout(() => t.style.display = 'none', 2200);
+  toastTmr = setTimeout(() => { t.style.display = 'none'; }, duration);
+}
+function flashCopied(sel) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return;
+  el.classList.add('copied-ok');
+  setTimeout(() => el.classList.remove('copied-ok'), 650);
 }
 function save() {
   S.ts = Date.now();
@@ -1841,26 +1866,31 @@ async function fetchFallbackKlines(sym, iv, limit = 1000) {
   return null;
 }
 
-/* --- APPELS API REST BINANCE CONSERVÉS (AVEC PROTECTION ANTI-BAN -1003) --- */
+/* --- APPELS API REST BINANCE CONSERVÉS (AVEC PROTECTION ANTI-BAN -1003 & ALIGNEMENT GRILLE WS) --- */
 async function fetchKlinesRaw(sym, iv, limit = 1000, startTime = 0) {
   const s = (sym || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
-  const tz = encodeURIComponent(getParisOffsetStr());
   const stParam = startTime > 0 ? `&startTime=${startTime}` : '';
-  const qTz = `/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=${encodeURIComponent(iv)}&limit=${limit}&timeZone=${tz}${stParam}`;
   const qPlain = `/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=${encodeURIComponent(iv)}&limit=${limit}${stParam}`;
+  // N'utilise timeZone sur Binance REST que pour le 1d afin que 5m/15m/30m/1h/4h aient 100% les mêmes timestamps d'ouverture que les WebSockets @kline_<iv>
+  const urls = iv === '1d'
+    ? (() => {
+        const tz = encodeURIComponent(getParisOffsetStr());
+        const qTz = `/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=1d&limit=${limit}&timeZone=${tz}${stParam}`;
+        return ['https://data-api.binance.vision' + qTz, 'https://data-api.binance.vision' + qPlain, 'https://api.binance.com' + qTz, 'https://api.binance.com' + qPlain];
+      })()
+    : ['https://data-api.binance.vision' + qPlain, 'https://api.binance.com' + qPlain];
 
-  // Priorité absolue à data-api.binance.vision (CDN données de marché dédié, épargne api.binance.com)
-  for (const u of ['https://data-api.binance.vision' + qTz, 'https://data-api.binance.vision' + qPlain, 'https://api.binance.com' + qTz, 'https://api.binance.com' + qPlain]) {
+  for (const u of urls) {
     const j = await safeBinanceJson(u);
     if (j) {
       const parsed = parseK(j);
       if (parsed && parsed.length >= (startTime > 0 ? 1 : 5)) return parsed;
     }
   }
-  // Si Binance REST est banni (-1003), bascule automatiquement sur le flux OHLC de secours sans bloquer l'utilisateur
-  if (!startTime) {
-    const fb = await fetchFallbackKlines(s, iv, limit);
-    if (fb && fb.length > 5) return fb;
+  // Si Binance REST est banni (-1003), récupère les bougies récentes sur Bybit/Bitfinex même lors d'un rattrapage delta !
+  const fb = await fetchFallbackKlines(s, iv, startTime > 0 ? Math.min(1000, Math.max(200, limit)) : limit);
+  if (fb && fb.length >= (startTime > 0 ? 1 : 5)) {
+    return startTime > 0 ? fb.filter(b => b.t >= startTime) : fb;
   }
   throw new Error('Réseau ou quota REST indisponible');
 }
@@ -3052,6 +3082,20 @@ function renderChartToolbar() {
   bar.append(toggleAll);
 }
 
+function isViewingLiveEdge(refLen) {
+  const len = refLen != null ? refLen : (K_EXEC ? K_EXEC.length : 0);
+  if (!len || BT_FOCUS) return false;
+  if (VIEW.endIdx == null) return true;
+  // Vrai tant que la dernière bougie (len - 1) est encore visible près du bord droit
+  return VIEW.endIdx >= len - 4;
+}
+
+function snapViewToLive() {
+  if (!K_EXEC || !K_EXEC.length || BT_FOCUS) return;
+  if (!VIEW.barCount || VIEW.barCount < 18) VIEW.barCount = Math.min(125, K_EXEC.length);
+  VIEW.endIdx = K_EXEC.length - 1 + Math.round(VIEW.barCount * 0.19);
+}
+
 function resetView() {
   if (!K_EXEC || !K_EXEC.length) return;
   VIEW.barCount = Math.min(125, K_EXEC.length);
@@ -3400,8 +3444,9 @@ function drawTvChart() {
     if (started) ctx.stroke();
   }
 
-  // Prix actuel
-  const yCur = yOf(c.L.c);
+  // Prix actuel (lecture directe sur la toute dernière bougie temps réel K[n - 1])
+  const liveClose = K[n - 1].c;
+  const yCur = yOf(liveClose);
   ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#38bdf8';
   ctx.beginPath(); ctx.moveTo(0, yCur); ctx.lineTo(plotW, yCur); ctx.stroke(); ctx.restore();
 
@@ -3474,7 +3519,7 @@ function drawTvChart() {
     ctx.fillText(f(priceOf(py), 0), plotW + 7, py + 3.5);
   }
 
-  const badges = [{ y: yCur, txt: f(c.L.c, 0), bg: '#0284c7', fg: '#fff' }];
+  const badges = [{ y: yCur, txt: f(liveClose, 0), bg: '#0284c7', fg: '#fff' }];
   if (CH.pos && activeTrade && primEntry > 0) {
     badges.push(
       { y: yOf(+activeTrade.tp1), txt: (isCompactChart ? '' : 'TP ') + f(+activeTrade.tp1, 0), bg: goodCol, fg: '#07120d' },
@@ -3761,8 +3806,12 @@ function renderResult(res) {
     b.onclick = () => { activeEdgeSide = b.getAttribute('data-edge'); renderResult(res); };
   });
 
-  const bindCopy = (id, val) => {
-    $(id).onclick = async () => { try { await navigator.clipboard.writeText(String(val)); toast(`Copié : ${val} ✅`); } catch (err) {} };
+  const bindCopy = (id, lbl, val, mqId) => {
+    $(id).onclick = async () => {
+      flashCopied(id);
+      if (mqId) flashCopied(mqId);
+      try { await navigator.clipboard.writeText(String(val)); toast(`📋 ${lbl} copié : ${val} ✅`, 1450); } catch (err) {}
+    };
   };
 
   // Carte 1A : Entrée FVG (Principale / Prioritaire par défaut)
@@ -3772,7 +3821,8 @@ function renderResult(res) {
   $('#subEnt').textContent = `${isLong ? 'Haut FVG' : 'Bas FVG'} · RR 1:${f(rrFvg, 2)}`;
   $('#kpiEntFvg').onclick = async () => {
     S.entryMode = 'fvg'; save(); renderResult(res);
-    try { await navigator.clipboard.writeText(String(eFvg)); toast(`Entrée principale 1A (FVG) sélectionnée & copiée : ${eFvg} $ ✅`); } catch (err) {}
+    flashCopied('#kpiEntFvg'); flashCopied('#mqFvgBtn');
+    try { await navigator.clipboard.writeText(String(eFvg)); toast(`📋 1A FVG copiée : ${f(eFvg, 0)} $ ✅`, 1450); } catch (err) {}
   };
 
   // Carte 1B : Option OTE Fibo (2e option d'entrée, non prioritaire)
@@ -3783,21 +3833,22 @@ function renderResult(res) {
   $('#subOte').textContent = `Fibo 70.5% · RR 1:${f(rrOte, 2)}`;
   $('#kpiEntOte').onclick = async () => {
     S.entryMode = 'ote'; save(); renderResult(res);
-    try { await navigator.clipboard.writeText(String(eOte)); toast(`2e option 1B (OTE Fibo) sélectionnée & copiée : ${eOte} $ ✅`); } catch (err) {}
+    flashCopied('#kpiEntOte'); flashCopied('#mqOteBtn');
+    try { await navigator.clipboard.writeText(String(eOte)); toast(`📋 1B OTE copiée : ${f(eOte, 0)} $ ✅`, 1450); } catch (err) {}
   };
 
   $('#valSl').textContent = f(sl, 0) + ' $';
   $('#subSl').textContent = `${isLong ? 'Swing Low ' : 'Swing High '}${tfLbl} (+coussin)`;
-  bindCopy('#kpiSl', sl);
+  bindCopy('#kpiSl', 'SL', sl, '#mqSlBtn');
 
   $('#valTp').textContent = f(tp, 0) + ' $';
   $('#subTp').textContent = `${isLong ? 'Swing High ' : 'Swing Low '}${tfLbl} (+${f(gainEst, 0)} $)`;
-  bindCopy('#kpiTp', tp);
+  bindCopy('#kpiTp', 'TP', tp, '#mqTpBtn');
 
   $('#lblLot').textContent = `4. Lot ${unit} (${useOte ? 'Opt.2 OTE' : '1A FVG'})`;
   $('#valLot').textContent = f(qty, 4);
   $('#subLot').textContent = `Perte max -${f(realRisk, 0)} $ (x${S.lev || 5})`;
-  bindCopy('#kpiLot', qty.toFixed(4));
+  bindCopy('#kpiLot', `Lot ${unit}`, qty.toFixed(4), '#mqLotBtn');
 
   if (setupReady) {
     $('#actionHint').innerHTML = `✅ <b>Entrée active : ${useOte ? '1B Option OTE' : '1A FVG (Prioritaire)'} à ${f(e, 0)} $</b> (${f(qty, 4)} ${unit}) · 2e choix dispo : <b>${useOte ? '1A FVG ' + f(eFvg, 0) : '1B OTE ' + f(eOte, 0)} $</b>.`;
@@ -3982,11 +4033,36 @@ let WS_STATE = {
   activeKey: '',
   connected: false,
   aggTrades: [],
+  watchdogTmr: null,
+  lastMsgTs: 0,
+  hadDisconnect: false,
   dirtyAnalysis: false,
   dirtyBook: false,
   lastAnalysisTs: 0,
   ticks: 0
 };
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || S.connMode !== 'ws' || !WS_STATE.activeKey) return;
+  const sym = ($('#ksym') && $('#ksym').value || 'BTCUSDT').trim().toUpperCase();
+  const iv = S.tf || '15m';
+  if (!WS_STATE.spotWs || WS_STATE.spotWs.readyState !== 1 || Date.now() - (WS_STATE.lastMsgTs || 0) > 15000) {
+    WS_STATE.hadDisconnect = true;
+    connectSpotWebSocket(sym, iv);
+    connectFuturesWebSocket(sym);
+  } else {
+    healWsKlineGaps(sym, iv);
+  }
+});
+
+window.addEventListener('online', () => {
+  if (S.connMode !== 'ws' || !WS_STATE.activeKey) return;
+  const sym = ($('#ksym') && $('#ksym').value || 'BTCUSDT').trim().toUpperCase();
+  const iv = S.tf || '15m';
+  WS_STATE.hadDisconnect = true;
+  connectSpotWebSocket(sym, iv);
+  connectFuturesWebSocket(sym);
+});
 
 function setWsDot(state, tip) {
   const dot = $('#wsDot');
@@ -4009,16 +4085,108 @@ function updateConnModeUI() {
   if (!isWs) setWsDot('off', 'Cliquer pour activer le flux WebSocket Temps Réel (0 Request Weight)');
 }
 
-function upsertKlineBar(arr, bar) {
-  if (!Array.isArray(arr) || !arr.length) return false;
-  const last = arr[arr.length - 1];
+function ivToMs(iv) {
+  return iv === '5m' ? 3e5 : iv === '15m' ? 9e5 : iv === '30m' ? 18e5 : iv === '1h' ? 36e5 : iv === '4h' ? 144e5 : 864e5;
+}
+
+function sanitizeKlines(arr, maxLen = 30000) {
+  if (!Array.isArray(arr) || !arr.length) return [];
+  const byTs = new Map();
+  for (let i = 0; i < arr.length; i++) {
+    const b = arr[i];
+    if (b && b.t > 0 && isFinite(b.c)) byTs.set(+b.t, b);
+  }
+  const out = [...byTs.values()].sort((a, b) => a.t - b.t);
+  return out.length > maxLen ? out.slice(-maxLen) : out;
+}
+
+function mergeKlinesSorted(targetArr, incomingBars, maxLen = 1000, isExec = false) {
+  if (!Array.isArray(incomingBars) || !incomingBars.length) return false;
+  if (!Array.isArray(targetArr) || !targetArr.length) return false;
+  const oldLen = targetArr.length;
+  const wasLive = isExec && isViewingLiveEdge(oldLen);
+
+  const byTs = new Map();
+  for (let i = 0; i < targetArr.length; i++) {
+    const b = targetArr[i];
+    if (b && b.t > 0 && isFinite(b.c)) byTs.set(+b.t, b);
+  }
+  const latestWsTs = targetArr[targetArr.length - 1].t;
+  for (let i = 0; i < incomingBars.length; i++) {
+    const b = incomingBars[i];
+    if (!b || !(b.t > 0) || !isFinite(b.c)) continue;
+    // Si la toute dernière bougie ouverte avait déjà reçu un tick WS pendant la requête HTTP, fusionne proprement ses extrêmes
+    if (+b.t === latestWsTs && i === incomingBars.length - 1 && byTs.has(latestWsTs)) {
+      const cur = byTs.get(latestWsTs);
+      byTs.set(latestWsTs, {
+        t: +b.t,
+        o: +b.o,
+        h: Math.max(+b.h, cur.h),
+        l: Math.min(+b.l, cur.l),
+        c: cur.c,
+        v: Math.max(+b.v || 0, cur.v || 0)
+      });
+    } else {
+      byTs.set(+b.t, { t: +b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v || 0 });
+    }
+  }
+
+  let sorted = [...byTs.values()].sort((a, b) => a.t - b.t);
+  if (sorted.length > maxLen) sorted = sorted.slice(-maxLen);
+  targetArr.splice(0, targetArr.length, ...sorted);
+
+  if (isExec) {
+    if (wasLive) snapViewToLive();
+    else if (VIEW.endIdx != null) VIEW.endIdx = Math.max(15, VIEW.endIdx + (targetArr.length - oldLen));
+  }
+  return true;
+}
+
+function upsertKlineBar(arr, bar, isExec = false) {
+  if (!Array.isArray(arr) || !arr.length || !bar || !(bar.t > 0)) return false;
+  const oldLen = arr.length;
+  const wasLive = isExec && isViewingLiveEdge(oldLen);
+  const last = arr[oldLen - 1];
+
   if (bar.t === last.t) {
     last.o = bar.o; last.h = bar.h; last.l = bar.l; last.c = bar.c; last.v = bar.v;
     return false; // Mise à jour intra-bougie
-  } else if (bar.t > last.t) {
+  }
+  if (bar.t > last.t) {
     arr.push(bar);
     if (arr.length > 30000) arr.shift();
-    return true; // Nouvelle bougie ouverte !
+    if (wasLive) snapViewToLive();
+    return true; // Nouvelle bougie ouverte ajoutée à droite + suivi automatique du viewport !
+  }
+  // Cas hors-séquence (ex: bougie intermédiaire arrivée après un premier tick WS) : insertion triée sans perte !
+  let idx = oldLen - 2;
+  while (idx >= 0 && arr[idx].t > bar.t) idx--;
+  if (idx >= 0 && arr[idx].t === bar.t) {
+    arr[idx].o = bar.o; arr[idx].h = bar.h; arr[idx].l = bar.l; arr[idx].c = bar.c; arr[idx].v = bar.v;
+    return false;
+  }
+  arr.splice(idx + 1, 0, bar);
+  if (arr.length > 30000) arr.shift();
+  if (wasLive) snapViewToLive();
+  else if (isExec && VIEW.endIdx != null) VIEW.endIdx += (arr.length - oldLen);
+  return true;
+}
+
+function upsertDailyKlineBar(arr, bar) {
+  if (!Array.isArray(arr) || !arr.length || !bar) return false;
+  const last = arr[arr.length - 1];
+  // Aligne le flux WS 1d sur la date de Paris afin d'éviter tout doublon UTC vs Paris
+  if (bar.t === last.t || pp(bar.t).d === pp(last.t).d) {
+    last.h = Math.max(last.h, bar.h);
+    last.l = Math.min(last.l, bar.l);
+    last.c = bar.c;
+    last.v = bar.v;
+    return false;
+  }
+  if (bar.t > last.t) {
+    arr.push(bar);
+    if (arr.length > 1500) arr.shift();
+    return true;
   }
   return false;
 }
@@ -4052,7 +4220,6 @@ function scheduleWsUiFlush(forceFull = false) {
         renderResult(res);
       } else {
         lastRes = res;
-        // Mise à jour légère du statut en direct sans réinitialiser la case à cocher utilisateur
         const st = $('#scanStatus');
         if (st && S.connMode === 'ws') {
           st.textContent = `📡 WS LIVE ${pp(now).hm} FR · ${f(res.prix_actuel, 0)} $`;
@@ -4060,7 +4227,7 @@ function scheduleWsUiFlush(forceFull = false) {
         requestDraw();
       }
     }
-  }, 320);
+  }, 260);
 }
 
 function stopLiveWebSockets() {
@@ -4069,6 +4236,7 @@ function stopLiveWebSockets() {
   clearTimeout(WS_STATE.reconnSpotTmr);
   clearTimeout(WS_STATE.reconnFutTmr);
   clearInterval(WS_STATE.deepRefreshTmr);
+  clearInterval(WS_STATE.watchdogTmr);
   if (WS_STATE.spotWs) {
     try { WS_STATE.spotWs.onclose = null; WS_STATE.spotWs.close(); } catch (e) {}
     WS_STATE.spotWs = null;
@@ -4079,9 +4247,77 @@ function stopLiveWebSockets() {
   }
 }
 
+/* Rattrape automatiquement tout trou de bougies (ex: téléphone en veille, changement d'app ou micro-coupure réseau) */
+let healingInProgress = false;
+async function healWsKlineGaps(sym, iv) {
+  if (healingInProgress || S.connMode !== 'ws' || !K_EXEC || K_EXEC.length < 5) return;
+  const key = `${sym}_${iv}`;
+  if (WS_STATE.activeKey !== key) return;
+
+  const now = Date.now();
+  const ivMs = ivToMs(iv);
+  // Vérifie à la fois l'âge de la dernière bougie ET s'il existe un trou entre les 3 dernières bougies (ex: réveil mobile)
+  const lastIdx = K_EXEC.length - 1;
+  const tailLag = now - K_EXEC[lastIdx].t;
+  let gapStartTs = 0;
+  for (let z = Math.max(1, lastIdx - 4); z <= lastIdx; z++) {
+    if (K_EXEC[z].t - K_EXEC[z - 1].t > ivMs * 1.5) {
+      gapStartTs = K_EXEC[z - 1].t;
+      break;
+    }
+  }
+  if (!gapStartTs && tailLag >= ivMs * 1.02) {
+    gapStartTs = K_EXEC[Math.max(0, lastIdx - 2)].t;
+  }
+  if (!gapStartTs) return;
+
+  healingInProgress = true;
+  try {
+    const maxKeep = Math.max(1000, K_EXEC.length);
+    const gapBars = Math.ceil((now - gapStartTs) / ivMs) + 4;
+    const delta = gapBars > 950
+      ? await fetchKlinesRaw(sym, iv, 1000).catch(() => null)
+      : await fetchKlinesRaw(sym, iv, Math.min(1000, Math.max(20, gapBars)), gapStartTs).catch(() => null);
+
+    if (delta && delta.length && WS_STATE.activeKey === key) {
+      mergeKlinesSorted(K_EXEC, delta, maxKeep, true);
+      if (iv === '5m' || iv === '15m') K_15M = K_EXEC;
+      if (iv === '30m') K_30M = K_EXEC;
+      cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
+
+      const need15m = iv !== '5m' && iv !== '15m';
+      if (need15m && K_15M && K_15M.length && now - K_15M[K_15M.length - 1].t >= 900000) {
+        const g15 = Math.ceil((now - K_15M[Math.max(0, K_15M.length - 2)].t) / 900000) + 3;
+        const d15 = g15 > 950
+          ? await fetchKlinesRaw(sym, '15m', 600).catch(() => null)
+          : await fetchKlinesRaw(sym, '15m', Math.min(600, g15), K_15M[Math.max(0, K_15M.length - 2)].t).catch(() => null);
+        if (d15 && d15.length) { mergeKlinesSorted(K_15M, d15, 1000, false); cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000)); }
+      }
+      if (iv !== '30m' && K_30M && K_30M.length && now - K_30M[K_30M.length - 1].t >= 1800000) {
+        const g30 = Math.ceil((now - K_30M[Math.max(0, K_30M.length - 2)].t) / 1800000) + 3;
+        const d30 = g30 > 950
+          ? await fetchKlinesRaw(sym, '30m', 600).catch(() => null)
+          : await fetchKlinesRaw(sym, '30m', Math.min(600, g30), K_30M[Math.max(0, K_30M.length - 2)].t).catch(() => null);
+        if (d30 && d30.length) { mergeKlinesSorted(K_30M, d30, 1000, false); cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000)); }
+      }
+
+      const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
+      renderResult(res);
+      runAndRenderBacktest();
+    }
+  } finally {
+    healingInProgress = false;
+  }
+}
+
 function connectSpotWebSocket(sym, iv) {
   const key = `${sym}_${iv}`;
   if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
+
+  if (WS_STATE.spotWs) {
+    try { WS_STATE.spotWs.onclose = null; WS_STATE.spotWs.close(); } catch (e) {}
+    WS_STATE.spotWs = null;
+  }
 
   const sLow = sym.toLowerCase();
   const need15mWs = iv !== '5m' && iv !== '15m';
@@ -4109,14 +4345,19 @@ function connectSpotWebSocket(sym, iv) {
 
   ws.onopen = () => {
     if (WS_STATE.activeKey !== key) { try { ws.close(); } catch (e) {} return; }
+    const wasReconn = !!WS_STATE.hadDisconnect;
     WS_STATE.connected = true;
+    WS_STATE.lastMsgTs = Date.now();
+    WS_STATE.hadDisconnect = false;
     setWsDot('live', `WebSocket connecté (${base.split('/')[2]}) · 0 Request Weight`);
     const st = $('#scanStatus');
     if (st) st.textContent = `📡 WS LIVE ${pp(Date.now()).hm} FR · ${K_EXEC ? f(K_EXEC.length, 0) + 'B' : 'Flux actif'}`;
+    if (wasReconn) healWsKlineGaps(sym, iv);
   };
 
   ws.onmessage = ev => {
     if (WS_STATE.activeKey !== key) return;
+    WS_STATE.lastMsgTs = Date.now();
     try {
       const msg = JSON.parse(ev.data);
       const stream = msg.stream || '';
@@ -4128,40 +4369,43 @@ function connectSpotWebSocket(sym, iv) {
         const k = d.k;
         const bar = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 };
         if (k.i === iv && K_EXEC) {
-          const isNew = upsertKlineBar(K_EXEC, bar);
+          // Si un écart > 1 bougie est détecté (ex: sortie de veille mobile), lance la réparation des bougies intermédiaires
+          const prevLastTs = K_EXEC.length ? K_EXEC[K_EXEC.length - 1].t : 0;
+          const isNew = upsertKlineBar(K_EXEC, bar, true);
+          if (!need15mWs) K_15M = K_EXEC;
           if (iv === '30m') K_30M = K_EXEC;
+          if (prevLastTs > 0 && bar.t - prevLastTs > ivToMs(iv) * 1.5) {
+            healWsKlineGaps(sym, iv);
+          }
           if (isNew || k.x) {
-            // Sauvegarde en cache local à chaque clôture de bougie (0 appel REST au prochain F5 !)
             cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
             scheduleWsUiFlush(true);
           } else {
             scheduleWsUiFlush(false);
           }
         } else if (k.i === '15m' && K_15M && iv !== '15m') {
-          const isNew15 = upsertKlineBar(K_15M, bar);
+          const isNew15 = upsertKlineBar(K_15M, bar, false);
           if (isNew15 || k.x) {
             cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
             scheduleWsUiFlush(true);
           }
-        } else if (k.i === '30m' && K_30M) {
-          const isNew30 = upsertKlineBar(K_30M, bar);
+        } else if (k.i === '30m' && K_30M && iv !== '30m') {
+          const isNew30 = upsertKlineBar(K_30M, bar, false);
           if (isNew30 || k.x) {
             cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
             scheduleWsUiFlush(true);
           }
         } else if (k.i === '1d' && K_1D) {
-          const isNew1d = upsertKlineBar(K_1D, bar);
+          const isNew1d = upsertDailyKlineBar(K_1D, bar);
           if (isNew1d || k.x) {
             cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
             scheduleWsUiFlush(true);
           }
         }
       } else if (stream.includes('@depth20')) {
-        // Mise à jour temps réel du carnet Spot proche sans consommer de weight REST
         if (Array.isArray(d.bids) && Array.isArray(d.asks) && d.bids.length && d.asks.length) {
           if (!OB_RAW) OB_RAW = { spotData: { bids: d.bids, asks: d.asks }, futData: null, extraBooks: [], deepBooks: null, aggTrades: WS_STATE.aggTrades };
           else {
-            // Fusionne le top 20 temps réel avec la profondeur existante hors fourchette top 20
             const minTopBid = +d.bids[d.bids.length - 1][0];
             const maxTopAsk = +d.asks[d.asks.length - 1][0];
             const prevBids = (OB_RAW.spotData && OB_RAW.spotData.bids) ? OB_RAW.spotData.bids.filter(b => +b[0] < minTopBid) : [];
@@ -4188,15 +4432,20 @@ function connectSpotWebSocket(sym, iv) {
   ws.onclose = () => {
     if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
     WS_STATE.connected = false;
+    WS_STATE.hadDisconnect = true;
     WS_STATE.spotEpIdx++;
     setWsDot('wait', 'Reconnexion automatique WebSocket…');
-    WS_STATE.reconnSpotTmr = setTimeout(() => connectSpotWebSocket(sym, iv), 2200);
+    WS_STATE.reconnSpotTmr = setTimeout(() => connectSpotWebSocket(sym, iv), 1800);
   };
 }
 
 function connectFuturesWebSocket(sym) {
   const key = `${sym}_${S.tf || '15m'}`;
   if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
+  if (WS_STATE.futWs) {
+    try { WS_STATE.futWs.onclose = null; WS_STATE.futWs.close(); } catch (e) {}
+    WS_STATE.futWs = null;
+  }
   const sLow = sym.toLowerCase();
   const streams = `${sLow}@markPrice@1s/${sLow}@depth20@500ms`;
 
@@ -4236,7 +4485,7 @@ function connectFuturesWebSocket(sym) {
   };
 }
 
-/* --- DÉMARRAGE INTELLIGENT EN MODE WEBSOCKET (CACHE-FIRST -> DELTA LÉGER -> WS 0 WEIGHT) --- */
+/* --- DÉMARRAGE INTELLIGENT EN MODE WEBSOCKET (CACHE TRIÉ -> DELTA COMPLET -> WS LIVE + WATCHDOG) --- */
 async function startWebSocketSession(silent = false) {
   stopLiveWebSockets();
   updateBanBannerUI();
@@ -4244,11 +4493,14 @@ async function startWebSocketSession(silent = false) {
   const iv = S.tf || '15m';
   const key = `${sym}_${iv}`;
   WS_STATE.activeKey = key;
+  WS_STATE.lastMsgTs = Date.now();
   const st = $('#scanStatus');
   st.textContent = `📡 Init WS ${sym} (${iv})…`;
 
   const need15m = iv !== '5m' && iv !== '15m';
-  // 1. Restauration immédiate depuis le cache IndexedDB (0 appel REST au rechargement F5 !)
+  const ivMs = ivToMs(iv);
+
+  // 1. Restauration immédiate depuis le cache IndexedDB (nettoyée & triée chronologiquement)
   const [cExec, c15, c30, c1d, cOb, cFr] = await Promise.all([
     cacheGet(`kl_${sym}_${iv}`),
     need15m ? cacheGet(`kl_${sym}_15m`) : Promise.resolve(null),
@@ -4259,13 +4511,14 @@ async function startWebSocketSession(silent = false) {
   ]);
 
   const now = Date.now();
-  const hasFreshExec = cExec && Array.isArray(cExec.data) && cExec.data.length >= 100;
+  const cleanedCacheExec = (cExec && Array.isArray(cExec.data)) ? sanitizeKlines(cExec.data, 1000) : [];
+  const hasFreshExec = cleanedCacheExec.length >= 100;
 
   if (hasFreshExec) {
-    K_EXEC = cExec.data;
-    K_15M = !need15m ? K_EXEC : (c15 && c15.data ? c15.data : null);
-    K_30M = iv === '30m' ? K_EXEC : (c30 && c30.data ? c30.data : null);
-    K_1D = c1d && c1d.data ? c1d.data : null;
+    K_EXEC = cleanedCacheExec;
+    K_15M = !need15m ? K_EXEC : (c15 && Array.isArray(c15.data) ? sanitizeKlines(c15.data, 1000) : null);
+    K_30M = iv === '30m' ? K_EXEC : (c30 && Array.isArray(c30.data) ? sanitizeKlines(c30.data, 1000) : null);
+    K_1D = (c1d && Array.isArray(c1d.data)) ? sanitizeKlines(c1d.data, 1000) : null;
     if (cOb && cOb.data && now - cOb.ts < 300000) { OB_RAW = cOb.data; OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500); }
     if (cFr && cFr.data) FR_DATA = cFr.data;
 
@@ -4278,11 +4531,11 @@ async function startWebSocketSession(silent = false) {
     runAndRenderBacktest();
   }
 
-  // 2. Ouvre immédiatement les flux WebSocket Temps Réel (fonctionnent même si REST est -1003 !)
+  // 2. Ouvre immédiatement les flux WebSocket Temps Réel
   connectSpotWebSocket(sym, iv);
   connectFuturesWebSocket(sym);
 
-  // 3. Rattrapage incrémental ultra-léger des bougies manquantes (weight = 1 à 2 max, ou fallback Bybit/Bfx si banni)
+  // 3. Rattrapage complet & fusion triée jusqu'à l'instant présent (zéro bougie manquante même si le cache date d'hier !)
   try {
     if (!hasFreshExec) {
       const [kExec, k15, k30, k1d] = await Promise.all([
@@ -4291,60 +4544,92 @@ async function startWebSocketSession(silent = false) {
         iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
         fetchKlinesRaw(sym, '1d', 400).catch(() => null)
       ]);
-      K_EXEC = kExec;
-      K_15M = !need15m ? kExec : k15;
-      K_30M = iv === '30m' ? kExec : k30;
-      K_1D = k1d;
+      if (WS_STATE.activeKey !== key) return;
+      if (K_EXEC && K_EXEC.length) mergeKlinesSorted(kExec, K_EXEC, 1000, false);
+      K_EXEC = sanitizeKlines(kExec, 1000);
+      K_15M = !need15m ? K_EXEC : (k15 ? sanitizeKlines(k15, 1000) : null);
+      K_30M = iv === '30m' ? K_EXEC : (k30 ? sanitizeKlines(k30, 1000) : null);
+      K_1D = k1d ? sanitizeKlines(k1d, 1000) : null;
       cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
       if (K_15M && need15m) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
       if (K_30M && iv !== '30m') cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
       if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
-    } else if (!getMaxActiveBan() && K_EXEC.length) {
-      // Ne télécharge QUE le petit écart depuis la dernière bougie en cache (weight = 1 sur data-api.binance.vision !)
-      const lastTs = K_EXEC[K_EXEC.length - 1].t;
-      const ivMs = iv === '5m' ? 3e5 : iv === '15m' ? 9e5 : iv === '30m' ? 18e5 : iv === '1h' ? 36e5 : 144e5;
-      if (now - lastTs > ivMs * 0.8) {
-        const delta = await fetchKlinesRaw(sym, iv, 120, lastTs).catch(() => null);
-        if (delta && delta.length) {
-          delta.forEach(b => upsertKlineBar(K_EXEC, b));
-          if (K_EXEC.length > 1000) K_EXEC = K_EXEC.slice(-1000);
-          if (!need15m) K_15M = K_EXEC;
-          if (iv === '30m') K_30M = K_EXEC;
-          cacheSet(`kl_${sym}_${iv}`, K_EXEC);
+      resetView();
+    } else if (K_EXEC && K_EXEC.length) {
+      // Prend l'ancre 2 bougies avant la fin du cache initial pour rafraîchir aussi la clôture exacte de l'ancienne dernière bougie
+      const anchorBar = cleanedCacheExec[Math.max(0, cleanedCacheExec.length - 3)] || cleanedCacheExec[cleanedCacheExec.length - 1];
+      const anchorTs = anchorBar.t;
+      const estMissingBars = Math.ceil((Date.now() - anchorTs) / ivMs) + 4;
+
+      const delta = estMissingBars > 950
+        ? await fetchKlinesRaw(sym, iv, 1000).catch(() => null)
+        : await fetchKlinesRaw(sym, iv, Math.min(1000, Math.max(20, estMissingBars)), anchorTs).catch(() => null);
+
+      if (WS_STATE.activeKey !== key) return;
+      if (delta && delta.length) {
+        if (estMissingBars > 950) {
+          // Le cache était très ancien (> 950 bougies) : remplace proprement tout en gardant le dernier tick WS
+          mergeKlinesSorted(delta, K_EXEC.slice(-3), 1000, false);
+          K_EXEC = sanitizeKlines(delta, 1000);
+          resetView();
+        } else {
+          mergeKlinesSorted(K_EXEC, delta, 1000, true);
         }
+        if (!need15m) K_15M = K_EXEC;
+        if (iv === '30m') K_30M = K_EXEC;
+        cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
       }
+
       if (need15m) {
-        if (!K_15M || !K_15M.length) {
+        if (!K_15M || K_15M.length < 40) {
           K_15M = await fetchKlinesRaw(sym, '15m', 600).catch(() => null);
-          if (K_15M) cacheSet(`kl_${sym}_15m`, K_15M);
-        } else if (now - K_15M[K_15M.length - 1].t > 720000) {
-          const d15 = await fetchKlinesRaw(sym, '15m', 120, K_15M[K_15M.length - 1].t).catch(() => null);
-          if (d15 && d15.length) { d15.forEach(b => upsertKlineBar(K_15M, b)); if (K_15M.length > 1000) K_15M = K_15M.slice(-1000); cacheSet(`kl_${sym}_15m`, K_15M); }
+          if (K_15M) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
+        } else {
+          const a15 = K_15M[Math.max(0, K_15M.length - 3)].t;
+          const m15 = Math.ceil((Date.now() - a15) / 9e5) + 4;
+          const d15 = m15 > 950
+            ? await fetchKlinesRaw(sym, '15m', 600).catch(() => null)
+            : await fetchKlinesRaw(sym, '15m', Math.min(600, Math.max(15, m15)), a15).catch(() => null);
+          if (d15 && d15.length) { mergeKlinesSorted(K_15M, d15, 1000, false); cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000)); }
         }
       }
-      if (iv !== '30m' && (!K_30M || !K_30M.length)) {
-        K_30M = await fetchKlinesRaw(sym, '30m', 400).catch(() => null);
-        if (K_30M) cacheSet(`kl_${sym}_30m`, K_30M);
+      if (iv !== '30m') {
+        if (!K_30M || K_30M.length < 60) {
+          K_30M = await fetchKlinesRaw(sym, '30m', 600).catch(() => null);
+          if (K_30M) cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
+        } else {
+          const a30 = K_30M[Math.max(0, K_30M.length - 3)].t;
+          const m30 = Math.ceil((Date.now() - a30) / 18e5) + 4;
+          if (m30 >= 3) {
+            const d30 = m30 > 950
+              ? await fetchKlinesRaw(sym, '30m', 600).catch(() => null)
+              : await fetchKlinesRaw(sym, '30m', Math.min(600, Math.max(15, m30)), a30).catch(() => null);
+            if (d30 && d30.length) { mergeKlinesSorted(K_30M, d30, 1000, false); cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000)); }
+          }
+        }
       }
-      if (!K_1D || !K_1D.length) {
-        K_1D = await fetchKlinesRaw(sym, '1d', 120).catch(() => null);
-        if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D);
+      if (!K_1D || K_1D.length < 10) {
+        K_1D = await fetchKlinesRaw(sym, '1d', 180).catch(() => null);
+        if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
+      } else if (Date.now() - K_1D[K_1D.length - 1].t > 432e5) {
+        const d1d = await fetchKlinesRaw(sym, '1d', 30).catch(() => null);
+        if (d1d && d1d.length) { mergeKlinesSorted(K_1D, d1d, 1000, false); cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000)); }
       }
     }
 
     // Charge le corridor Deep ±10 000$ uniquement si le cache carnet a plus de 90 secondes
     if (!cOb || now - cOb.ts > 90000) {
       const ob = await fetchOrderBook(sym).catch(() => null);
-      if (ob) {
+      if (ob && WS_STATE.activeKey === key) {
         OB_DATA = ob;
         if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW);
       }
     }
 
-    if (K_EXEC && K_EXEC.length > 5) {
+    if (K_EXEC && K_EXEC.length > 5 && WS_STATE.activeKey === key) {
       renderMarketInfo();
       const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
-      if (!hasFreshExec) resetView();
+      if (!BT_FOCUS) snapViewToLive();
       renderResult(res);
       runAndRenderBacktest();
     }
@@ -4355,6 +4640,20 @@ async function startWebSocketSession(silent = false) {
       st.textContent = '📡 WS en attente d’historique → 📋 JSON si bloqué';
     }
   }
+
+  // Watchdog toutes les 18s : vérifie que le socket n'est pas gelé silencieusement et qu'aucune nouvelle bougie n'a été manquée
+  WS_STATE.watchdogTmr = setInterval(() => {
+    if (S.connMode !== 'ws' || document.hidden || WS_STATE.activeKey !== key) return;
+    const idleMs = Date.now() - (WS_STATE.lastMsgTs || 0);
+    if (!WS_STATE.spotWs || WS_STATE.spotWs.readyState > 1 || idleMs > 26000) {
+      WS_STATE.hadDisconnect = true;
+      connectSpotWebSocket(sym, iv);
+      return;
+    }
+    if (K_EXEC && K_EXEC.length && Date.now() - K_EXEC[K_EXEC.length - 1].t > ivMs * 1.08) {
+      healWsKlineGaps(sym, iv);
+    }
+  }, 18000);
 
   // Rafraîchit uniquement le carnet Deep ±10k$ externe (Bitfinex, 0 weight Binance) toutes les 45s
   WS_STATE.deepRefreshTmr = setInterval(async () => {
