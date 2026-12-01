@@ -1,4 +1,4 @@
-# 🎯 TradeQuest · Mon Desk BTC (Paris FR)
+# 🎯 TradeQuest · Mon Desk Trading
 
 [![Ouvrir TradeQuest Desk](https://img.shields.io/badge/🚀_ACCÉDER_AU_DESK_LIVE-defaultrl.github.io%2Ftradequest-2ee59d?style=for-the-badge)](https://defaultrl.github.io/tradequest/)
 
