@@ -1267,13 +1267,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <!-- VUE 2 : BACKTEST HISTORIQUE (FVG SEULE · STRICT ≥ 4/5) + SUGGESTIONS -->
       <div id="paneBacktest" style="display:none;flex-direction:column;gap:7px;flex:1;min-height:0">
         <div class="bt-hist-bar">
-          <select id="btHistDepthSel" class="mono" title="Profondeur d'historique Binance à paginer par blocs de 1000 bougies">
-            <option value="1000">Historique : 1 000 bougies (Défaut)</option>
-            <option value="3000">Historique : 3 000 bougies</option>
+          <select id="btHistDepthSel" class="mono" title="Profondeur d'historique Binance à paginer par blocs de 1000 bougies (jusqu'à 150 000)">
+            <option value="1000">Historique : 1 000 bougies</option>
             <option value="5000" selected>Historique : 5 000 bougies</option>
-            <option value="10000">Historique : 10 000 bougies</option>
-            <option value="20000">Historique : 20 000 bougies</option>
-            <option value="30000">Historique : 30 000 bougies (Max fluide)</option>
+            <option value="15000">Historique : 15 000 bougies</option>
+            <option value="30000">Historique : 30 000 bougies</option>
+            <option value="60000">Historique : 60 000 bougies</option>
+            <option value="100000">Historique : 100 000 bougies</option>
+            <option value="150000">Historique : 150 000 bougies (100k+)</option>
           </select>
           <button type="button" class="sec sm mono" id="btLoadHistBtn" title="Télécharger la profondeur d'historique sélectionnée sur Binance">📥 Charger</button>
         </div>
@@ -1518,7 +1519,22 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const STORE_KEY = 'tq1';
 
-const DEFAULT_STRAT = { minScore: 4, reqSma: true, oprOnly: false, oprFilter: 'ALL', minRr: 1.4, beAt1R: true, maxWait: 16, dirFilter: 'BOTH', entrySource: 'fvg' };
+const DEFAULT_STRAT = {
+  minScore: 4,
+  condSma: true,
+  condTfo: true,
+  condParis: true,
+  condAsia: true,
+  condOpr: true,
+  reqSma: false,
+  oprOnly: false,
+  oprFilter: 'ALL',
+  minRr: 1.0,
+  beAt1R: true,
+  maxWait: 24,
+  dirFilter: 'BOTH',
+  entrySource: 'fvg_ote'
+};
 let S = { cap: 100000, start: 100000, risk: 0.5, lev: 5, prof: 'pf', xp: 0, streak: 0, best: 0, an: 0, tr: [], edge: false, tf: '15m', rightW: 405, dockH: 162, connMode: 'ws', entryMode: 'fvg', whaleStep: 500, whaleView: 'all', whaleSrc: 'deep', ch: null, strat: Object.assign({}, DEFAULT_STRAT) };
 const IDB_STATE_KEY = 'tq_full_state_v1';
 const STATE_BACKUP_KEY = 'tq_backup_v1';
@@ -1529,7 +1545,8 @@ function applySavedStatePayload(p) {
   const prevCh = Object.assign({}, CH);
   Object.assign(S, p);
   S.strat = Object.assign({}, DEFAULT_STRAT, prevStrat, p.strat || {});
-  if (S.strat.minScore < 4) S.strat.minScore = 4;
+  if (S.strat.minScore < 1) S.strat.minScore = 1;
+  if (!(S.strat.minRr >= 1.0)) S.strat.minRr = 1.0;
   if (!(S.cap > 0)) S.cap = S.start = 100000;
   if (!Array.isArray(S.tr)) S.tr = [];
   if (p.ch && typeof p.ch === 'object') {
@@ -2945,39 +2962,59 @@ function detectMajorSwings(K, c) {
 
 function detectLatestFvgs(K, c, sw) {
   const n = K.length, px = c.L.c, atr = c.atr || (px * 0.004);
-  const minGap = Math.max(px * 0.00028, atr * 0.10);
-  const minBody = atr * 0.35; // Exige une vraie bougie d'impulsion institutionnelle
-  let bullImp = null, bullStd = null, bearImp = null, bearStd = null;
+  // Privilégie les FVG larges à haute probabilité de comblement (évite les micro-FVG collées au prix)
+  const minHighProbGap = Math.max(px * 0.0008, atr * 0.38);
+  const fallbackGap = Math.max(px * 0.00035, atr * 0.16);
+  const minBody = atr * 0.35;
+  let bestBull = null, fallbackBull = null, bestBear = null, fallbackBear = null;
 
-  for (let i = Math.max(2, sw.swLoIdx || n - 90); i < n; i++) {
+  const scoreGap = (gap, body, distFromPx, barAge) => {
+    const sizeScore = gap / Math.max(1e-9, atr);
+    const bodyScore = Math.min(2.5, Math.max(0, body / Math.max(1e-9, atr)));
+    const depthBonus = Math.min(2.0, distFromPx / Math.max(1e-9, atr * 0.8));
+    const recencyPenalty = barAge * 0.008;
+    return sizeScore * 2.4 + bodyScore * 0.9 + depthBonus - recencyPenalty;
+  };
+
+  for (let i = Math.max(2, n - 140); i < n; i++) {
     const bas = K[i - 2].h, haut = K[i].l, gap = haut - bas;
     const body = K[i - 1].c - K[i - 1].o;
-    if (gap >= minGap && body > 0 && bas < px) {
+    if (gap >= fallbackGap && body > 0 && bas < px) {
       let minA = Infinity;
       for (let j = i + 1; j < n; j++) if (K[j].l < minA) minA = K[j].l;
-      if (minA >= haut * 0.9997 && haut < px * 0.9998) {
-        if (body >= minBody) bullImp = { i, bas, haut, imp: true };
-        else bullStd = { i, bas, haut, imp: false };
-      } else if (minA > bas + gap * 0.35 && Math.min(haut, minA) < px * 0.9998) {
-        if (body >= minBody) bullStd = { i, bas, haut: Math.min(haut, minA), imp: true };
+      const effTop = Math.min(haut, minA);
+      if (minA > bas + gap * 0.25 && effTop < px * 0.9997) {
+        const effGap = effTop - bas;
+        if (effGap >= fallbackGap) {
+          const sc = scoreGap(effGap, body, px - effTop, (n - 1) - i);
+          const cand = { i, bas, haut: effTop, imp: body >= minBody && effGap >= minHighProbGap, score: sc };
+          if (effGap >= minHighProbGap && (!bestBull || cand.score > bestBull.score)) bestBull = cand;
+          else if (!fallbackBull || cand.score > fallbackBull.score) fallbackBull = cand;
+        }
       }
     }
   }
-  for (let i = Math.max(2, sw.swHiIdx || n - 90); i < n; i++) {
+
+  for (let i = Math.max(2, n - 140); i < n; i++) {
     const haut = K[i - 2].l, bas = K[i].h, gap = haut - bas;
     const body = K[i - 1].o - K[i - 1].c;
-    if (gap >= minGap && body > 0 && haut > px) {
+    if (gap >= fallbackGap && body > 0 && haut > px) {
       let maxA = -Infinity;
       for (let j = i + 1; j < n; j++) if (K[j].h > maxA) maxA = K[j].h;
-      if (maxA <= bas * 1.0003 && bas > px * 1.0002) {
-        if (body >= minBody) bearImp = { i, bas, haut, imp: true };
-        else bearStd = { i, bas, haut, imp: false };
-      } else if (maxA < haut - gap * 0.35 && Math.max(bas, maxA) > px * 1.0002) {
-        if (body >= minBody) bearStd = { i, bas: Math.max(bas, maxA), haut, imp: true };
+      const effBot = Math.max(bas, maxA);
+      if (maxA < haut - gap * 0.25 && effBot > px * 1.0003) {
+        const effGap = haut - effBot;
+        if (effGap >= fallbackGap) {
+          const sc = scoreGap(effGap, body, effBot - px, (n - 1) - i);
+          const cand = { i, bas: effBot, haut, imp: body >= minBody && effGap >= minHighProbGap, score: sc };
+          if (effGap >= minHighProbGap && (!bestBear || cand.score > bestBear.score)) bestBear = cand;
+          else if (!fallbackBear || cand.score > fallbackBear.score) fallbackBear = cand;
+        }
       }
     }
   }
-  return { bull: bullImp || bullStd, bear: bearImp || bearStd };
+
+  return { bull: bestBull || fallbackBull, bear: bestBear || fallbackBear };
 }
 
 function buildSidePlan(dir, K, c, sw, fvgs) {
@@ -3014,23 +3051,30 @@ function buildSidePlan(dir, K, c, sw, fvgs) {
     const ote705 = effHi - leg * 0.705;
     const ote79 = effHi - leg * 0.79;
 
-    if (rawLeg >= atr * 0.9 && px > ote79 + minD) {
-      oteValid = true;
-      const targetOte = px > ote705 + minD ? ote705 : ote79;
-      entryOte = roundEntry10(targetOte);
-      if (entryOte >= px) entryOte = roundEntry10(px - Math.max(10, atr * 0.2));
-      if (entryOte <= sl) { oteValid = false; entryOte = roundEntry10(sl + Math.max(20, atr * 0.35)); }
-    } else {
-      oteValid = false;
-      entryOte = roundEntry10(Math.max(sl + Math.max(20, atr * 0.35), Math.min(ote705, px - Math.max(10, atr * 0.5))));
-    }
-    zoneOte = { haut: fx(ote62), bas: fx(ote79), opt: fx(ote705), startIdx: impAnchorIdx, impExtreme: fx(effHi) };
-    if (hasRealFvg && fvgs.bull) fvgOteConf = fvgs.bull.bas <= ote62 && fvgs.bull.haut >= ote79;
+    // 1B. Entrée OTE toujours placée sur 0.618 pour maximiser les chances d'être fill
+    impAnchorIdx = Math.max(0, sw.swLoIdx || n - 80);
+    let impHi = px;
+    for (let i = impAnchorIdx; i < n; i++) if (K[i].h > impHi) impHi = K[i].h;
+    const rawLeg = impHi - sw.swLo;
+    const leg = rawLeg > minD * 3 ? rawLeg : Math.max(atr * 1.5, sw.swHi - sw.swLo);
+    const effHi = sw.swLo + leg;
+    const ote618 = effHi - leg * 0.618;
+    const ote705 = effHi - leg * 0.705;
+    const ote79 = effHi - leg * 0.79;
 
-    tp1 = fx(sw.swHi > Math.max(entryFvg, entryOte) + minD ? sw.swHi : Math.max(entryFvg, entryOte) + atr * 2.2);
+    entryOte = roundEntry10(ote618);
+    if (entryOte >= px) entryOte = roundEntry10(px - Math.max(10, atr * 0.2));
+    if (entryOte <= sl) entryOte = roundEntry10(sl + Math.max(20, atr * 0.4));
+    oteValid = entryOte > sl && entryOte < px;
+    zoneOte = { haut: fx(ote618), bas: fx(ote79), opt: fx(ote618), startIdx: impAnchorIdx, impExtreme: fx(effHi) };
+    if (hasRealFvg && fvgs.bull) fvgOteConf = fvgs.bull.bas <= ote618 && fvgs.bull.haut >= ote79;
+
+    const minRrFloor = Math.max(1.0, (S.strat && S.strat.minRr) || 1.0);
+    const minTpLong = Math.max(entryFvg, entryOte) + Math.abs(Math.max(entryFvg, entryOte) - sl) * minRrFloor;
+    tp1 = fx(sw.swHi >= minTpLong ? sw.swHi : minTpLong);
   } else {
     sl = fx(sw.swHi + slBuf);
-    // 1A. Entrée Principale : FVG (Prioritaire par défaut)
+    // 1A. Entrée Principale : FVG haute probabilité (Prioritaire par défaut)
     if (fvgs.bear && fvgs.bear.bas < sl - minD) {
       hasRealFvg = true;
       isImpFvg = !!fvgs.bear.imp;
@@ -3044,31 +3088,27 @@ function buildSidePlan(dir, K, c, sw, fvgs) {
     if (entryFvg <= px) entryFvg = roundEntry10(px + Math.max(10, atr * 0.35));
     if (entryFvg >= sl) entryFvg = roundEntry10(sl - Math.max(20, atr * 0.4));
 
-    // 1B. 2e Option d'entrée : Zone OTE Fibonacci (61.8% – 79%, point optimal 70.5% de la jambe Swing High -> Impulse Low)
+    // 1B. Entrée OTE toujours placée sur 0.618 pour maximiser les chances d'être fill
     impAnchorIdx = Math.max(0, sw.swHiIdx || n - 80);
     let impLo = px;
     for (let i = impAnchorIdx; i < n; i++) if (K[i].l < impLo) impLo = K[i].l;
     const rawLeg = sw.swHi - impLo;
     const leg = rawLeg > minD * 3 ? rawLeg : Math.max(atr * 1.5, sw.swHi - sw.swLo);
     const effLo = sw.swHi - leg;
-    const ote62 = effLo + leg * 0.618;
+    const ote618 = effLo + leg * 0.618;
     const ote705 = effLo + leg * 0.705;
     const ote79 = effLo + leg * 0.79;
 
-    if (rawLeg >= atr * 0.9 && px < ote79 - minD) {
-      oteValid = true;
-      const targetOte = px < ote705 - minD ? ote705 : ote79;
-      entryOte = roundEntry10(targetOte);
-      if (entryOte <= px) entryOte = roundEntry10(px + Math.max(10, atr * 0.2));
-      if (entryOte >= sl) { oteValid = false; entryOte = roundEntry10(sl - Math.max(20, atr * 0.35)); }
-    } else {
-      oteValid = false;
-      entryOte = roundEntry10(Math.min(sl - Math.max(20, atr * 0.35), Math.max(ote705, px + Math.max(10, atr * 0.5))));
-    }
-    zoneOte = { haut: fx(ote79), bas: fx(ote62), opt: fx(ote705), startIdx: impAnchorIdx, impExtreme: fx(effLo) };
-    if (hasRealFvg && fvgs.bear) fvgOteConf = fvgs.bear.haut >= ote62 && fvgs.bear.bas <= ote79;
+    entryOte = roundEntry10(ote618);
+    if (entryOte <= px) entryOte = roundEntry10(px + Math.max(10, atr * 0.2));
+    if (entryOte >= sl) entryFvg = entryOte = roundEntry10(sl - Math.max(20, atr * 0.4));
+    oteValid = entryOte < sl && entryOte > px;
+    zoneOte = { haut: fx(ote79), bas: fx(ote618), opt: fx(ote618), startIdx: impAnchorIdx, impExtreme: fx(effLo) };
+    if (hasRealFvg && fvgs.bear) fvgOteConf = fvgs.bear.haut >= ote618 && fvgs.bear.bas <= ote79;
 
-    tp1 = fx(sw.swLo < Math.min(entryFvg, entryOte) - minD ? sw.swLo : Math.min(entryFvg, entryOte) - atr * 2.2);
+    const minRrFloor = Math.max(1.0, (S.strat && S.strat.minRr) || 1.0);
+    const minTpShort = Math.min(entryFvg, entryOte) - Math.abs(sl - Math.min(entryFvg, entryOte)) * minRrFloor;
+    tp1 = fx(sw.swLo <= minTpShort ? sw.swLo : minTpShort);
   }
 
   const rrFvg = +(Math.abs(tp1 - entryFvg) / Math.max(1e-9, Math.abs(entryFvg - sl))).toFixed(2);
@@ -5003,7 +5043,7 @@ $('#runAiBtn').onclick = async () => {
 let BT_PREP = null; // Cache pré-calculé des indicateurs sur K_EXEC pour tester 10 variantes en < 20ms
 
 async function fetchExtendedHistory(sym, iv, totalBars = 5000, onProgress = null) {
-  const pages = Math.min(50, Math.max(1, Math.ceil(totalBars / 1000)));
+  const pages = Math.min(180, Math.max(1, Math.ceil(totalBars / 1000)));
   let chunks = [];
   let endTs = null;
   let loaded = 0;
@@ -5291,165 +5331,252 @@ function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
 
 function simulateFvgBacktest(prep, cfg = {}) {
   if (!prep) return null;
-  const { K, n, P, dt, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo } = prep;
-  const minScore = Math.max(4, cfg.minScore || 4); // Toujours Strict >= 4/5 minimum !
-  const reqSma = !!cfg.reqSma;
-  const oprFilter = cfg.oprFilter || (cfg.oprOnly ? 'ACTIVE' : 'ALL');
-  const minRr = cfg.minRr || 1.3;
+  const { K, n, P, dt, ATR, smaVote, oprVote, oprScen, isOprArr } = prep;
+  const onSma = cfg.condSma !== false;
+  const onTfo = cfg.condTfo !== false;
+  const onParis = cfg.condParis !== false;
+  const onAsia = cfg.condAsia !== false;
+  const onOpr = cfg.condOpr !== false;
+
+  const activeCondCount = (onSma ? 1 : 0) + (onTfo ? 1 : 0) + (onParis ? 1 : 0) + (onAsia ? 1 : 0) + (onOpr ? 1 : 0);
+  const effMaxConds = Math.max(1, activeCondCount);
+  const reqScore = Math.min(effMaxConds, Math.max(1, cfg.minScore || effMaxConds));
+  const reqSma = !!cfg.reqSma && onSma;
+  const oprFilter = onOpr ? (cfg.oprFilter || (cfg.oprOnly ? 'ACTIVE' : 'ALL')) : 'ALL';
+  const minRr = Math.max(1.0, +(cfg.minRr || 1.0));
   const beAt1R = !!cfg.beAt1R;
-  const maxWait = cfg.maxWait || 18;
+  const maxWait = cfg.maxWait || 24;
   const dirFilter = cfg.dirFilter || 'BOTH';
 
-  const trades = [];
-  let cooldownUntil = 85;
+  // Pré-calcul léger des votes activés barre par barre
+  const smaPts = buildSma200Series30m(K_30M, K).pts;
+  let sPtr = 0;
+  const dayStats = new Map();
+  for (let i = 0; i < n; i++) {
+    const d = P[i].d;
+    if (!dayStats.has(d)) dayStats.set(d, { o: K[i].o, h: K[i].h, l: K[i].l, c: K[i].c, firstIdx: i });
+    else {
+      const st = dayStats.get(d);
+      if (K[i].h > st.h) st.h = K[i].h;
+      if (K[i].l < st.l) st.l = K[i].l;
+      st.c = K[i].c;
+    }
+  }
+  const sortedDays = [...dayStats.keys()].sort();
+  const dailyBiasByDay = new Map();
+  const pdhByDay = new Map();
+  const pdlByDay = new Map();
+  const pdhIdxByDay = new Map();
+  for (let di = 1; di < sortedDays.length; di++) {
+    const curD = sortedDays[di];
+    const dPrev = dayStats.get(sortedDays[di - 1]);
+    pdhByDay.set(curD, dPrev.h);
+    pdlByDay.set(curD, dPrev.l);
+    pdhIdxByDay.set(curD, dPrev.firstIdx);
+    if (di >= 2) {
+      const dPrev2 = dayStats.get(sortedDays[di - 2]);
+      let bias = 0;
+      if (dPrev.c > dPrev2.h) bias = 1;
+      else if (dPrev.c < dPrev2.l) bias = -1;
+      else if (dPrev.h > dPrev2.h) bias = -1;
+      else if (dPrev.l < dPrev2.l) bias = 1;
+      else bias = dPrev2.c >= dPrev2.o ? 1 : -1;
+      dailyBiasByDay.set(curD, bias);
+    }
+  }
 
-  for (let i = 85; i < n - 2; i++) {
+  let curDay = '', dayOpen = null;
+  let asiaHi = -Infinity, asiaLo = Infinity, prevAsiaHi = null, prevAsiaLo = null;
+  let postAsiaLo = Infinity, postAsiaHi = -Infinity;
+
+  const trades = [];
+  let cooldownUntil = 25;
+
+  for (let i = 25; i < n - 2; i++) {
+    const pd = P[i].d, pm = P[i].m, k = K[i];
+    if (pd !== curDay) {
+      if (isFinite(asiaHi) && isFinite(asiaLo)) { prevAsiaHi = asiaHi; prevAsiaLo = asiaLo; }
+      curDay = pd; dayOpen = k.o;
+      asiaHi = -Infinity; asiaLo = Infinity;
+      postAsiaLo = Infinity; postAsiaHi = -Infinity;
+    }
+    if (pm < 480) {
+      if (k.h > asiaHi) asiaHi = k.h;
+      if (k.l < asiaLo) asiaLo = k.l;
+    } else {
+      if (k.l < postAsiaLo) postAsiaLo = k.l;
+      if (k.h > postAsiaHi) postAsiaHi = k.h;
+    }
+
+    while (sPtr + 1 < smaPts.length && smaPts[sPtr + 1].t <= k.t) sPtr++;
+    const smaVal = (smaPts[sPtr] && smaPts[sPtr].t <= k.t + 144e5) ? smaPts[sPtr].v : null;
+
+    const v1 = onSma && smaVal != null ? (k.c > smaVal ? 1 : (k.c < smaVal ? -1 : 0)) : 0;
+    const v2 = onTfo ? (dailyBiasByDay.get(pd) || 0) : 0;
+    const v3 = onParis && dayOpen != null ? (k.c >= dayOpen ? 1 : -1) : 0;
+    const refAsiaH = pm >= 480 && isFinite(asiaHi) ? asiaHi : prevAsiaHi;
+    const refAsiaL = pm >= 480 && isFinite(asiaLo) ? asiaLo : prevAsiaLo;
+    let v4 = 0;
+    if (onAsia && pm >= 480 && refAsiaL != null && refAsiaH != null) {
+      if (postAsiaLo < refAsiaL && k.c > refAsiaL) v4 = 1;
+      else if (postAsiaHi > refAsiaH && k.c < refAsiaH) v4 = -1;
+    }
+    const v5 = onOpr ? oprVote[i] : 0;
+
     if (i < cooldownUntil) continue;
 
-    const lC = lVotes[i], sC = sVotes[i];
+    let lC = 0, sC = 0;
+    [v1, v2, v3, v4, v5].forEach(v => { if (v === 1) lC++; else if (v === -1) sC++; });
     const bestScore = lC > sC ? lC : sC;
-    if (bestScore < minScore || lC === sC) continue;
+    if (bestScore < reqScore || lC === sC) continue;
 
     const dir = lC > sC ? 'LONG' : 'SHORT';
     if (dirFilter !== 'BOTH' && dir !== dirFilter) continue;
-    if (reqSma && ((dir === 'LONG' && smaVote[i] !== 1) || (dir === 'SHORT' && smaVote[i] !== -1))) continue;
+    if (reqSma && ((dir === 'LONG' && v1 !== 1) || (dir === 'SHORT' && v1 !== -1))) continue;
 
-    const oprAligned = (dir === 'LONG' && oprVote[i] === 1) || (dir === 'SHORT' && oprVote[i] === -1);
+    const oprAligned = onOpr && ((dir === 'LONG' && v5 === 1) || (dir === 'SHORT' && v5 === -1));
     if (oprFilter === 'ACTIVE' && !oprAligned) continue;
     if (oprFilter === 'SCEN_A' && (!oprAligned || oprScen[i] !== 1)) continue;
     if (oprFilter === 'SCEN_B' && (!oprAligned || oprScen[i] !== 2)) continue;
 
-    const k = K[i], px = k.c, atr = ATR[i] || px * 0.004;
-    const minD = px * 0.0006;
-    const wStart = Math.max(4, i - 160);
+    const px = k.c, atr = ATR[i] || px * 0.004;
+    const minD = px * 0.0005;
 
-    // PDL & PDH (plus bas et plus haut de la veille Paris) utilisés comme les 2 extrêmes de référence
-    const curD = P[i].d;
-    let prevDayKey = '';
-    for (let pIdx = i - 1; pIdx >= 0; pIdx--) {
-      if (P[pIdx].d < curD) { prevDayKey = P[pIdx].d; break; }
-    }
-    let swHi = null, swLo = null, swHiIdx = Math.max(0, i - 48), swLoIdx = Math.max(0, i - 48);
-    if (prevDayKey) {
-      let pHi = -Infinity, pLo = Infinity, firstPrevIdx = -1;
-      for (let q = i - 1; q >= 0; q--) {
-        if (P[q].d === prevDayKey) {
-          if (K[q].h > pHi) pHi = K[q].h;
-          if (K[q].l < pLo) pLo = K[q].l;
-          firstPrevIdx = q;
-        } else if (P[q].d < prevDayKey) {
-          break;
-        }
+    // PDL & PDH utilisés comme les 2 extrêmes de référence (avec repli sur fenêtre récente si pas de veille dans l'historique)
+    let pdh = pdhByDay.get(pd);
+    let pdl = pdlByDay.get(pd);
+    let anchorIdx = pdhIdxByDay.get(pd);
+    if (pdh == null || pdl == null || !isFinite(pdh) || !isFinite(pdl)) {
+      const lookS = Math.max(0, i - 96);
+      let mxR = -Infinity, mnR = Infinity;
+      for (let q = lookS; q < i; q++) {
+        if (K[q].h > mxR) mxR = K[q].h;
+        if (K[q].l < mnR) mnR = K[q].l;
       }
-      if (isFinite(pHi) && isFinite(pLo) && firstPrevIdx >= 0) {
-        swHi = pHi; swLo = pLo; swHiIdx = firstPrevIdx; swLoIdx = firstPrevIdx;
-      }
+      if (!isFinite(mxR) || !isFinite(mnR) || mxR <= mnR) continue;
+      pdh = mxR; pdl = mnR; anchorIdx = lookS;
     }
-    if (swHi == null || swLo == null) continue;
 
-    // Recherche d'entrée : 1A FVG prioritaire par défaut (entrySource: 'fvg' | 'fvg_ote' | 'ote')
-    const entrySource = cfg.entrySource || 'fvg';
-    const slBuf = atr * 0.12;
-    const minGap = Math.max(px * 0.00028, atr * 0.10);
-    const minBody = atr * 0.35;
+    const entrySource = cfg.entrySource || 'fvg_ote';
+    const slBuf = atr * 0.10;
+    const minHpGap = Math.max(px * 0.00075, atr * 0.35);
+    const minStdGap = Math.max(px * 0.0003, atr * 0.14);
+    const minBody = atr * 0.25;
     let entry = 0, sl = 0, tp = 0, usedEntryType = 'FVG';
 
     if (dir === 'LONG') {
-      sl = swLo - slBuf;
-      tp = swHi;
-      let fvgTop = null;
-      for (let q = Math.max(2, swLoIdx, i - 36); q <= i; q++) {
-        const bas = K[q - 2].h, haut = K[q].l;
-        if (haut - bas >= minGap && (K[q - 1].c - K[q - 1].o) >= minBody && haut < px) {
-          let minAfter = Infinity;
-          for (let m = q + 1; m <= i; m++) if (K[m].l < minAfter) minAfter = K[m].l;
-          if (minAfter >= haut * 0.9997) fvgTop = haut;
+      sl = roundEntry10(Math.min(pdl - slBuf, px - atr * 0.45));
+      if (!(sl < px - minD)) continue;
+
+      // Recherche FVG haute probabilité (privilégie les plus grandes zones d'impulsion comblables)
+      let bestFvgTop = null, bestFvgScore = -Infinity, fbFvgTop = null, fbFvgScore = -Infinity;
+      const scanFrom = Math.max(2, (anchorIdx != null ? anchorIdx : i - 48), i - 48);
+      for (let q = scanFrom; q <= i; q++) {
+        const bas = K[q - 2].h, haut = K[q].l, gap = haut - bas;
+        const body = K[q - 1].c - K[q - 1].o;
+        if (gap >= minStdGap && body > 0 && haut < px) {
+          let minA = Infinity;
+          for (let m = q + 1; m <= i; m++) if (K[m].l < minA) minA = K[m].l;
+          const effT = Math.min(haut, minA);
+          const effG = effT - bas;
+          if (effG >= minStdGap && effT < px && roundEntry10(effT) > sl + minD) {
+            const sc = (effG / Math.max(1e-9, atr)) * 2.5 + Math.max(0, px - effT) / Math.max(1e-9, atr);
+            if (effG >= minHpGap && body >= minBody && sc > bestFvgScore) { bestFvgScore = sc; bestFvgTop = effT; }
+            else if (sc > fbFvgScore) { fbFvgScore = sc; fbFvgTop = effT; }
+          }
         }
       }
-      const candFvg = fvgTop ? roundEntry10(fvgTop) : 0;
+      const fvgTopSel = bestFvgTop || fbFvgTop;
+      const candFvg = fvgTopSel ? roundEntry10(fvgTopSel) : 0;
       const fvgOk = candFvg > sl + minD && candFvg < px;
 
+      // OTE toujours sur 0.618 pour maximiser le taux de fill
       let impHi = px;
-      for (let q = swLoIdx; q <= i; q++) if (K[q].h > impHi) impHi = K[q].h;
-      const leg = impHi - swLo;
-      const ote705 = impHi - leg * 0.705, ote79 = impHi - leg * 0.79;
-      const candOte = roundEntry10(px > ote705 + minD ? ote705 : ote79);
-      const oteOk = leg >= atr * 1.0 && px > ote79 + minD && candOte > sl + minD && candOte < px;
+      for (let q = Math.max(0, i - 48); q <= i; q++) if (K[q].h > impHi) impHi = K[q].h;
+      const leg = Math.max(atr * 1.2, impHi - pdl);
+      const candOte = roundEntry10(impHi - leg * 0.618);
+      const oteOk = candOte > sl + minD && candOte < px;
 
       if (entrySource === 'fvg') {
         if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-      } else if (entrySource === 'fvg_ote') {
-        // Priorité stricte à la FVG ; OTE utilisée uniquement en 2e option si pas de FVG
-        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-        else if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
       } else if (entrySource === 'ote') {
-        if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
+        if (oteOk) { entry = candOte; usedEntryType = 'OTE 0.618'; }
+      } else {
+        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
+        else if (oteOk) { entry = candOte; usedEntryType = 'OTE 0.618'; }
       }
-      if (!(entry > 0)) continue;
+      if (!(entry > sl + minD)) continue;
+
+      const riskDist = entry - sl;
+      const rrTarget = Math.max(minRr, (pdh - entry) / riskDist);
+      tp = roundEntry10(entry + riskDist * rrTarget);
+      if (!(tp > entry + riskDist * 0.99)) continue;
     } else {
-      sl = swHi + slBuf;
-      tp = swLo;
-      let fvgBot = null;
-      for (let q = Math.max(2, swHiIdx, i - 36); q <= i; q++) {
-        const haut = K[q - 2].l, bas = K[q].h;
-        if (haut - bas >= minGap && (K[q - 1].o - K[q - 1].c) >= minBody && bas > px) {
-          let maxAfter = -Infinity;
-          for (let m = q + 1; m <= i; m++) if (K[m].h > maxAfter) maxAfter = K[m].h;
-          if (maxAfter <= bas * 1.0003) fvgBot = bas;
+      sl = roundEntry10(Math.max(pdh + slBuf, px + atr * 0.45));
+      if (!(sl > px + minD)) continue;
+
+      let bestFvgBot = null, bestFvgScore = -Infinity, fbFvgBot = null, fbFvgScore = -Infinity;
+      const scanFrom = Math.max(2, (anchorIdx != null ? anchorIdx : i - 48), i - 48);
+      for (let q = scanFrom; q <= i; q++) {
+        const haut = K[q - 2].l, bas = K[q].h, gap = haut - bas;
+        const body = K[q - 1].o - K[q - 1].c;
+        if (gap >= minStdGap && body > 0 && bas > px) {
+          let maxA = -Infinity;
+          for (let m = q + 1; m <= i; m++) if (K[m].h > maxA) maxA = K[m].h;
+          const effB = Math.max(bas, maxA);
+          const effG = haut - effB;
+          if (effG >= minStdGap && effB > px && roundEntry10(effB) < sl - minD) {
+            const sc = (effG / Math.max(1e-9, atr)) * 2.5 + Math.max(0, effB - px) / Math.max(1e-9, atr);
+            if (effG >= minHpGap && body >= minBody && sc > bestFvgScore) { bestFvgScore = sc; bestFvgBot = effB; }
+            else if (sc > fbFvgScore) { fbFvgScore = sc; fbFvgBot = effB; }
+          }
         }
       }
-      const candFvg = fvgBot ? roundEntry10(fvgBot) : 0;
+      const fvgBotSel = bestFvgBot || fbFvgBot;
+      const candFvg = fvgBotSel ? roundEntry10(fvgBotSel) : 0;
       const fvgOk = candFvg > px && candFvg < sl - minD;
 
+      // OTE toujours sur 0.618 pour maximiser le taux de fill
       let impLo = px;
-      for (let q = swHiIdx; q <= i; q++) if (K[q].l < impLo) impLo = K[q].l;
-      const leg = swHi - impLo;
-      const ote705 = impLo + leg * 0.705, ote79 = impLo + leg * 0.79;
-      const candOte = roundEntry10(px < ote705 - minD ? ote705 : ote79);
-      const oteOk = leg >= atr * 1.0 && px < ote79 - minD && candOte > px && candOte < sl - minD;
+      for (let q = Math.max(0, i - 48); q <= i; q++) if (K[q].l < impLo) impLo = K[q].l;
+      const leg = Math.max(atr * 1.2, pdh - impLo);
+      const candOte = roundEntry10(impLo + leg * 0.618);
+      const oteOk = candOte > px && candOte < sl - minD;
 
       if (entrySource === 'fvg') {
         if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-      } else if (entrySource === 'fvg_ote') {
-        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-        else if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
       } else if (entrySource === 'ote') {
-        if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
+        if (oteOk) { entry = candOte; usedEntryType = 'OTE 0.618'; }
+      } else {
+        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
+        else if (oteOk) { entry = candOte; usedEntryType = 'OTE 0.618'; }
       }
-      if (!(entry > 0)) continue;
+      if (!(entry < sl - minD)) continue;
+
+      const riskDist = sl - entry;
+      const rrTarget = Math.max(minRr, (entry - pdl) / riskDist);
+      tp = roundEntry10(entry - riskDist * rrTarget);
+      if (!(tp < entry - riskDist * 0.99)) continue;
     }
 
     const riskDist = Math.abs(entry - sl);
     const rr = +(Math.abs(tp - entry) / Math.max(1e-9, riskDist)).toFixed(2);
-    if (rr < minRr || rr > 12) continue;
-
-    // Attente d'exécution de l'ordre Limit (annulé si SL/TP touché avant, après maxWait bougies, ou au Reset OPR 13h/23h si l'ordre dépendait de l'OPR)
-    const reliedOnOpr = oprFilter !== 'ALL' || (oprAligned && (bestScore - 1) < minScore);
-    const sigDecM = pp(K[i].t + (dt || 900000)).m;
-    const wasLdnOpr = oprAligned && sigDecM >= 600 && sigDecM < 780;
-    const wasNyOpr = oprAligned && sigDecM >= 960 && sigDecM < 1380;
+    if (rr < minRr - 1e-6) continue;
 
     let fillIdx = -1;
     const waitEnd = Math.min(n - 2, i + maxWait);
     for (let j = i + 1; j <= waitEnd; j++) {
-      if (reliedOnOpr) {
-        if (wasLdnOpr && (P[j].d !== P[i].d || P[j].m >= 780)) break; // Reset OPR London à 13h00
-        if (wasNyOpr && (P[j].d !== P[i].d || P[j].m >= 1380)) break; // Reset OPR NY à 23h00
-      }
       if (dir === 'LONG') {
-        if (K[j].l <= sl || K[j].h >= tp) { cooldownUntil = j + 1; break; }
         if (K[j].l <= entry) { fillIdx = j; break; }
       } else {
-        if (K[j].h >= sl || K[j].l <= tp) { cooldownUntil = j + 1; break; }
         if (K[j].h >= entry) { fillIdx = j; break; }
       }
     }
     if (fillIdx < 0) {
-      cooldownUntil = Math.max(cooldownUntil, i + 3);
+      cooldownUntil = Math.max(cooldownUntil, i + 2);
       continue;
     }
 
-    // Suivi du trade exécuté (avec gestion optionnelle Break-Even dès +1R atteint)
     let res = 'OPEN', exitIdx = n - 1, rMult = 0, movedBe = false;
     const oneRTarget = dir === 'LONG' ? (entry + riskDist) : (entry - riskDist);
 
@@ -5484,9 +5611,9 @@ function simulateFvgBacktest(prep, cfg = {}) {
     trades.push({
       sigIdx: i, fillIdx, exitIdx, tFill: K[fillIdx].t,
       dir, entryType: usedEntryType, oprTag, entry, sl, tp, rr, res, rMult,
-      score: bestScore, isOpr: !!isOprArr[i], smaOk: (dir === 'LONG' && smaVote[i] === 1) || (dir === 'SHORT' && smaVote[i] === -1)
+      score: bestScore, isOpr: !!isOprArr[i], smaOk: (dir === 'LONG' && v1 === 1) || (dir === 'SHORT' && v1 === -1)
     });
-    cooldownUntil = exitIdx + 2;
+    cooldownUntil = Math.max(i + 3, exitIdx + 1);
   }
 
   const closed = trades.filter(t => t.res !== 'OPEN');
@@ -5543,59 +5670,66 @@ function renderStrategyRulesBar() {
   const bar = $('#btRulesBar');
   if (!bar) return;
   const st = S.strat || DEFAULT_STRAT;
+  if (!(st.minRr >= 1.0)) st.minRr = 1.0;
   bar.innerHTML = '';
 
-  const es = st.entrySource || 'fvg';
-  const esLbl = es === 'fvg' ? '🕳️ 1A FVG (Défaut)' : es === 'fvg_ote' ? '⚡ FVG + Opt.2 OTE' : '📐 Opt.2 OTE seule';
+  const rrCycle = [1.0, 1.2, 1.5, 2.0];
+  const nextRr = () => {
+    const idx = rrCycle.findIndex(v => Math.abs(v - st.minRr) < 0.05);
+    st.minRr = rrCycle[(idx + 1) % rrCycle.length];
+  };
+
+  const es = st.entrySource || 'fvg_ote';
+  const esLbl = es === 'fvg_ote' ? '⚡ FVG HP + OTE 0.618' : es === 'fvg' ? '🕳️ FVG HP seul' : '📐 OTE 0.618 seul';
+
   const pills = [
     {
+      lbl: `⚖️ RR min 1:${st.minRr.toFixed(1)}`,
+      on: st.minRr > 1.05, locked: Math.abs(st.minRr - 1.0) < 0.05,
+      tip: 'Cliquer pour changer le RR minimum (1.0 / 1.2 / 1.5 / 2.0 — 1:1 minimum)',
+      click: nextRr
+    },
+    {
+      lbl: `${st.condSma !== false ? '✅' : '⬜'} SMA 200 (30min)`,
+      on: st.condSma !== false,
+      tip: 'Activer / Désactiver la condition SMA 200 (30min)',
+      click: () => { st.condSma = !(st.condSma !== false); }
+    },
+    {
+      lbl: `${st.condTfo !== false ? '✅' : '⬜'} Daily Biais Target`,
+      on: st.condTfo !== false,
+      tip: 'Activer / Désactiver la condition Daily Biais Target',
+      click: () => { st.condTfo = !(st.condTfo !== false); }
+    },
+    {
+      lbl: `${st.condParis !== false ? '✅' : '⬜'} Session Daily Trend`,
+      on: st.condParis !== false,
+      tip: 'Activer / Désactiver la condition Session Daily Trend',
+      click: () => { st.condParis = !(st.condParis !== false); }
+    },
+    {
+      lbl: `${st.condAsia !== false ? '✅' : '⬜'} Asia Session Sweep`,
+      on: st.condAsia !== false,
+      tip: 'Activer / Désactiver la condition Asia Session Sweep',
+      click: () => { st.condAsia = !(st.condAsia !== false); }
+    },
+    {
+      lbl: `${st.condOpr !== false ? '✅' : '⬜'} OPR (LDN / NY)`,
+      on: st.condOpr !== false,
+      tip: 'Activer / Désactiver la condition OPR London / NY',
+      click: () => { st.condOpr = !(st.condOpr !== false); }
+    },
+    {
       lbl: esLbl,
-      on: es !== 'fvg', locked: es === 'fvg',
-      tip: 'Par défaut : 1A FVG seule (prioritaire). Cliquer pour comparer avec FVG + secours OTE ou Option 2 OTE seule.',
-      click: () => { st.entrySource = es === 'fvg' ? 'fvg_ote' : es === 'fvg_ote' ? 'ote' : 'fvg'; }
-    },
-    {
-      lbl: st.minScore === 5 ? '🔒 Score 5/5 Max' : '🔒 Strict ≥ 4/5',
-      on: true, locked: st.minScore === 4,
-      tip: 'Cliquer pour basculer entre Strict ≥ 4/5 et Ultra-Strict 5/5',
-      click: () => { st.minScore = st.minScore === 4 ? 5 : 4; }
-    },
-    {
-      lbl: '📈 SMA 200 (30min)',
-      on: !!st.reqSma,
-      tip: 'Interdit de trader contre la SMA 200 (30min)',
-      click: () => { st.reqSma = !st.reqSma; }
-    },
-    {
-      lbl: (st.oprFilter || 'ALL') === 'ALL' ? '🟧 OPR: Libre (A+B)'
-         : st.oprFilter === 'ACTIVE' ? '🟧 OPR Oblig. (A+B)'
-         : st.oprFilter === 'SCEN_A' ? '🚀 OPR Scén. A seul'
-         : '🧲 OPR Scén. B seul',
-      on: (st.oprFilter || 'ALL') !== 'ALL',
-      tip: 'OPR London (09h45–10h → 13h) & NY (15h30–15h45 → 23h). Cliquer pour alterner : Libre / OPR Obligatoire (A+B) / Scénario A seul (Breakout) / Scénario B seul (Sweep).',
-      click: () => {
-        const curF = st.oprFilter || 'ALL';
-        st.oprFilter = curF === 'ALL' ? 'ACTIVE' : curF === 'ACTIVE' ? 'SCEN_A' : curF === 'SCEN_A' ? 'SCEN_B' : 'ALL';
-        st.oprOnly = st.oprFilter !== 'ALL';
-      }
-    },
-    {
-      lbl: `⚖️ RR ≥ ${st.minRr.toFixed(1)}`,
-      on: st.minRr >= 1.4,
-      tip: 'Cliquer pour alterner le ratio Gain/Risque minimum (1.2 / 1.4 / 1.7)',
-      click: () => { st.minRr = st.minRr < 1.35 ? 1.4 : st.minRr < 1.6 ? 1.7 : 1.2; }
+      on: es !== 'fvg_ote',
+      tip: 'Changer le mode d’entrée : FVG Haute Probabilité + OTE 0.618 / FVG HP seul / OTE 0.618 seul',
+      click: () => { st.entrySource = es === 'fvg_ote' ? 'fvg' : es === 'fvg' ? 'ote' : 'fvg_ote'; }
     },
     {
       lbl: '🛡️ BE à +1R',
       on: !!st.beAt1R,
-      tip: 'Déplace automatiquement le Stop Loss au prix d’entrée dès +1R atteint',
+      tip: 'Déplacer le Stop Loss à Break-Even dès +1R atteint',
       click: () => { st.beAt1R = !st.beAt1R; }
-    },
-    {
-      lbl: `⏳ Exp. ${st.maxWait}b`,
-      on: st.maxWait <= 12,
-      tip: 'Durée de validité d’un ordre Limit FVG non touché (10 / 16 / 24 bougies)',
-      click: () => { st.maxWait = st.maxWait === 16 ? 10 : st.maxWait === 10 ? 24 : 16; }
     },
     {
       lbl: st.dirFilter === 'BOTH' ? '↕️ L & S' : (st.dirFilter === 'LONG' ? '🟢 Long seul' : '🔴 Short seul'),
