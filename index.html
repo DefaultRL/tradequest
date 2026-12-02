@@ -3052,15 +3052,6 @@ function buildSidePlan(dir, K, c, sw, fvgs) {
     const ote79 = effHi - leg * 0.79;
 
     // 1B. Entrée OTE toujours placée sur 0.618 pour maximiser les chances d'être fill
-    impAnchorIdx = Math.max(0, sw.swLoIdx || n - 80);
-    let impHi = px;
-    for (let i = impAnchorIdx; i < n; i++) if (K[i].h > impHi) impHi = K[i].h;
-    const rawLeg = impHi - sw.swLo;
-    const leg = rawLeg > minD * 3 ? rawLeg : Math.max(atr * 1.5, sw.swHi - sw.swLo);
-    const effHi = sw.swLo + leg;
-    const ote618 = effHi - leg * 0.618;
-    const ote705 = effHi - leg * 0.705;
-    const ote79 = effHi - leg * 0.79;
 
     entryOte = roundEntry10(ote618);
     if (entryOte >= px) entryOte = roundEntry10(px - Math.max(10, atr * 0.2));
@@ -4633,6 +4624,7 @@ function connectFuturesWebSocket(sym) {
   try {
     ws = new WebSocket(WS_FUT_ENDPOINTS[0] + streams);
   } catch (e) {
+    WS_STATE.reconnFutTmr = setTimeout(() => connectFuturesWebSocket(sym), 5000);
     return;
   }
   WS_STATE.futWs = ws;
@@ -4718,12 +4710,18 @@ async function startWebSocketSession(silent = false) {
   // 3. Rattrapage complet & fusion triée jusqu'à l'instant présent (zéro bougie manquante même si le cache date d'hier !)
   try {
     if (!hasFreshExec) {
-      const [kExec, k15, k30, k1d] = await Promise.all([
-        fetchKlinesRaw(sym, iv, 1000),
+      let [kExec, k15, k30, k1d] = await Promise.all([
+        fetchKlinesRaw(sym, iv, 1000).catch(() => null),
         need15m ? fetchKlinesRaw(sym, '15m', 600).catch(() => null) : Promise.resolve(null),
         iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
         fetchKlinesRaw(sym, '1d', 400).catch(() => null)
       ]);
+      if (!kExec || kExec.length < 5) {
+        kExec = await fetchFallbackKlines(sym, iv, 1000).catch(() => null);
+      }
+      if (!kExec || kExec.length < 5) {
+        throw new Error('Historique initial indisponible');
+      }
       if (WS_STATE.activeKey !== key) return;
       if (K_EXEC && K_EXEC.length) mergeKlinesSorted(kExec, K_EXEC, 1000, false);
       K_EXEC = sanitizeKlines(kExec, 1000);
@@ -4867,14 +4865,20 @@ async function runLocalScan(silent = false) {
 
   const need15m = iv !== '5m' && iv !== '15m';
   try {
-    const [kExec, k15, k30, k1d, ob, fr] = await Promise.all([
-      fetchKlinesRaw(sym, iv, 1000),
+    let [kExec, k15, k30, k1d, ob, fr] = await Promise.all([
+      fetchKlinesRaw(sym, iv, 1000).catch(() => null),
       need15m ? fetchKlinesRaw(sym, '15m', 1000).catch(() => null) : Promise.resolve(null),
       iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
       fetchKlinesRaw(sym, '1d', 1000).catch(() => null),
-      fetchOrderBook(sym),
-      fetchFundingRate(sym)
+      fetchOrderBook(sym).catch(() => null),
+      fetchFundingRate(sym).catch(() => null)
     ]);
+    if (!kExec || kExec.length < 5) {
+      kExec = await fetchFallbackKlines(sym, iv, 1000).catch(() => null);
+    }
+    if (!kExec || kExec.length < 5) {
+      throw new Error('Aucune source OHLC disponible');
+    }
     K_EXEC = kExec;
     K_15M = !need15m ? kExec : k15;
     K_30M = iv === '30m' ? kExec : k30;
