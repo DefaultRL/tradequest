@@ -1014,7 +1014,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       </div>
     </div>
 
-    <div class="opr-pill mono" id="oprBadge" title="OPR London : 09h45–10h00 (Reset 13h00) · OPR NY : 15h30–15h45 (Reset 23h00) · Scénarios A (Breakout) & B (Sweep) — Heure de Paris">
+    <div class="opr-pill mono" id="oprBadge" title="OPR London : 09h30–10h00 (Reset 13h00) · OPR NY : 15h30–16h00 (Biais verrouillé après 16h00 · Reset 23h00) · Scénarios A & B — Heure de Paris">
       <span class="dot"></span>
       <span id="oprText">PARIS FR…</span>
     </div>
@@ -1354,11 +1354,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
       </div>
 
-      <!-- VUE 3 : JOURNAL -->
+      <!-- VUE 3 : JOURNAL & SAUVEGARDE MULTI-SESSION / MULTI-APPAREIL -->
       <div id="paneJournal" style="display:none;flex-direction:column;gap:8px;flex:1;min-height:0">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span class="pill-tag long mono" id="winrateBadge">Aucun trade clos</span>
-          <span class="micro-lbl" id="syncStatus">💾 Local</span>
+          <span class="micro-lbl" id="syncStatus">💾 Auto-Save Actif</span>
+        </div>
+        <div style="display:flex;gap:5px;flex:none">
+          <button type="button" class="sec sm mono" id="exportBackupBtn" style="flex:1" title="Exporter l'historique, le journal, les outils et les paramètres en fichier JSON">💾 Exporter tout</button>
+          <label class="sec sm mono" style="flex:1;cursor:pointer;margin:0" title="Importer un fichier de sauvegarde JSON sur n'importe quel appareil ou session">
+            📥 Importer JSON
+            <input type="file" id="importBackupInput" accept="application/json,.json" style="display:none">
+          </label>
         </div>
         <div id="journalList" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1"></div>
       </div>
@@ -1513,18 +1520,36 @@ const STORE_KEY = 'tq1';
 
 const DEFAULT_STRAT = { minScore: 4, reqSma: true, oprOnly: false, oprFilter: 'ALL', minRr: 1.4, beAt1R: true, maxWait: 16, dirFilter: 'BOTH', entrySource: 'fvg' };
 let S = { cap: 100000, start: 100000, risk: 0.5, lev: 5, prof: 'pf', xp: 0, streak: 0, best: 0, an: 0, tr: [], edge: false, tf: '15m', rightW: 405, dockH: 162, connMode: 'ws', entryMode: 'fvg', whaleStep: 500, whaleView: 'all', whaleSrc: 'deep', ch: null, strat: Object.assign({}, DEFAULT_STRAT) };
-try {
-  const raw = localStorage.getItem(STORE_KEY);
-  if (raw) {
-    const p = JSON.parse(raw);
-    if (p && typeof p === 'object') { S = Object.assign(S, p); S.strat = Object.assign({}, DEFAULT_STRAT, p.strat || {}); if (S.strat.minScore < 4) S.strat.minScore = 4; if (!(S.cap > 0)) S.cap = S.start = 100000; }
+const IDB_STATE_KEY = 'tq_full_state_v1';
+const STATE_BACKUP_KEY = 'tq_backup_v1';
+
+function applySavedStatePayload(p) {
+  if (!p || typeof p !== 'object') return false;
+  const prevStrat = Object.assign({}, DEFAULT_STRAT, S.strat || {});
+  const prevCh = Object.assign({}, CH);
+  Object.assign(S, p);
+  S.strat = Object.assign({}, DEFAULT_STRAT, prevStrat, p.strat || {});
+  if (S.strat.minScore < 4) S.strat.minScore = 4;
+  if (!(S.cap > 0)) S.cap = S.start = 100000;
+  if (!Array.isArray(S.tr)) S.tr = [];
+  if (p.ch && typeof p.ch === 'object') {
+    Object.assign(CH, prevCh, p.ch);
   }
+  if (p.theme === 'light' || p.theme === 'dark') {
+    try { localStorage.setItem('tq_theme', p.theme); } catch (e) {}
+  }
+  return true;
+}
+
+try {
+  const raw = localStorage.getItem(STORE_KEY) || localStorage.getItem(STATE_BACKUP_KEY);
+  if (raw) applySavedStatePayload(JSON.parse(raw));
 } catch (e) {}
 
 const PLAN = { pf: { n: 'Propfirm', trades: 5 }, pr: { n: 'Compte propre', trades: 6 } };
 const MACRO_ITEMS = [
   'Annonces US (14h30 & 16h00 Paris FR) : vérifie toujours le calendrier économique avant de laisser un ordre Limit actif.',
-  'OPR London (09h45–10h00 → Reset 13h00) & OPR NY (15h30–15h45 → Reset 23h00) : attends la fin des 15 min de formation, puis valide une cassure clôturée (Scénario A) ou un Sweep + réintégration (Scénario B) avant de poser ton Limit.',
+  'OPR London (09h30–10h00 → Reset 13h00) & OPR NY (15h30–16h00 → Reset 23h00) : après la fenêtre de calcul, le biais OPR reste figé (pas de changement après 16h00 pour NY) jusqu’au reset prévu.',
   'Règle d’or anti-FOMO : laisse le prix venir toucher ton ordre Limit, ne poursuis jamais le marché.'
 ];
 const GLOSSARY_TIPS = {
@@ -1532,7 +1557,7 @@ const GLOSSARY_TIPS = {
   tfo: 'Daily Biais Target : compare la clôture d’hier au haut/bas d’avant-hier (Paris FR) pour cibler PDH ou PDL.',
   paris: 'Session Daily Trend [LuxAlgo — 00:00 Europe/Paris] : biais Bullish / Bearish depuis l’ouverture de minuit à Paris + série de jours consécutifs.',
   asia: 'Asia Session Sweep [AsiaSessionHighLowMidLines — 00h00–08h00 Paris FR] : passage sous Asia Low puis réintégration = Long ; passage sur Asia High puis rejet = Short.',
-  opr: 'OPR London (09h45–10h00, reset à 13h00) & OPR NY (15h30–15h45, reset à 23h00). Valide Scénario A (clôture hors OPR) et Scénario B (Sweep hors OPR + réintégration).'
+  opr: 'OPR London (09h30–10h00, reset 13h00) & OPR NY (15h30–16h00, biais figé après 16h00, reset 23h00). Valide Scénario A (Breakout) et Scénario B (Sweep).'
 };
 
 let K_EXEC = null, K_15M = null, K_30M = null, K_1D = null;
@@ -1565,9 +1590,82 @@ function flashCopied(sel) {
   el.classList.add('copied-ok');
   setTimeout(() => el.classList.remove('copied-ok'), 650);
 }
+function buildPortableStateSnapshot() {
+  const curTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('tq_theme') || 'dark';
+  return {
+    ver: 11,
+    ts: S.ts || Date.now(),
+    theme: curTheme,
+    cap: S.cap,
+    start: S.start,
+    risk: S.risk,
+    lev: S.lev,
+    prof: S.prof,
+    xp: S.xp || 0,
+    streak: S.streak || 0,
+    best: S.best || 0,
+    an: S.an || 0,
+    tr: Array.isArray(S.tr) ? S.tr : [],
+    edge: !!S.edge,
+    sym: ($('#ksym') && $('#ksym').value) ? $('#ksym').value.trim().toUpperCase() : 'BTCUSDT',
+    tf: S.tf || '15m',
+    rightW: S.rightW,
+    dockH: S.dockH,
+    connMode: S.connMode || 'ws',
+    entryMode: S.entryMode || 'fvg',
+    whaleStep: S.whaleStep || 500,
+    whaleView: S.whaleView || 'all',
+    whaleSrc: S.whaleSrc || 'deep',
+    ch: Object.assign({}, CH),
+    strat: Object.assign({}, DEFAULT_STRAT, S.strat || {})
+  };
+}
+
 function save() {
   S.ts = Date.now();
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {}
+  S.ch = Object.assign({}, CH);
+  const snap = buildPortableStateSnapshot();
+  const serialized = JSON.stringify(snap);
+  try { localStorage.setItem(STORE_KEY, serialized); } catch (e) {}
+  try { localStorage.setItem(STATE_BACKUP_KEY, serialized); } catch (e) {}
+  if (typeof cacheSet === 'function') {
+    try { cacheSet(IDB_STATE_KEY, snap); } catch (e) {}
+  }
+}
+
+function exportStateJson() {
+  const snap = buildPortableStateSnapshot();
+  const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dStr = pp(Date.now()).d;
+  a.href = url;
+  a.download = `tradequest-sauvegarde-${dStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Sauvegarde JSON téléchargée ✅');
+}
+
+function importStateJsonString(rawTxt) {
+  const parsed = JSON.parse(rawTxt);
+  const dataObj = (parsed && parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) ? parsed.data : parsed;
+  if (!applySavedStatePayload(dataObj)) throw new Error('Format invalide');
+  if (dataObj.sym && $('#ksym')) $('#ksym').value = String(dataObj.sym).toUpperCase();
+  if (dataObj.rightW >= 320 && dataObj.rightW <= 680 && $('#deskBody')) $('#deskBody').style.setProperty('--right-w', dataObj.rightW + 'px');
+  if (dataObj.dockH >= 125 && dataObj.dockH <= 300 && $('#colMain')) $('#colMain').style.setProperty('--dock-h', dataObj.dockH + 'px');
+  const th = localStorage.getItem('tq_theme');
+  if ((th === 'light' || th === 'dark') && typeof applyTheme === 'function') applyTheme(th);
+  save();
+  if (typeof updateConnModeUI === 'function') updateConnModeUI();
+  if (typeof renderChartToolbar === 'function') renderChartToolbar();
+  if (typeof renderHUD === 'function') renderHUD();
+  if (typeof K_EXEC !== 'undefined' && K_EXEC && K_EXEC.length > 5 && typeof buildLocalAnalysis === 'function') {
+    renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+    if (typeof runAndRenderBacktest === 'function') runAndRenderBacktest();
+  }
+  toast('Sauvegarde restaurée sur cet appareil ✅');
 }
 
 /* --- REDIMENSIONNEMENT FLUIDE DES CONTENEURS (LARGEUR DROITE & HAUTEUR TICKET) --- */
@@ -1644,11 +1742,11 @@ function fmtDurMin(mins) {
   return d >= 60 ? `${Math.floor(d / 60)}H${String(d % 60).padStart(2, '0')}` : `${d} MIN`;
 }
 function getOprPhaseKey(m) {
-  if (m < 585) return 'WAIT_LDN';
+  if (m < 570) return 'WAIT_LDN';
   if (m < 600) return 'FORM_LDN';
   if (m < 780) return 'ACT_LDN';
   if (m < 930) return 'RESET_LDN';
-  if (m < 945) return 'FORM_NY';
+  if (m < 960) return 'FORM_NY';
   if (m < 1380) return 'ACT_NY';
   return 'RESET_NY';
 }
@@ -1661,25 +1759,25 @@ function updateOprClock() {
 
   if (phase === 'FORM_LDN') {
     col = 'var(--warn)';
-    el.textContent = `FORMATION OPR LONDON (09H45-10H) · FIN ${600 - m} MIN`;
+    el.textContent = `CALCUL OPR LONDON (09H30-10H) · FIN ${600 - m} MIN`;
   } else if (phase === 'ACT_LDN') {
     col = 'var(--good)';
-    el.textContent = `OPR LONDON ACTIF · RESET 13H DANS ${fmtDurMin(780 - m)} · ${nowP.hm} FR`;
+    el.textContent = `OPR LONDON FIGÉ · RESET 13H DANS ${fmtDurMin(780 - m)} · ${nowP.hm} FR`;
   } else if (phase === 'RESET_LDN') {
     col = 'var(--mut)';
     el.textContent = `RESET LONDON (13H) · OPR NY DANS ${fmtDurMin(930 - m)} · ${nowP.hm} FR`;
   } else if (phase === 'FORM_NY') {
     col = 'var(--warn)';
-    el.textContent = `FORMATION OPR NY (15H30-15H45) · FIN ${945 - m} MIN`;
+    el.textContent = `CALCUL OPR NY (15H30-16H) · FIN ${960 - m} MIN`;
   } else if (phase === 'ACT_NY') {
     col = 'var(--good)';
-    el.textContent = `OPR NY ACTIF · RESET 23H DANS ${fmtDurMin(1380 - m)} · ${nowP.hm} FR`;
+    el.textContent = `OPR NY FIGÉ (16H+) · RESET 23H DANS ${fmtDurMin(1380 - m)} · ${nowP.hm} FR`;
   } else if (phase === 'RESET_NY') {
     col = 'var(--mut)';
-    el.textContent = `RESET NY (23H) · OPR LDN DANS ${fmtDurMin(1440 - m + 585)} · ${nowP.hm} FR`;
+    el.textContent = `RESET NY (23H) · OPR LDN DANS ${fmtDurMin(1440 - m + 570)} · ${nowP.hm} FR`;
   } else {
     col = 'var(--cyan)';
-    el.textContent = `PROCHAIN OPR LONDON (09H45) DANS ${fmtDurMin(585 - m)} · ${nowP.hm} FR`;
+    el.textContent = `PROCHAIN OPR LONDON (09H30) DANS ${fmtDurMin(570 - m)} · ${nowP.hm} FR`;
   }
 
   if (dot) {
@@ -2572,21 +2670,21 @@ function buildOprParisData(K, P, dt, k15Opt) {
     return { hi, lo, mid: (hi + lo) / 2 };
   };
 
-  // 1. Si TF > 15m (30m, 1h, 4h), extrait les bornes exactes 15m depuis k15Opt
+  // Fenêtre OPR London : 09h30–10h00 (570..600 min FR) · Reset : 13h00 (780 min FR)
+  // Fenêtre OPR NY     : 15h30–16h00 (930..960 min FR) · Biais figé dès la fin des 15h30–16h00 · Reset : 23h00 (1380 min FR)
   if (dtMin > 15 && Array.isArray(k15Opt) && k15Opt.length) {
     for (let i = 0; i < k15Opt.length; i++) {
       const b = k15Opt[i], p = pp(b.t);
-      if (p.m >= 585 && p.m < 600) {
+      if (p.m >= 570 && p.m < 600) {
         const dr = ensureDay(p.d);
         dr.ldn = mergeRange(dr.ldn, b);
-      } else if (p.m >= 930 && p.m < 945) {
+      } else if (p.m >= 930 && p.m < 960) {
         const dr = ensureDay(p.d);
         dr.ny = mergeRange(dr.ny, b);
       }
     }
   }
 
-  // 2. Extrait depuis K (exact en 5m / 15m, ou repli sur jours anciens hors k15Opt)
   const dayIdxBuckets = new Map();
   for (let i = 0; i < n; i++) {
     const p = P[i], b = K[i];
@@ -2594,10 +2692,10 @@ function buildOprParisData(K, P, dt, k15Opt) {
     dayIdxBuckets.get(p.d).push(i);
 
     if (dtMin <= 15) {
-      if (p.m >= 585 && p.m < 600) {
+      if (p.m >= 570 && p.m < 600) {
         const dr = ensureDay(p.d);
         dr.ldn = mergeRange(dr.ldn, b);
-      } else if (p.m >= 930 && p.m < 945) {
+      } else if (p.m >= 930 && p.m < 960) {
         const dr = ensureDay(p.d);
         dr.ny = mergeRange(dr.ny, b);
       }
@@ -2607,25 +2705,24 @@ function buildOprParisData(K, P, dt, k15Opt) {
     dayIdxBuckets.forEach((idxs, d) => {
       const dr = ensureDay(d);
       if (!dr.ldn) {
-        idxs.forEach(i => { if (P[i].m < 600 && P[i].m + dtMin > 585) dr.ldn = mergeRange(dr.ldn, K[i]); });
+        idxs.forEach(i => { if (P[i].m < 600 && P[i].m + dtMin > 570) dr.ldn = mergeRange(dr.ldn, K[i]); });
       }
       if (!dr.ny) {
-        idxs.forEach(i => { if (P[i].m < 945 && P[i].m + dtMin > 930) dr.ny = mergeRange(dr.ny, K[i]); });
+        idxs.forEach(i => { if (P[i].m < 960 && P[i].m + dtMin > 930) dr.ny = mergeRange(dr.ny, K[i]); });
       }
     });
   }
 
-  // 3. Construction des boîtes graphiques OPR London (-> 13h00) et OPR NY (-> 23h00)
   const boxes = [];
   dayIdxBuckets.forEach((idxs, d) => {
     const dr = dayRanges.get(d);
     if (!dr) return;
     if (dr.ldn) {
-      const formIdxs = idxs.filter(i => P[i].m < 600 && P[i].m + dtMin > 585);
-      const actIdxs = idxs.filter(i => P[i].m < 780 && P[i].m + dtMin > 585);
+      const formIdxs = idxs.filter(i => P[i].m < 600 && P[i].m + dtMin > 570);
+      const actIdxs = idxs.filter(i => P[i].m < 780 && P[i].m + dtMin > 570);
       if (formIdxs.length) {
         boxes.push({
-          kind: 'LDN', lbl: 'OPR LDN 09H45',
+          kind: 'LDN', lbl: 'OPR LDN 09H30',
           s: formIdxs[0], e: formIdxs[formIdxs.length - 1],
           extEnd: actIdxs.length ? actIdxs[actIdxs.length - 1] : formIdxs[formIdxs.length - 1],
           hi: dr.ldn.hi, lo: dr.ldn.lo, mid: dr.ldn.mid
@@ -2633,7 +2730,7 @@ function buildOprParisData(K, P, dt, k15Opt) {
       }
     }
     if (dr.ny) {
-      const formIdxs = idxs.filter(i => P[i].m < 945 && P[i].m + dtMin > 930);
+      const formIdxs = idxs.filter(i => P[i].m < 960 && P[i].m + dtMin > 930);
       const actIdxs = idxs.filter(i => P[i].m < 1380 && P[i].m + dtMin > 930);
       if (formIdxs.length) {
         boxes.push({
@@ -2646,7 +2743,7 @@ function buildOprParisData(K, P, dt, k15Opt) {
     }
   });
 
-  // 4. Évaluation temps réel de la condition n°5 (OPR London / NY + Resets 13h et 23h)
+  // Évaluation temps réel : biais figé après la fenêtre de calcul (09h30-10h00 pour LDN, 15h30-16h00 pour NY)
   const now = Date.now();
   const lastBarEnd = K[n - 1].t + dt;
   const evalTs = (now <= lastBarEnd + dt * 2) ? now : (lastBarEnd - 1000);
@@ -2658,53 +2755,54 @@ function buildOprParisData(K, P, dt, k15Opt) {
   const srcK = use15Live ? k15Opt : K;
   const srcDt = use15Live ? 900000 : dt;
 
-  let oprSig = { etat: 'aucun', vote: 0, scenario: 'NONE', condLbl: '5. Signal OPR (LDN / NY)', note: 'Attente OPR London (09h45–10h00)', activeRange: null };
+  let oprSig = { etat: 'aucun', vote: 0, scenario: 'NONE', condLbl: '5. OPR (LDN / NY)', note: 'Attente OPR London (09h30–10h00)', activeRange: null };
 
-  if (evalM < 585) {
-    oprSig = { etat: 'aucun', vote: 0, scenario: 'WAIT_LDN', condLbl: '5. Signal OPR (LDN / NY)', note: 'Attente OPR London (09h45–10h00)', activeRange: null };
+  if (evalM < 570) {
+    oprSig = { etat: 'aucun', vote: 0, scenario: 'WAIT_LDN', condLbl: '5. OPR (LDN / NY)', note: 'Attente OPR London (09h30–10h00)', activeRange: null };
   } else if (evalM < 600) {
     const r = todayRanges.ldn;
     oprSig = {
-      etat: 'aucun', vote: 0, scenario: 'FORM_LDN', condLbl: '5. OPR London (09h45–10h)',
-      note: r ? `En formation (${f(r.lo, 0)}–${f(r.hi, 0)} $) · Fin 10h00` : 'Formation OPR London (09h45–10h00)…',
+      etat: 'aucun', vote: 0, scenario: 'FORM_LDN', condLbl: '5. OPR London (09h30–10h)',
+      note: r ? `Calcul en cours (${f(r.lo, 0)}–${f(r.hi, 0)} $) · Fin 10h00` : 'Calcul OPR London (09h30–10h00)…',
       activeRange: r
     };
   } else if (evalM < 780) {
-    const closedPost = [];
+    const closedWin = [];
     for (let i = srcK.length - 1; i >= 0; i--) {
       const b = srcK[i], bp = pp(b.t);
       if (bp.d < evalDay) break;
-      if (bp.d === evalDay && bp.m >= 600 && bp.m < 780 && (b.t + srcDt <= evalTs + 1500)) {
-        closedPost.push(b);
+      if (bp.d === evalDay && bp.m >= 570 && bp.m < 600 && (b.t + srcDt <= evalTs + 1500)) {
+        closedWin.push(b);
       }
     }
-    closedPost.reverse();
-    const resLdn = evalOprScenariosAB(todayRanges.ldn, closedPost, 'OPR LDN', '13h');
+    closedWin.reverse();
+    const resLdn = evalOprScenariosAB(todayRanges.ldn, closedWin, 'OPR LDN', '13h');
     oprSig = Object.assign({ condLbl: '5. OPR London (→13h)', activeRange: todayRanges.ldn }, resLdn);
   } else if (evalM < 930) {
     oprSig = {
       etat: 'aucun', vote: 0, scenario: 'RESET_LDN', condLbl: '5. OPR London (Reset 13h)',
-      note: 'Reset à 13h00 · Attente OPR NY (15h30–15h45)', activeRange: null
+      note: 'Reset 13h00 · Attente OPR NY (15h30–16h00)', activeRange: null
     };
-  } else if (evalM < 945) {
+  } else if (evalM < 960) {
     const r = todayRanges.ny;
     oprSig = {
-      etat: 'aucun', vote: 0, scenario: 'FORM_NY', condLbl: '5. OPR NY (15h30–15h45)',
-      note: r ? `En formation (${f(r.lo, 0)}–${f(r.hi, 0)} $) · Fin 15h45` : 'Formation OPR NY (15h30–15h45)…',
+      etat: 'aucun', vote: 0, scenario: 'FORM_NY', condLbl: '5. OPR NY (15h30–16h)',
+      note: r ? `Calcul en cours (${f(r.lo, 0)}–${f(r.hi, 0)} $) · Fin 16h00` : 'Calcul OPR NY (15h30–16h00)…',
       activeRange: r
     };
   } else if (evalM < 1380) {
-    const closedPost = [];
+    // Fenêtre 15h30–16h00 clôturée : le biais OPR NY est verrouillé et ne change plus après 16h00 jusqu'au Reset 23h00
+    const closedWin = [];
     for (let i = srcK.length - 1; i >= 0; i--) {
       const b = srcK[i], bp = pp(b.t);
       if (bp.d < evalDay) break;
-      if (bp.d === evalDay && bp.m >= 945 && bp.m < 1380 && (b.t + srcDt <= evalTs + 1500)) {
-        closedPost.push(b);
+      if (bp.d === evalDay && bp.m >= 930 && bp.m < 960) {
+        closedWin.push(b);
       }
     }
-    closedPost.reverse();
-    const resNy = evalOprScenariosAB(todayRanges.ny, closedPost, 'OPR NY', '23h');
-    oprSig = Object.assign({ condLbl: '5. OPR NY (→23h)', activeRange: todayRanges.ny }, resNy);
+    closedWin.reverse();
+    const resNy = evalOprScenariosAB(todayRanges.ny, closedWin, 'OPR NY (Figé 16h)', '23h');
+    oprSig = Object.assign({ condLbl: '5. OPR NY Figé (→23h)', activeRange: todayRanges.ny }, resNy);
   } else {
     oprSig = {
       etat: 'aucun', vote: 0, scenario: 'RESET_NY', condLbl: '5. OPR NY (Reset 23h)',
@@ -2795,37 +2893,54 @@ function calcIndicators(K, k30Opt, k1dOpt, k15Opt = K_15M) {
 }
 
 function detectMajorSwings(K, c) {
-  const n = K.length, px = c.L.c, atr = c.atr || (px * 0.004);
-  const winBars = Math.min(n, 260), start = Math.max(0, n - winBars);
-  const leftB = 5, rightB = 3, minDisp = atr * 1.8;
-  let swHi = null, swHiIdx = -1, swLo = null, swLoIdx = -1;
-
-  for (let i = n - 1 - rightB; i >= Math.max(start, leftB); i--) {
-    const hV = K[i].h, lV = K[i].l;
-    if (swHi == null && hV > px) {
-      let piv = true;
-      for (let j = i - leftB; j <= i + rightB; j++) if (j !== i && K[j].h > hV) { piv = false; break; }
-      if (piv) {
-        let unb = true, minA = hV;
-        for (let j = i + 1; j < n; j++) { if (K[j].h > hV) { unb = false; break; } if (K[j].l < minA) minA = K[j].l; }
-        if (unb && (hV - minA) >= minDisp) { swHi = hV; swHiIdx = i; }
-      }
+  const n = K.length, P = (c && c.P) || K.map(k => pp(k.t));
+  const curDay = P[n - 1].d;
+  const dayMap = new Map();
+  for (let i = 0; i < n; i++) {
+    const d = P[i].d, k = K[i];
+    if (!dayMap.has(d)) dayMap.set(d, { h: k.h, l: k.l, firstIdx: i, lastIdx: i });
+    else {
+      const dm = dayMap.get(d);
+      if (k.h > dm.h) dm.h = k.h;
+      if (k.l < dm.l) dm.l = k.l;
+      dm.lastIdx = i;
     }
-    if (swLo == null && lV < px) {
-      let piv = true;
-      for (let j = i - leftB; j <= i + rightB; j++) if (j !== i && K[j].l < lV) { piv = false; break; }
-      if (piv) {
-        let unb = true, maxA = lV;
-        for (let j = i + 1; j < n; j++) { if (K[j].l < lV) { unb = false; break; } if (K[j].h > maxA) maxA = K[j].h; }
-        if (unb && (maxA - lV) >= minDisp) { swLo = lV; swLoIdx = i; }
-      }
-    }
-    if (swHi != null && swLo != null) break;
   }
-  const slc = K.slice(start);
-  if (swHi == null) { const ab = slc.filter(k => k.h > px); swHi = ab.length ? Math.max(...ab.map(k => k.h)) : Math.max(...slc.map(k => k.h)); swHiIdx = K.findIndex((k, idx) => idx >= start && k.h === swHi); }
-  if (swLo == null) { const bl = slc.filter(k => k.l < px); swLo = bl.length ? Math.min(...bl.map(k => k.l)) : Math.min(...slc.map(k => k.l)); swLoIdx = K.findIndex((k, idx) => idx >= start && k.l === swLo); }
-  return { swHi, swLo, swHiIdx: swHiIdx < 0 ? Math.max(2, n - 80) : swHiIdx, swLoIdx: swLoIdx < 0 ? Math.max(2, n - 80) : swLoIdx };
+  const prevDays = [...dayMap.keys()].filter(d => d < curDay).sort();
+  let pdh = (c && c.pdh != null) ? +c.pdh : null;
+  let pdl = (c && c.pdl != null) ? +c.pdl : null;
+  let pdhIdx = -1, pdlIdx = -1;
+
+  if (prevDays.length) {
+    const prevD = prevDays[prevDays.length - 1];
+    const pmObj = dayMap.get(prevD);
+    if (pmObj) {
+      if (pdh == null) pdh = pmObj.h;
+      if (pdl == null) pdl = pmObj.l;
+      pdhIdx = pmObj.firstIdx;
+      pdlIdx = pmObj.firstIdx;
+    }
+  }
+
+  if (pdh == null || pdl == null) {
+    const lookStart = Math.max(0, n - Math.min(n, 160));
+    let mxV = -Infinity, mnV = Infinity, mxI = lookStart, mnI = lookStart;
+    for (let i = lookStart; i < n; i++) {
+      if (K[i].h > mxV) { mxV = K[i].h; mxI = i; }
+      if (K[i].l < mnV) { mnV = K[i].l; mnI = i; }
+    }
+    if (pdh == null) { pdh = mxV; pdhIdx = mxI; }
+    if (pdl == null) { pdl = mnV; pdlIdx = mnI; }
+  }
+
+  return {
+    swHi: pdh,
+    swLo: pdl,
+    pdh,
+    pdl,
+    swHiIdx: pdhIdx < 0 ? Math.max(0, n - 40) : pdhIdx,
+    swLoIdx: pdlIdx < 0 ? Math.max(0, n - 40) : pdlIdx
+  };
 }
 
 function detectLatestFvgs(K, c, sw) {
@@ -3375,7 +3490,7 @@ function drawTvChart() {
 
   // Lignes Swings Majeurs du Timeframe (CH.swings)
   if (CH.swings && SW_CACHE) {
-    [[SW_CACHE.swHi, SW_CACHE.swHiIdx, goodCol, `SWING HIGH (${c.iv})`], [SW_CACHE.swLo, SW_CACHE.swLoIdx, badCol, `SWING LOW (${c.iv})`]].forEach(([val, sIdx, col, lbl]) => {
+    [[SW_CACHE.swHi, SW_CACHE.swHiIdx, goodCol, 'PDH (Extrême Haut)'], [SW_CACHE.swLo, SW_CACHE.swLoIdx, badCol, 'PDL (Extrême Bas)']].forEach(([val, sIdx, col, lbl]) => {
       if (val != null && val > lo && val < hi) {
         const ys = yOf(val);
         const xs = Math.max(0, idxToX(sIdx != null ? sIdx : visFirst));
@@ -5005,24 +5120,39 @@ function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
         nyH = -Infinity; nyL = Infinity; nySwLo = -1; nySwHi = -1; nyCnt = 0;
       }
 
-      // Formation & suivi OPR London (09h45–10h00, actif 10h00–13h00)
-      if (bMin <= 15 ? (pm >= 585 && pm < 600) : (pm < 600 && pm + bMin > 585)) {
+      const evalWindowBias = (rHi, rLo, winBars) => {
+        if (!winBars.length || !isFinite(rHi) || !isFinite(rLo)) return { v: 0, s: 0 };
+        const lastB = winBars[winBars.length - 1];
+        if (lastB.c > rHi) return { v: 1, s: 1 };
+        if (lastB.c < rLo) return { v: -1, s: 1 };
+        let swLo = -1, swHi = -1;
+        for (let kIdx = 0; kIdx < winBars.length; kIdx++) {
+          if (winBars[kIdx].l < rLo) swLo = kIdx;
+          if (winBars[kIdx].h > rHi) swHi = kIdx;
+        }
+        if (swLo >= 0 && swHi === swLo) {
+          const mid = (rHi + rLo) / 2;
+          if (lastB.c > mid) return { v: 1, s: 2 };
+          if (lastB.c < mid) return { v: -1, s: 2 };
+          return { v: 0, s: 0 };
+        }
+        if (swLo >= 0 && swLo > swHi && lastB.c > rLo) return { v: 1, s: 2 };
+        if (swHi >= 0 && lastB.c < rHi) return { v: -1, s: 2 };
+        return { v: 0, s: 0 };
+      };
+
+      // Calcul OPR London : fenêtre 09h30–10h00 (570..600) · Reset 13h00 (780)
+      if (bMin <= 15 ? (pm >= 570 && pm < 600) : (pm < 600 && pm + bMin > 570)) {
         if (b.h > ldnH) ldnH = b.h;
         if (b.l < ldnL) ldnL = b.l;
-      } else if (pm >= 600 && pm < 780 && isFinite(ldnH) && isFinite(ldnL)) {
         ldnCnt++;
-        if (b.l < ldnL) ldnSwLo = i;
-        if (b.h > ldnH) ldnSwHi = i;
       }
 
-      // Formation & suivi OPR NY (15h30–15h45, actif 15h45–23h00)
-      if (bMin <= 15 ? (pm >= 930 && pm < 945) : (pm < 945 && pm + bMin > 930)) {
+      // Calcul OPR NY : fenêtre 15h30–16h00 (930..960) · Biais figé dès 16h00 · Reset 23h00 (1380)
+      if (bMin <= 15 ? (pm >= 930 && pm < 960) : (pm < 960 && pm + bMin > 930)) {
         if (b.h > nyH) nyH = b.h;
         if (b.l < nyL) nyL = b.l;
-      } else if (pm >= 945 && pm < 1380 && isFinite(nyH) && isFinite(nyL)) {
         nyCnt++;
-        if (b.l < nyL) nySwLo = i;
-        if (b.h > nyH) nySwHi = i;
       }
 
       // Heure exacte de prise de décision à la clôture de la bougie i
@@ -5032,35 +5162,31 @@ function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
       if (decM >= 600 && decM < 780) {
         winArr[i] = 1;
         if (ldnCnt > 0 && isFinite(ldnH) && isFinite(ldnL)) {
-          if (b.c > ldnH) { voteArr[i] = 1; scenArr[i] = 1; }
-          else if (b.c < ldnL) { voteArr[i] = -1; scenArr[i] = 1; }
-          else if (ldnSwLo >= 0 && ldnSwHi === ldnSwLo) {
-            const mid = (ldnH + ldnL) / 2;
-            if (b.c > mid) { voteArr[i] = 1; scenArr[i] = 2; }
-            else if (b.c < mid) { voteArr[i] = -1; scenArr[i] = 2; }
-          } else if (ldnSwLo >= 0 && ldnSwLo > ldnSwHi && b.c > ldnL) {
-            voteArr[i] = 1; scenArr[i] = 2;
-          } else if (ldnSwHi >= 0 && b.c < ldnH) {
-            voteArr[i] = -1; scenArr[i] = 2;
+          const wBars = [];
+          for (let j = i; j >= 0; j--) {
+            if (arrP[j].d !== pd) break;
+            const jm = arrP[j].m;
+            if (bMin <= 15 ? (jm >= 570 && jm < 600) : (jm < 600 && jm + bMin > 570)) wBars.push(arr[j]);
           }
+          wBars.reverse();
+          const rRes = evalWindowBias(ldnH, ldnL, wBars);
+          voteArr[i] = rRes.v; scenArr[i] = rRes.s;
         }
-      } else if (decM >= 945 && decM < 1380) {
+      } else if (decM >= 960 && decM < 1380) {
         winArr[i] = 1;
         if (nyCnt > 0 && isFinite(nyH) && isFinite(nyL)) {
-          if (b.c > nyH) { voteArr[i] = 1; scenArr[i] = 1; }
-          else if (b.c < nyL) { voteArr[i] = -1; scenArr[i] = 1; }
-          else if (nySwLo >= 0 && nySwHi === nySwLo) {
-            const mid = (nyH + nyL) / 2;
-            if (b.c > mid) { voteArr[i] = 1; scenArr[i] = 2; }
-            else if (b.c < mid) { voteArr[i] = -1; scenArr[i] = 2; }
-          } else if (nySwLo >= 0 && nySwLo > nySwHi && b.c > nyL) {
-            voteArr[i] = 1; scenArr[i] = 2;
-          } else if (nySwHi >= 0 && b.c < nyH) {
-            voteArr[i] = -1; scenArr[i] = 2;
+          const wBars = [];
+          for (let j = i; j >= 0; j--) {
+            if (arrP[j].d !== pd) break;
+            const jm = arrP[j].m;
+            if (bMin <= 15 ? (jm >= 930 && jm < 960) : (jm < 960 && jm + bMin > 930)) wBars.push(arr[j]);
           }
+          wBars.reverse();
+          const rRes = evalWindowBias(nyH, nyL, wBars);
+          voteArr[i] = rRes.v; scenArr[i] = rRes.s;
         }
       }
-      // À 13h00 (780 <= decM < 945) et à 23h00 (decM >= 1380), voteArr[i] = 0 & scenArr[i] = 0 (Reset automatique !)
+      // À 13h00 (780 <= decM < 960) et à 23h00 (decM >= 1380), voteArr[i] = 0 & scenArr[i] = 0 (Reset automatique !)
     }
     return { voteArr, scenArr, winArr };
   };
@@ -5089,7 +5215,7 @@ function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
         continue;
       }
       while (qPtr + 1 < k15.length && k15[qPtr + 1].t + 900000 <= decTs) qPtr++;
-      if ((decM >= 600 && decM < 780) || (decM >= 945 && decM < 1380)) {
+      if ((decM >= 600 && decM < 780) || (decM >= 960 && decM < 1380)) {
         isOprArr[i] = 1;
         if (P15[qPtr].d === P[i].d) {
           oprVote[i] = exact15.voteArr[qPtr];
@@ -5197,20 +5323,27 @@ function simulateFvgBacktest(prep, cfg = {}) {
     const minD = px * 0.0006;
     const wStart = Math.max(4, i - 160);
 
-    // Recherche rapide des Swings majeurs non cassés sur [wStart .. i-3]
-    let swHi = null, swHiIdx = -1, swLo = null, swLoIdx = -1;
-    for (let s = i - 3; s >= wStart; s--) {
-      if (swHi == null && pivHi[s] && K[s].h > px) {
-        let unb = true, minA = K[s].h;
-        for (let q = s + 1; q <= i; q++) { if (K[q].h > K[s].h) { unb = false; break; } if (K[q].l < minA) minA = K[q].l; }
-        if (unb && (K[s].h - minA) >= atr * 1.6) { swHi = K[s].h; swHiIdx = s; }
+    // PDL & PDH (plus bas et plus haut de la veille Paris) utilisés comme les 2 extrêmes de référence
+    const curD = P[i].d;
+    let prevDayKey = '';
+    for (let pIdx = i - 1; pIdx >= 0; pIdx--) {
+      if (P[pIdx].d < curD) { prevDayKey = P[pIdx].d; break; }
+    }
+    let swHi = null, swLo = null, swHiIdx = Math.max(0, i - 48), swLoIdx = Math.max(0, i - 48);
+    if (prevDayKey) {
+      let pHi = -Infinity, pLo = Infinity, firstPrevIdx = -1;
+      for (let q = i - 1; q >= 0; q--) {
+        if (P[q].d === prevDayKey) {
+          if (K[q].h > pHi) pHi = K[q].h;
+          if (K[q].l < pLo) pLo = K[q].l;
+          firstPrevIdx = q;
+        } else if (P[q].d < prevDayKey) {
+          break;
+        }
       }
-      if (swLo == null && pivLo[s] && K[s].l < px) {
-        let unb = true, maxA = K[s].l;
-        for (let q = s + 1; q <= i; q++) { if (K[q].l < K[s].l) { unb = false; break; } if (K[q].h > maxA) maxA = K[q].h; }
-        if (unb && (maxA - K[s].l) >= atr * 1.6) { swLo = K[s].l; swLoIdx = s; }
+      if (isFinite(pHi) && isFinite(pLo) && firstPrevIdx >= 0) {
+        swHi = pHi; swLo = pLo; swHiIdx = firstPrevIdx; swLoIdx = firstPrevIdx;
       }
-      if (swHi != null && swLo != null) break;
     }
     if (swHi == null || swLo == null) continue;
 
@@ -5294,7 +5427,7 @@ function simulateFvgBacktest(prep, cfg = {}) {
     const reliedOnOpr = oprFilter !== 'ALL' || (oprAligned && (bestScore - 1) < minScore);
     const sigDecM = pp(K[i].t + (dt || 900000)).m;
     const wasLdnOpr = oprAligned && sigDecM >= 600 && sigDecM < 780;
-    const wasNyOpr = oprAligned && sigDecM >= 945 && sigDecM < 1380;
+    const wasNyOpr = oprAligned && sigDecM >= 960 && sigDecM < 1380;
 
     let fillIdx = -1;
     const waitEnd = Math.min(n - 2, i + maxWait);
@@ -5993,9 +6126,32 @@ $('#savePlanBtn').onclick = () => {
   toast('Plan enregistré ✅');
 };
 
+if ($('#exportBackupBtn')) $('#exportBackupBtn').onclick = () => exportStateJson();
+if ($('#importBackupInput')) {
+  $('#importBackupInput').onchange = async e => {
+    const fl = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!fl) return;
+    try {
+      importStateJsonString(await fl.text());
+    } catch (err) {
+      toast('Fichier de sauvegarde JSON invalide ❌');
+    }
+  };
+}
+
 /* --- INITIALISATION (WEBSOCKET LIVE PAR DÉFAUT POUR ÉVITER TOUT BAN AU RECHARGEMENT) --- */
-(function init() {
+(async function init() {
   MACRO_ITEMS.forEach(it => { const li = document.createElement('li'); li.textContent = it; $('#macroList').append(li); });
+  if (!localStorage.getItem(STORE_KEY) && typeof cacheGet === 'function') {
+    try {
+      const idbSnap = await cacheGet(IDB_STATE_KEY);
+      if (idbSnap && idbSnap.data && (!S.ts || (idbSnap.data.ts || 0) > S.ts)) {
+        applySavedStatePayload(idbSnap.data);
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {}
+      }
+    } catch (e) {}
+  }
   const saved = localStorage.getItem('tq_theme');
   if (saved === 'light' || saved === 'dark') applyTheme(saved);
   if (!S.connMode) S.connMode = 'ws';
