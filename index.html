@@ -1196,7 +1196,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           </div>
 
           <!-- INFO 2 : FUNDING RATE (HORS VOTE) -->
-          <div class="info-box" title="Taux de financement Futures 8h — Purement informatif, ne compte pas dans les 5 conditions">
+          <div class="info-box" id="frInfoBox" title="Taux de financement Futures 8h — Purement informatif, ne compte pas dans les 5 conditions">
             <div class="kpi-top"><span class="micro-lbl">💸 Funding 8h</span><span class="micro-lbl" id="frBadge" style="color:var(--ac)">Info</span></div>
             <div class="mono" style="font-weight:800;font-size:13px" id="frVal">—</div>
             <div class="kpi-sub" id="frText">Lecture funding…</div>
@@ -2196,8 +2196,53 @@ async function fetchOrderBook(sym) {
 
 async function fetchFundingRate(sym) {
   const s = (sym || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
-  const d = await safeBinanceJson(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${encodeURIComponent(s)}`);
-  if (d && d.lastFundingRate != null) return { ratePct: parseFloat(d.lastFundingRate) * 100, nextTime: +d.nextFundingTime || 0 };
+
+  // 1. Binance Futures (Principal)
+  try {
+    const d = await safeBinanceJson(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${encodeURIComponent(s)}`);
+    if (d && d.lastFundingRate != null && isFinite(parseFloat(d.lastFundingRate))) {
+      return {
+        ratePct: parseFloat(d.lastFundingRate) * 100,
+        nextTime: +d.nextFundingTime || 0,
+        src: 'Binance'
+      };
+    }
+  } catch (e) {}
+
+  // 2. Fallback 1 — Bybit V5 Public Linear Ticker
+  try {
+    const r = await fetch(`https://api.bybit.com/v5/market/tickers?category=linear&symbol=${encodeURIComponent(s)}`, { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      const item = j && j.result && Array.isArray(j.result.list) ? j.result.list[0] : null;
+      if (item && item.fundingRate != null && isFinite(parseFloat(item.fundingRate))) {
+        return {
+          ratePct: parseFloat(item.fundingRate) * 100,
+          nextTime: +item.nextFundingTime || 0,
+          src: 'Bybit'
+        };
+      }
+    }
+  } catch (e) {}
+
+  // 3. Fallback 2 — OKX Public Funding Rate (ex: BTCUSDT -> BTC-USDT-SWAP)
+  try {
+    const m = s.match(/^([A-Z0-9]+?)(USDT|USDC|USD)$/);
+    const okxId = m ? `${m[1]}-${m[2]}-SWAP` : `${s}-SWAP`;
+    const r = await fetch(`https://www.okx.com/api/v5/public/funding-rate?instId=${encodeURIComponent(okxId)}`, { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      const item = j && Array.isArray(j.data) ? j.data[0] : null;
+      if (item && item.fundingRate != null && isFinite(parseFloat(item.fundingRate))) {
+        return {
+          ratePct: parseFloat(item.fundingRate) * 100,
+          nextTime: +item.nextFundingTime || 0,
+          src: 'OKX'
+        };
+      }
+    }
+  } catch (e) {}
+
   return null;
 }
 
@@ -2385,19 +2430,23 @@ function renderMarketInfo() {
     if (modalBody) modalBody.innerHTML = '<div style="color:var(--mut)">Flux carnet non joignable sur ce réseau.</div>';
   }
 
-  const frVal = $('#frVal'), frTxt = $('#frText'), frBadge = $('#frBadge');
-  if (FR_DATA) {
-    const r = FR_DATA.ratePct, sgn = r >= 0 ? '+' : '';
-    const nextHm = FR_DATA.nextTime ? pp(FR_DATA.nextTime).hm : '';
+  const frVal = $('#frVal'), frTxt = $('#frText'), frBadge = $('#frBadge'), frBox = $('#frInfoBox');
+  if (FR_DATA && FR_DATA.ratePct != null && isFinite(FR_DATA.ratePct)) {
+    const r = Number(FR_DATA.ratePct), sgn = r >= 0 ? '+' : '';
+    const nextHm = FR_DATA.nextTime > 0 ? pp(FR_DATA.nextTime).hm : '';
+    const isFallback = FR_DATA.src && FR_DATA.src !== 'Binance';
     frVal.textContent = `${sgn}${f(r, 4)}%` + (nextHm ? ` · ${nextHm}` : '');
+    if (frBox) {
+      frBox.title = `Taux de financement Futures 8h (Source : ${FR_DATA.src || 'Binance'}) — Purement informatif, ne compte pas dans les 5 conditions`;
+    }
     if (r > 0.03) {
-      frVal.style.color = 'var(--warn)'; frBadge.textContent = 'Euphorie L';
+      frVal.style.color = 'var(--warn)'; frBadge.textContent = isFallback ? `Euph.·${FR_DATA.src}` : 'Euphorie L';
       frTxt.textContent = 'Beaucoup de Longs levier';
     } else if (r < -0.005) {
-      frVal.style.color = 'var(--cyan)'; frBadge.textContent = 'Shorts +';
+      frVal.style.color = 'var(--cyan)'; frBadge.textContent = isFallback ? `Sh+·${FR_DATA.src}` : 'Shorts +';
       frTxt.textContent = 'Vendeurs majoritaires';
     } else {
-      frVal.style.color = 'var(--good)'; frBadge.textContent = 'Sain';
+      frVal.style.color = 'var(--good)'; frBadge.textContent = isFallback ? FR_DATA.src : 'Sain';
       frTxt.textContent = 'Taux neutre équilibré';
     }
   } else {
@@ -3492,2497 +3541,1681 @@ function drawTvChart() {
 
     if (CH.labels) {
       ctx.font = '700 9.5px ui-monospace, monospace';
-      if (tpH > 15 && bxW > 60) { ctx.fillStyle = goodCol; ctx.fillText(`TP (${c.iv})`, xS + 6, tpTop + tpH / 2 + 3); }
-      if (slH > 15 && bxW > 60) { ctx.fillStyle = badCol; ctx.fillText(`SL (${c.iv})`, xS + 6, slTop + slH / 2 + 3); }
+      if (tpH > 15 && bxW > 60) { ctx.fillStyle = goodCol; ctx.fillText(`TP ${f(tp, 0)}`, xS + 6, tpTop + 12); }
+      if (slH > 15 && bxW > 60) { ctx.fillStyle = badCol; ctx.fillText(`SL ${f(sl, 0)}`, xS + 6, slTop + slH - 5); }
+      if (secEntry > 0 && (useOte || CH.ote) && Math.abs(secEntry - e) >= 5) {
+        const ySec = yOf(secEntry);
+        ctx.fillStyle = useOte ? acCol : oteCol;
+        ctx.fillText(useOte ? `1A FVG ${f(secEntry, 0)}` : `1B OTE Opt.2 ${f(secEntry, 0)}`, xS + 6, ySec + (ySec < yE ? -4 : 11));
+      }
+      ctx.fillStyle = useOte ? oteCol : acCol;
+      ctx.fillText(`${useOte ? '1B OTE' : '1A FVG'} ${f(e, 0)}`, xS + 6, yE + (tp > e ? 11 : -4));
     }
   }
 
-  // Réticule Crosshair
-  let hBar = K[n - 1], hIdx = n - 1;
-  if (VIEW.hoverX != null && VIEW.hoverY != null && VIEW.hoverX < plotW && VIEW.hoverY < plotH) {
-    hIdx = Math.max(0, Math.min(n - 1, Math.round(xToIdx(VIEW.hoverX))));
-    hBar = K[hIdx];
-    const cx = Math.round(idxToX(hIdx)) + 0.5, cy = Math.round(VIEW.hoverY) + 0.5;
-    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = mutCol;
-    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, plotH); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(plotW, cy); ctx.stroke();
+  // Crosshair
+  if (VIEW.hoverX != null && VIEW.hoverX < plotW && VIEW.hoverY < plotH) {
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = isDark ? 'rgba(203,213,225,0.4)' : 'rgba(15,23,42,0.35)';
+    ctx.beginPath(); ctx.moveTo(0, VIEW.hoverY); ctx.lineTo(plotW, VIEW.hoverY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(VIEW.hoverX, 0); ctx.lineTo(VIEW.hoverX, plotH); ctx.stroke();
     ctx.restore();
   }
   ctx.restore();
 
-  // Axe des prix à droite
-  ctx.fillStyle = axisBg; ctx.fillRect(plotW, 0, axisW, H);
-  ctx.strokeStyle = bdCol; ctx.beginPath(); ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, H); ctx.stroke();
-  ctx.fillStyle = mutCol; ctx.font = '600 10px ui-monospace, monospace';
+  // Axes Prix & Temps (Paris FR)
+  ctx.fillStyle = axisBg;
+  ctx.fillRect(plotW, 0, axisW, H);
+  ctx.fillRect(0, plotH, W, timeH);
+  ctx.strokeStyle = bdCol;
+  ctx.beginPath(); ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, plotH + 0.5); ctx.lineTo(W, plotH + 0.5); ctx.stroke();
+
+  ctx.fillStyle = mutCol; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
   for (let i = 1; i < ySteps; i++) {
     const py = (plotH / ySteps) * i;
-    ctx.fillText(f(priceOf(py), 0), plotW + 7, py + 3.5);
+    ctx.fillText(f(priceOf(py), liveClose > 100 ? 0 : 3), plotW + 6, py + 3);
   }
 
-  const badges = [{ y: yCur, txt: f(liveClose, 0), bg: '#0284c7', fg: '#fff' }];
+  const drawTag = (val, col, txtCol = '#061018') => {
+    const yy = yOf(val); if (yy < 4 || yy > plotH - 4) return;
+    ctx.fillStyle = col; ctx.fillRect(plotW + 1, yy - 9, axisW - 2, 18);
+    ctx.fillStyle = txtCol; ctx.font = '800 10px ui-monospace, monospace';
+    ctx.fillText(f(val, liveClose > 100 ? 0 : 3), plotW + 5, yy + 3.5);
+  };
   if (CH.pos && activeTrade && primEntry > 0) {
-    badges.push(
-      { y: yOf(+activeTrade.tp1), txt: (isCompactChart ? '' : 'TP ') + f(+activeTrade.tp1, 0), bg: goodCol, fg: '#07120d' },
-      { y: yOf(eFvgVal), txt: (isCompactChart ? 'FVG ' : '1A ') + f(eFvgVal, 0), bg: acCol, fg: isDark ? '#08101e' : '#fff' },
-      { y: yOf(+activeTrade.sl), txt: (isCompactChart ? '' : 'SL ') + f(+activeTrade.sl, 0), bg: badCol, fg: '#190805' }
-    );
-    if (eOteVal > 0 && (CH.ote || useOte)) {
-      badges.push({ y: yOf(eOteVal), txt: (isCompactChart ? 'OTE ' : '2.OTE ') + f(eOteVal, 0), bg: oteCol, fg: '#fff' });
+    drawTag(+activeTrade.tp1, goodCol);
+    drawTag(+activeTrade.sl, badCol);
+    if (secEntry > 0 && (useOte || CH.ote) && Math.abs(secEntry - primEntry) >= 5) {
+      drawTag(secEntry, useOte ? acCol : oteCol, isDark ? '#061018' : '#ffffff');
     }
+    drawTag(primEntry, useOte ? oteCol : acCol, isDark ? '#061018' : '#ffffff');
   }
-  if (VIEW.hoverY != null && VIEW.hoverY < plotH && VIEW.hoverX < plotW) {
-    badges.push({ y: VIEW.hoverY, txt: f(priceOf(VIEW.hoverY), 0), bg: '#334155', fg: '#fff' });
-  }
-  badges.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < badges.length; i++) if (badges[i].y - badges[i - 1].y < 16) badges[i].y = badges[i - 1].y + 16;
-  badges.forEach(b => {
-    if (b.y < -8 || b.y > plotH + 8) return;
-    const by = Math.max(9, Math.min(plotH - 9, b.y));
-    ctx.fillStyle = b.bg; ctx.beginPath(); ctx.roundRect(plotW + 3, by - 8, axisW - 6, 16, 4); ctx.fill();
-    ctx.fillStyle = b.fg; ctx.font = (isCompactChart ? '700 8.5px ' : '700 9.5px ') + 'ui-monospace, monospace';
-    ctx.fillText(b.txt, plotW + (isCompactChart ? 4.5 : 6), by + 3.3);
-  });
+  drawTag(liveClose, '#38bdf8', '#041019');
 
-  // Axe du temps en bas (Paris FR)
-  ctx.fillStyle = axisBg; ctx.fillRect(0, plotH, plotW, timeH);
-  ctx.strokeStyle = bdCol; ctx.beginPath(); ctx.moveTo(0, plotH + 0.5); ctx.lineTo(W, plotH + 0.5); ctx.stroke();
-  ctx.fillStyle = mutCol; ctx.font = '600 10px ui-monospace, monospace';
+  ctx.fillStyle = mutCol; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center';
   for (let i = Math.ceil(visFirst / xStep) * xStep; i <= visLast; i += xStep) {
     const px = idxToX(i);
-    if (px < 24 || px > plotW - 34) continue;
-    const pt = c.P[i] || pp(K[i].t);
-    ctx.fillText(pt.m === 0 ? pt.dm : pt.hm, px - 15, plotH + 14.5);
+    if (px > 28 && px < plotW - 28 && c.P[i]) ctx.fillText(c.P[i].hm, px, plotH + 14);
   }
 
-  const chg = ((hBar.c - hBar.o) / hBar.o) * 100, hPt = c.P[hIdx] || pp(hBar.t);
-  if (isCompactChart) {
-    $('#ohlcHud').innerHTML = `
-      <b>${($('#ksym').value || 'BTCUSDT').toUpperCase()}·${c.iv}</b>
-      <span style="color:var(--mut)">${hPt.hm}</span>
-      <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} $ (${chg >= 0 ? '+' : ''}${f(chg, 1)}%)</b>
-      ${c.s200 ? `<span style="color:#f5b041">SMA ${f(c.s200, 0)}</span>` : ''}
-    `;
-  } else {
-    $('#ohlcHud').innerHTML = `
-      <b>${($('#ksym').value || 'BTCUSDT').toUpperCase()} · ${c.iv}</b>
-      <span style="color:var(--mut)">${hPt.dm} ${hPt.hm} FR</span>
-      <span>O <b>${f(hBar.o, 0)}</b></span>
-      <span>H <b>${f(hBar.h, 0)}</b></span>
-      <span>B <b>${f(hBar.l, 0)}</b></span>
-      <span>C <b style="color:${chg >= 0 ? goodCol : badCol}">${f(hBar.c, 0)} (${chg >= 0 ? '+' : ''}${f(chg, 2)}%)</b></span>
-      ${c.s200 ? `<span style="color:#f5b041">SMA200(30m) ${f(c.s200, 0)}</span>` : ''}
-    `;
-  }
-
+  // HUD OHLC
+  const hIdx = (VIEW.hoverX != null && VIEW.hoverX < plotW) ? Math.max(0, Math.min(n - 1, Math.round(xToIdx(VIEW.hoverX)))) : n - 1;
+  const hk = K[hIdx], hp = c.P[hIdx];
+  const chg = ((hk.c - hk.o) / hk.o) * 100;
+  $('#ohlcHud').innerHTML = `<b style="color:var(--tx)">${($('#ksym').value || 'BTCUSDT').toUpperCase()} · ${c.iv}</b><span style="color:var(--mut)">${hp.dm} ${hp.hm} FR</span><span>O <b>${f(hk.o, 1)}</b></span><span>H <b>${f(hk.h, 1)}</b></span><span>L <b>${f(hk.l, 1)}</b></span><span>C <b style="color:${chg >= 0 ? 'var(--good)' : 'var(--bad)'}">${f(hk.c, 1)}</b> (${chg >= 0 ? '+' : ''}${f(chg, 2)}%)</span>`;
   ctx.restore();
 }
 
-/* --- NAVIGATION SOURIS / MOLETTE / MULTI-TOUCH FLUIDE SUR LE GRAPHIQUE --- */
-function toggleChartFocusMode() {
-  const desk = $('.desk');
-  const on = desk.classList.toggle('chart-focus');
-  const btn = $('#focusChartBtn');
-  if (btn) btn.textContent = on ? '✕' : '⛶';
-  requestDraw();
-  toast(on ? 'Mode Plein Écran Graphique activé (Échap ou ✕ pour quitter)' : 'Retour au Desk complet');
-}
-
+/* --- INTERACTIONS TRADINGVIEW (SOURIS + MULTI-TOUCH + PINCH ZOOM + DOUBLE-TAP) --- */
 (function initChartInteractions() {
-  const stage = $('#chartStage'), canvas = $('#tvCanvas');
-  new ResizeObserver(() => requestDraw()).observe(stage);
+  const stage = $('#chartStage');
+  let drag = null, activePointers = new Map(), pinchInit = null, lastTapTs = 0;
 
-  const getAxisW = w => (w < 520 ? 64 : w >= 1650 ? 88 : 78);
-  const ptrs = new Map();
-  let mode = null, sx = 0, sy = 0, sEnd = 0, sScale = 1, sOff = 0;
-  let pinchDist0 = 0, pinchBars0 = 125, pinchAnchorIdx = 0;
-  let lastTapTs = 0, lastTapX = 0, lastTapY = 0;
-
-  canvas.addEventListener('wheel', e => {
+  stage.addEventListener('wheel', e => {
+    if (!K_EXEC || !K_EXEC.length) return;
     e.preventDefault();
-    if (!K_EXEC) return;
-    const rect = canvas.getBoundingClientRect(), plotW = Math.max(50, rect.width - getAxisW(rect.width));
-    const mx = Math.max(0, Math.min(plotW, e.clientX - rect.left));
-    const anchor = (VIEW.endIdx - VIEW.barCount) + (mx / plotW) * VIEW.barCount;
-    const nextC = Math.max(18, Math.min(K_EXEC.length + 40, VIEW.barCount * (e.deltaY > 0 ? 1.11 : 0.90)));
-    VIEW.barCount = nextC;
-    VIEW.endIdx = (anchor - (mx / plotW) * nextC) + nextC;
+    const rect = stage.getBoundingClientRect();
+    const plotW = Math.max(50, rect.width - (rect.width < 520 ? 64 : 78));
+    const mouseX = Math.max(0, Math.min(plotW, e.clientX - rect.left));
+    const ratio = mouseX / plotW;
+    const oldCount = VIEW.barCount, anchorIdx = (VIEW.endIdx - oldCount) + ratio * oldCount;
+    VIEW.barCount = Math.max(18, Math.min(K_EXEC.length + 40, oldCount * (e.deltaY > 0 ? 1.15 : 0.87)));
+    VIEW.endIdx = anchorIdx + (1 - ratio) * VIEW.barCount;
     requestDraw();
   }, { passive: false });
 
-  canvas.addEventListener('pointerdown', e => {
-    if (!K_EXEC) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    const axW = getAxisW(rect.width), plotW = Math.max(50, rect.width - axW);
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    ptrs.set(e.pointerId, { x, y });
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    if (!K_EXEC || !K_EXEC.length) return;
+    stage.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // Détection Double-Tap tactile pour recadrer instantanément
-    if (e.pointerType === 'touch' && ptrs.size === 1) {
-      const now = Date.now();
-      if (now - lastTapTs < 300 && Math.hypot(x - lastTapX, y - lastTapY) < 28) {
-        lastTapTs = 0;
-        ptrs.clear();
-        mode = null;
-        resetView();
-        toast('Graphique recadré ⟲');
-        return;
-      }
-      lastTapTs = now; lastTapX = x; lastTapY = y;
-    }
-
-    if (ptrs.size === 2) {
-      // Bascule proprement en Pinch-to-Zoom à 2 doigts (ancré au centre des 2 doigts)
-      const [p1, p2] = [...ptrs.values()];
-      mode = 'pinch';
-      pinchDist0 = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-      pinchBars0 = VIEW.barCount;
-      const midX = Math.max(0, Math.min(plotW, (p1.x + p2.x) / 2));
-      pinchAnchorIdx = (VIEW.endIdx - VIEW.barCount) + (midX / plotW) * VIEW.barCount;
-      VIEW.hoverX = null; VIEW.hoverY = null;
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      pinchInit = {
+        dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        barCount: VIEW.barCount,
+        endIdx: VIEW.endIdx
+      };
+      drag = null;
       return;
     }
 
-    sx = x; sy = y;
-    const hitAxis = x >= rect.width - (axW + (e.pointerType === 'touch' ? 10 : 0));
-    if (hitAxis) {
-      mode = 'yscale'; VIEW.autoScale = false; sScale = VIEW.priceScale;
-    } else {
-      mode = 'pan'; sEnd = VIEW.endIdx; sOff = VIEW.priceOffset;
-      if (e.pointerType === 'touch') { VIEW.hoverX = x; VIEW.hoverY = y; requestDraw(); }
-    }
+    const rect = stage.getBoundingClientRect();
+    const axisW = rect.width < 520 ? 64 : 78;
+    const isAxis = (e.clientX - rect.left) >= (rect.width - axisW);
+    drag = { x: e.clientX, y: e.clientY, isAxis, endIdx: VIEW.endIdx, priceScale: VIEW.priceScale, priceOffset: VIEW.priceOffset, plotW: Math.max(50, rect.width - axisW) };
   });
 
-  canvas.addEventListener('pointermove', e => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    const axW = getAxisW(rect.width), plotW = Math.max(50, rect.width - axW);
-
-    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x, y });
-
-    if (mode === 'pinch' && ptrs.size >= 2 && K_EXEC) {
-      const [p1, p2] = [...ptrs.values()];
-      const dist = Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-      const midX = Math.max(0, Math.min(plotW, (p1.x + p2.x) / 2));
-      const nextBars = Math.max(18, Math.min(K_EXEC.length + 40, pinchBars0 * (pinchDist0 / dist)));
-      VIEW.barCount = nextBars;
-      VIEW.endIdx = (pinchAnchorIdx - (midX / plotW) * nextBars) + nextBars;
+  stage.addEventListener('pointermove', e => {
+    const rect = stage.getBoundingClientRect();
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointers.size === 2 && pinchInit && K_EXEC) {
+      const pts = [...activePointers.values()];
+      const curDist = Math.max(12, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      const scale = pinchInit.dist / curDist;
+      const newCount = Math.max(18, Math.min(K_EXEC.length + 40, pinchInit.barCount * scale));
+      VIEW.barCount = newCount;
+      VIEW.endIdx = pinchInit.endIdx;
       requestDraw();
       return;
     }
 
-    if (e.pointerType !== 'touch') { VIEW.hoverX = x; VIEW.hoverY = y; }
-    if (!mode) { canvas.style.cursor = x >= plotW ? 'ns-resize' : 'crosshair'; requestDraw(); return; }
-
-    if (mode === 'pan') {
-      VIEW.endIdx = sEnd - ((x - sx) / plotW) * VIEW.barCount;
-      if (!VIEW.autoScale && C_CACHE) VIEW.priceOffset = sOff + ((y - sy) / Math.max(50, rect.height - 22)) * (C_CACHE.atr * 18 * VIEW.priceScale);
-      if (e.pointerType === 'touch') { VIEW.hoverX = x; VIEW.hoverY = y; }
-    } else if (mode === 'yscale') {
-      VIEW.priceScale = Math.max(0.2, Math.min(20, sScale * Math.exp((y - sy) * 0.006)));
+    if (!drag) {
+      if (e.pointerType === 'mouse') {
+        VIEW.hoverX = e.clientX - rect.left; VIEW.hoverY = e.clientY - rect.top;
+        requestDraw();
+      }
+      return;
+    }
+    if (drag.isAxis) {
+      VIEW.autoScale = false;
+      VIEW.priceScale = Math.max(0.15, Math.min(10, drag.priceScale * (1 + (e.clientY - drag.y) * 0.006)));
+    } else {
+      VIEW.endIdx = drag.endIdx - ((e.clientX - drag.x) / (drag.plotW / VIEW.barCount));
+      if (!VIEW.autoScale) VIEW.priceOffset = drag.priceOffset + (e.clientY - drag.y) * ((C_CACHE ? C_CACHE.atr : 50) * 0.06);
     }
     requestDraw();
   });
 
   const endPtr = e => {
-    ptrs.delete(e.pointerId);
-    if (ptrs.size === 1 && K_EXEC) {
-      // Transition fluide de 2 doigts -> 1 doigt sans saut brutal du graphique
-      const [rem] = [...ptrs.values()];
-      mode = 'pan'; sx = rem.x; sy = rem.y; sEnd = VIEW.endIdx; sOff = VIEW.priceOffset;
-    } else if (ptrs.size === 0) {
-      mode = null;
-      canvas.style.cursor = 'crosshair';
-      if (e.pointerType === 'touch') { VIEW.hoverX = null; VIEW.hoverY = null; requestDraw(); }
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinchInit = null;
+    if (activePointers.size === 0) {
+      // Détection double-tap tactile pour recadrer automatiquement
+      if (e && e.pointerType === 'touch' && drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 12) {
+        const now = Date.now();
+        if (now - lastTapTs < 320) resetView();
+        lastTapTs = now;
+      }
+      drag = null;
     }
   };
-  canvas.addEventListener('pointerup', endPtr);
-  canvas.addEventListener('pointercancel', endPtr);
-  canvas.addEventListener('pointerleave', e => {
-    if (e.pointerType !== 'touch' && !mode) { VIEW.hoverX = null; VIEW.hoverY = null; requestDraw(); }
-  });
-  canvas.addEventListener('dblclick', resetView);
+  stage.addEventListener('pointerup', endPtr);
+  stage.addEventListener('pointercancel', endPtr);
+  stage.addEventListener('pointerleave', () => { VIEW.hoverX = null; VIEW.hoverY = null; requestDraw(); });
+  stage.addEventListener('dblclick', () => resetView());
 
+  $('#zoomInBtn').onclick = () => { VIEW.barCount = Math.max(18, VIEW.barCount * 0.78); requestDraw(); };
+  $('#zoomOutBtn').onclick = () => { if (K_EXEC) { VIEW.barCount = Math.min(K_EXEC.length + 40, VIEW.barCount * 1.28); requestDraw(); } };
+  $('#resetViewBtn').onclick = () => resetView();
   $('#zoomWhale10kBtn').onclick = () => {
-    if (!K_EXEC || !C_CACHE) return;
-    CH.walls = true; S.ch = CH; renderChartToolbar();
-    const n = K_EXEC.length;
-    const visFirst = Math.max(0, Math.floor((VIEW.endIdx || n - 1) - VIEW.barCount));
-    const visLast = Math.min(n - 1, Math.ceil(VIEW.endIdx || n - 1));
-    let rHi = -Infinity, rLo = Infinity;
-    for (let i = visFirst; i <= visLast; i++) {
-      if (K_EXEC[i].h > rHi) rHi = K_EXEC[i].h;
-      if (K_EXEC[i].l < rLo) rLo = K_EXEC[i].l;
+    if (!K_EXEC || !K_EXEC.length || !C_CACHE) return;
+    const midPx = OB_DATA ? OB_DATA.midPx : C_CACHE.L.c;
+    const rng = OB_DATA ? OB_DATA.rangeUsd : (midPx >= 12000 ? 10000 : midPx * 0.25);
+    const visStart = Math.max(0, Math.floor(VIEW.endIdx - VIEW.barCount));
+    const visEnd = Math.min(K_EXEC.length - 1, Math.ceil(VIEW.endIdx));
+    let rawHi = -Infinity, rawLo = Infinity;
+    for (let i = visStart; i <= visEnd; i++) {
+      if (K_EXEC[i].h > rawHi) rawHi = K_EXEC[i].h;
+      if (K_EXEC[i].l < rawLo) rawLo = K_EXEC[i].l;
     }
-    const baseSpan = Math.max(1, (rHi - rLo) * 1.15);
-    const curMid = (rHi + rLo) / 2;
-    const refMid = (OB_DATA && OB_DATA.midPx) || C_CACHE.L.c;
-    const targetSpan = ((OB_DATA && OB_DATA.rangeUsd) || 10000) * 2.12; // Affiche -10 000 $ à +10 000 $ d'un coup
+    const baseSpan = Math.max(1, (rawHi - rawLo) * 1.15);
+    const targetSpan = rng * 2.12;
     VIEW.autoScale = false;
     VIEW.priceScale = Math.max(0.25, Math.min(18, targetSpan / baseSpan));
-    VIEW.priceOffset = refMid - curMid;
+    VIEW.priceOffset = midPx - ((rawHi + rawLo) / 2);
+    CH.walls = true; S.ch = CH; save(); renderChartToolbar();
     requestDraw();
-    toast('Échelle verticale élargie à ±10 000 $ (murs Whales visibles) 🐋');
+    toast(`Vue Whales élargie : ±${f(rng, 0)} $ (${f(midPx - rng, 0)} $ ↔ ${f(midPx + rng, 0)} $)`);
   };
-  $('#zoomInBtn').onclick = () => { if (K_EXEC) { VIEW.barCount = Math.max(18, VIEW.barCount * 0.78); requestDraw(); } };
-  $('#zoomOutBtn').onclick = () => { if (K_EXEC) { VIEW.barCount = Math.min(K_EXEC.length + 40, VIEW.barCount * 1.28); requestDraw(); } };
-  $('#resetViewBtn').onclick = resetView;
-  if ($('#focusChartBtn')) $('#focusChartBtn').onclick = toggleChartFocusMode;
-  document.addEventListener('keydown', e => {
-    const tag = (e.target && e.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleChartFocusMode(); }
-    else if (e.key === 'Escape' && $('.desk').classList.contains('chart-focus')) toggleChartFocusMode();
-  });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => requestDraw()).observe(stage);
+  window.addEventListener('resize', () => requestDraw());
 })();
 
-/* --- AFFICHAGE DU TICKET D'ORDRE & DES 5 SIGNAUX --- */
-function effRisk(r0, e, s) {
-  return Math.min(r0, (S.cap * (S.lev || 5) / e) * Math.abs(e - s));
+/* --- AFFICHAGE DU RÉSULTAT (PANEL CONFLUENCE + TICKET D'ORDRE CLAIR) --- */
+function calcSizing(entry, sl, tp) {
+  const cap = +S.cap || 100000, riskPct = +S.risk || 0.5, lev = +S.lev || 5;
+  const dist = Math.abs(entry - sl);
+  const riskUsd = cap * (riskPct / 100);
+  const rawUnits = dist > 0 ? riskUsd / dist : 0;
+  const maxUnits = entry > 0 ? (cap * lev) / entry : rawUnits;
+  const capped = rawUnits > maxUnits && maxUnits > 0;
+  const units = capped ? maxUnits : rawUnits;
+  const rr = dist > 0 ? Math.abs(tp - entry) / dist : 0;
+  return { units, capped, riskUsd: units * dist, margin: entry > 0 ? (units * entry) / lev : 0, rr, gainUsd: units * Math.abs(tp - entry) };
 }
 
 function renderResult(res) {
+  if (!res) return;
   lastRes = res;
-  const sideObj = getActivePlan(res);
-  const isLong = sideObj.direction === 'LONG';
-  const tfLbl = res.tf || S.tf || '15m';
-  const eFvg = +(sideObj.entry_fvg || sideObj.entry);
-  const eOte = +(sideObj.entry_ote || eFvg);
-  const useOte = S.entryMode === 'ote' && eOte > 0; // FVG est TOUJOURS prioritaire par défaut ('fvg')
-  const e = useOte ? eOte : eFvg;
-  const sl = +sideObj.sl, tp = +sideObj.tp1, px = +sideObj.prix_actuel || e;
-
-  const dist = Math.abs(e - sl), rr = dist > 0 ? Math.abs(tp - e) / dist : 0;
-  const rrFvg = Math.abs(eFvg - sl) > 0 ? Math.abs(tp - eFvg) / Math.abs(eFvg - sl) : 0;
-  const rrOte = Math.abs(eOte - sl) > 0 ? Math.abs(tp - eOte) / Math.abs(eOte - sl) : 0;
-
-  const realRisk = effRisk(S.cap * S.risk / 100, e, sl);
-  const qty = dist > 0 ? realRisk / dist : 0;
-  const gainEst = realRisk * rr;
-  const unit = (res.pair || 'BTCUSDT').replace(/USDT|USD|EUR$/, '') || 'BTC';
-
-  const votes = Array.isArray(res.votes) ? res.votes : [];
-  const lC = votes.filter(v => v.etat === 'long').length;
-  const sC = votes.filter(v => v.etat === 'short').length;
-  const alignedCnt = isLong ? lC : sC;
+  const active = getActivePlan(res);
+  const isLong = active.direction === 'LONG';
+  const V = Array.isArray(active.votes) ? active.votes : [];
+  const lC = V.filter(v => v.etat === 'long').length;
+  const sC = V.filter(v => v.etat === 'short').length;
   const minReq = (S.strat && S.strat.minScore) || 4;
-  const minRrReq = (S.strat && S.strat.minRr) || 1.3;
-  const vSma = (votes.find(v => v.key === 'sma') || {}).etat;
-  const smaOk = !S.strat || !S.strat.reqSma || vSma === (isLong ? 'long' : 'short');
-  const scoreOk = alignedCnt >= minReq;
-  const fvgOk = sideObj.has_fvg !== false;
-  const entryCondOk = useOte ? (sideObj.ote_valid !== false) : fvgOk;
-  const rrOk = rr >= minRrReq;
-  const oprF = (S.strat && S.strat.oprFilter) || (S.strat && S.strat.oprOnly ? 'ACTIVE' : 'ALL');
-  const vOprObj = votes.find(v => v.key === 'opr') || {};
-  const oprAligned = vOprObj.etat === (isLong ? 'long' : 'short');
-  const oprScenLive = (C_CACHE && C_CACHE.oprSig && C_CACHE.oprSig.scenario) || '';
-  const oprFilterOk = oprF === 'ALL' ? true : oprF === 'ACTIVE' ? oprAligned : oprF === 'SCEN_A' ? (oprAligned && oprScenLive === 'A') : (oprAligned && oprScenLive === 'B');
-  const setupReady = scoreOk && smaOk && entryCondOk && rrOk && oprFilterOk;
+  const scoreDir = isLong ? lC : sC;
+  const hasFvg = active.has_fvg !== false;
+  const isStrict = active.strict_valid !== false;
 
-  let edgeBtns = '';
-  if (S.edge && res.plan_long && res.plan_short) {
-    const cur = activeEdgeSide || res.favori || res.direction;
-    edgeBtns = `<span style="display:inline-flex;gap:4px">
-      <button type="button" class="${cur === 'LONG' ? '' : 'sec'} sm" data-edge="LONG">🟢 Long${res.favori === 'LONG' ? ' ★' : ''}</button>
-      <button type="button" class="${cur === 'SHORT' ? '' : 'sec'} sm" data-edge="SHORT">🔴 Short${res.favori === 'SHORT' ? ' ★' : ''}</button>
-    </span>`;
-  }
+  const useOte = S.entryMode === 'ote' && +active.entry_ote > 0;
+  const eFvg = +(active.entry_fvg || active.entry);
+  const eOte = +(active.entry_ote || eFvg);
+  const activeEntry = useOte ? eOte : eFvg;
+  const activeTag = useOte ? 'OTE 70.5%' : 'FVG';
+  const setupReady = isStrict && activeEntry > 0;
 
-  const confPill = sideObj.fvg_ote_conf ? `<span class="pill-tag mono" style="color:var(--ote);border-color:var(--ote)">🔥 FVG+OTE</span>` : '';
-  const modeLbl = useOte ? 'Option 2 OTE' : '1A FVG ★';
-  const badgeCls = !setupReady ? 'wait' : (isLong ? 'long' : 'short');
-  const badgeTxt = setupReady
-    ? `${isLong ? '🟢 ACHAT LIMIT' : '🔴 VENTE LIMIT'} (${modeLbl}) · VALIDÉ (${alignedCnt}/5)`
-    : `⏸️ ATTENTE (${alignedCnt}/5 · Min ${minReq}/5 requis)`;
-
-  $('#execHeader').innerHTML = `
-    <span class="sig-badge ${badgeCls}">${badgeTxt}</span>
-    <span class="pill-tag mono">TF ${tfLbl} · RR 1:${f(rr, 2)}${S.strat && S.strat.beAt1R ? ' · BE +1R' : ''}</span>
-    ${confPill}
-    ${edgeBtns}
-  `;
-  $('#execHeader').querySelectorAll('[data-edge]').forEach(b => {
-    b.onclick = () => { activeEdgeSide = b.getAttribute('data-edge'); renderResult(res); };
-  });
-
-  const bindCopy = (id, lbl, val, mqId) => {
-    $(id).onclick = async () => {
-      flashCopied(id);
-      if (mqId) flashCopied(mqId);
-      try { await navigator.clipboard.writeText(String(val)); toast(`📋 ${lbl} copié : ${val} ✅`, 1450); } catch (err) {}
-    };
-  };
-
-  // Carte 1A : Entrée FVG (Principale / Prioritaire par défaut)
-  $('#kpiEntFvg').classList.toggle('active-ent', !useOte);
-  $('#fvgQualTag').textContent = sideObj.imp_fvg ? '★ Prio Imp.' : '★ Prio';
-  $('#valEnt').textContent = f(eFvg, 0) + ' $';
-  $('#subEnt').textContent = `${isLong ? 'Haut FVG' : 'Bas FVG'} · RR 1:${f(rrFvg, 2)}`;
-  $('#kpiEntFvg').onclick = async () => {
-    S.entryMode = 'fvg'; save(); renderResult(res);
-    flashCopied('#kpiEntFvg'); flashCopied('#mqFvgBtn');
-    try { await navigator.clipboard.writeText(String(eFvg)); toast(`📋 1A FVG copiée : ${f(eFvg, 0)} $ ✅`, 1450); } catch (err) {}
-  };
-
-  // Carte 1B : Option OTE Fibo (2e option d'entrée, non prioritaire)
-  $('#kpiEntOte').classList.toggle('active-ent', useOte);
-  $('#oteOptTag').textContent = sideObj.ote_valid !== false ? 'Opt. 2' : 'Hors zone';
-  $('#oteOptTag').style.opacity = sideObj.ote_valid !== false ? '1' : '0.55';
-  $('#valOte').textContent = f(eOte, 0) + ' $';
-  $('#subOte').textContent = `Fibo 70.5% · RR 1:${f(rrOte, 2)}`;
-  $('#kpiEntOte').onclick = async () => {
-    S.entryMode = 'ote'; save(); renderResult(res);
-    flashCopied('#kpiEntOte'); flashCopied('#mqOteBtn');
-    try { await navigator.clipboard.writeText(String(eOte)); toast(`📋 1B OTE copiée : ${f(eOte, 0)} $ ✅`, 1450); } catch (err) {}
-  };
-
-  $('#valSl').textContent = f(sl, 0) + ' $';
-  $('#subSl').textContent = `${isLong ? 'Swing Low ' : 'Swing High '}${tfLbl} (+coussin)`;
-  bindCopy('#kpiSl', 'SL', sl, '#mqSlBtn');
-
-  $('#valTp').textContent = f(tp, 0) + ' $';
-  $('#subTp').textContent = `${isLong ? 'Swing High ' : 'Swing Low '}${tfLbl} (+${f(gainEst, 0)} $)`;
-  bindCopy('#kpiTp', 'TP', tp, '#mqTpBtn');
-
-  $('#lblLot').textContent = `4. Lot ${unit} (${useOte ? 'Opt.2 OTE' : '1A FVG'})`;
-  $('#valLot').textContent = f(qty, 4);
-  $('#subLot').textContent = `Perte max -${f(realRisk, 0)} $ (x${S.lev || 5})`;
-  bindCopy('#kpiLot', `Lot ${unit}`, qty.toFixed(4), '#mqLotBtn');
-
-  if (setupReady) {
-    $('#actionHint').innerHTML = `✅ <b>Entrée active : ${useOte ? '1B Option OTE' : '1A FVG (Prioritaire)'} à ${f(e, 0)} $</b> (${f(qty, 4)} ${unit}) · 2e choix dispo : <b>${useOte ? '1A FVG ' + f(eFvg, 0) : '1B OTE ' + f(eOte, 0)} $</b>.`;
+  // En-tête Panneau Droit (Style Captain Trading)
+  $('#tfSwingBadge').textContent = `${active.tf.toUpperCase()} · STRICT ≥ ${minReq}/5 · ${useOte ? 'OPT.2 OTE' : 'PRIO FVG'}`;
+  const neutC = 5 - lC - sC;
+  if (sC > lC) {
+    $('#sigHeroTitle').textContent = 'SHORT';
+    $('#sigHeroTitle').style.color = 'var(--bad)';
+    $('#sigHeroLine').style.background = 'var(--bad)';
+  } else if (lC > sC) {
+    $('#sigHeroTitle').textContent = 'LONG';
+    $('#sigHeroTitle').style.color = 'var(--good)';
+    $('#sigHeroLine').style.background = 'var(--good)';
+  } else if (sC === 2 && lC === 2 && neutC === 1) {
+    // 2 Short, 2 Long, 1 Neutre : laisser le titre inchangé
   } else {
-    const reasons = [];
-    if (!scoreOk) reasons.push(`Confluence ${alignedCnt}/5 (strict ≥ ${minReq}/5 requis)`);
-    if (!smaOk) reasons.push('Contre SMA 200 (30m)');
-    if (!entryCondOk) reasons.push(useOte ? 'Zone OTE dépassée' : 'Pas de FVG fraîche non comblée');
-    if (!rrOk) reasons.push(`RR 1:${f(rr, 2)} < ${minRrReq}`);
-    if (!oprFilterOk) reasons.push(`Filtre OPR (${oprF}) non validé`);
-    $('#actionHint').innerHTML = `⏸️ <b>Ne pas forcer :</b> ${reasons.join(' · ')} (1A FVG : ${f(eFvg, 0)} $ · 1B OTE : ${f(eOte, 0)} $).`;
+    $('#sigHeroTitle').textContent = 'EN ATTENTE';
+    $('#sigHeroTitle').style.color = 'var(--warn)';
+    $('#sigHeroLine').style.background = 'var(--warn)';
   }
-
-  // Colonne droite : Résumé Captain Trading + 5 conditions
-  $('#tfSwingBadge').textContent = `1A FVG PRIO · 1B OTE OPT.2 · ≥ ${minReq}/5 (${tfLbl.toUpperCase()})`;
-  $('#sigHeroTitle').textContent = setupReady ? (isLong ? (useOte ? 'LONG OTE' : 'LONG FVG') : (useOte ? 'SHORT OTE' : 'SHORT FVG')) : 'EN ATTENTE';
-  $('#sigHeroTitle').style.color = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
-  $('#sigHeroLine').style.background = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
-
-
   $('#cntLong').textContent = lC;
   $('#cntShort').textContent = sC;
-  $('#cntNeut').textContent = Math.max(0, 5 - lC - sC);
-  renderCompactRing(votes);
+  $('#cntNeut').textContent = 5 - lC - sC;
+  renderCompactRing(V);
 
-  const vList = $('#votesList');
-  vList.innerHTML = '';
-  votes.forEach(v => {
-    const row = document.createElement('div');
-    row.className = 'v-row';
-    const tip = GLOSSARY_TIPS[v.key] || 'Critère Session Strategy';
-    const cls = v.etat === 'long' ? 'long' : v.etat === 'short' ? 'short' : '';
-    const txt = v.etat === 'long' ? '▲ Long' : v.etat === 'short' ? '▼ Short' : '• Neutre';
-    row.innerHTML = `
+  // Liste épurée des 5 conditions
+  $('#votesList').innerHTML = V.map(v => {
+    const lbl = v.etat === 'long' ? 'Long' : v.etat === 'short' ? 'Short' : 'Neutre';
+    const tip = GLOSSARY_TIPS[v.key] || '';
+    return `<div class="v-row">
       <div class="v-left">
-        <b>${v.cond || '?'} <i class="info-i" title="${tip}">i</i></b>
-        <span title="${v.note || ''}">${v.note || ''}</span>
+        <b>${v.cond} <i class="info-i" title="${tip}">?</i></b>
+        <span>${v.note || ''}</span>
       </div>
-      <span class="pill-tag ${cls} mono">${txt}</span>
-    `;
-    vList.append(row);
+      <span class="pill-tag ${v.etat === 'long' ? 'long' : v.etat === 'short' ? 'short' : ''}">${lbl}</span>
+    </div>`;
+  }).join('');
+
+  // En-tête & KPIs du Dock d'exécution en bas
+  const sl = +active.sl, tp = +active.tp1;
+  const rrFvg = +(Math.abs(tp - eFvg) / Math.max(1e-9, Math.abs(eFvg - sl))).toFixed(2);
+  const rrOte = +(Math.abs(tp - eOte) / Math.max(1e-9, Math.abs(eOte - sl))).toFixed(2);
+  const sz = calcSizing(activeEntry, sl, tp);
+  const unit = (active.pair || 'BTCUSDT').replace(/USDT|USD|EUR$/, '') || 'BTC';
+  const entryDec = eFvg > 100 ? 0 : 2;
+  const fmtEntry = v => f(v, entryDec);
+
+  let hdrHtml = '';
+  if (setupReady) {
+    hdrHtml = `<span class="sig-badge ${isLong ? 'long' : 'short'}">${isLong ? '🟢 ACHAT LIMIT' : '🔴 VENTE LIMIT'} · ${active.pair} (${scoreDir}/5)</span>`;
+    hdrHtml += `<span class="pill-tag long mono">✓ 1A FVG ${active.imp_fvg ? 'IMPULSIVE' : 'PROPRE'}</span>`;
+    if (active.fvg_ote_conf) hdrHtml += `<span class="opt2-tag">Confluence OTE</span>`;
+    hdrHtml += `<span class="mono" style="font-size:11px;color:var(--mut)">RR ${activeTag} <b>${f(sz.rr, 2)}</b></span>`;
+  } else {
+    hdrHtml = `<span class="sig-badge wait">⏳ EN ATTENTE (${scoreDir}/${minReq} req.)</span>`;
+    const miss = [];
+    if (scoreDir < minReq) miss.push(`Confluence ${scoreDir}/${minReq}`);
+    if (!hasFvg) miss.push('FVG absente');
+    if (active.sma_aligned === false) miss.push('Contre SMA200');
+    if (active.rr_ok === false) miss.push(`RR ${f(rrFvg, 2)} < ${(S.strat && S.strat.minRr) || 1.4}`);
+    hdrHtml += `<span class="mono" style="font-size:11px;color:var(--warn)">${miss.join(' · ')}</span>`;
+  }
+
+  if (S.edge && res.plan_long && res.plan_short) {
+    const pL = res.plan_long, pS = res.plan_short;
+    hdrHtml += `<span style="display:inline-flex;gap:4px;margin-left:6px">
+      <button type="button" class="sm ${isLong ? '' : 'sec'}" data-side="LONG">Long (RR ${pL.rr_fvg})</button>
+      <button type="button" class="sm ${!isLong ? '' : 'sec'}" data-side="SHORT">Short (RR ${pS.rr_fvg})</button>
+    </span>`;
+  }
+  $('#execHeader').innerHTML = hdrHtml;
+  $('#execHeader').querySelectorAll('[data-side]').forEach(b => {
+    b.onclick = () => { activeEdgeSide = b.getAttribute('data-side'); renderResult(lastRes); };
   });
 
-  const tkBox = $('#takeBox');
-  tkBox.style.display = 'flex';
-  const todayTrades = S.tr.filter(t => pp(t.id).d === pp(Date.now()).d);
-  const P = PLAN[S.prof || 'pf'];
-  const warnEl = $('#planWarn');
-  if (todayTrades.length >= P.trades) {
-    warnEl.textContent = `⚠️ Limite journalière atteinte (${todayTrades.length}/${P.trades} trades).`;
-    warnEl.style.color = 'var(--bad)';
-  } else if (!setupReady) {
-    warnEl.textContent = `⏸️ Conditions strictes non réunies (${alignedCnt}/5) — patience recommandée.`;
-    warnEl.style.color = 'var(--warn)';
-  } else {
-    warnEl.textContent = `✅ Setup Strict ${alignedCnt}/5 validé · FVG arrondie à 10 $ · Risque ${f(realRisk / S.cap * 100, 2)}%.`;
-    warnEl.style.color = 'var(--good)';
-  }
+  // Mise en évidence de l'entrée active (1A FVG par défaut, 1B OTE si cliquée)
+  $('#kpiEntFvg').classList.toggle('active-ent', !useOte);
+  $('#kpiEntOte').classList.toggle('active-ent', useOte);
+  $('#fvgQualTag').textContent = !useOte ? '★ Active' : '★ Prio';
+  $('#oteOptTag').textContent = useOte ? '✓ Active' : 'Opt. 2';
 
-  // Mise à jour du Mini-Ticket rapide (Mobile & Mode Focus) + Badge Signaux barre basse
-  if ($('#mqSigVal')) {
-    const mqSig = $('#mqSigVal');
-    mqSig.textContent = setupReady ? `${isLong ? '🟢 L' : '🔴 S'} ${alignedCnt}/5` : `⏸️ ${alignedCnt}/5`;
-    mqSig.style.color = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
-    $('#mqFvgVal').textContent = f(eFvg, 0) + '$';
-    $('#mqOteVal').textContent = f(eOte, 0) + '$';
-    $('#mqSlVal').textContent = f(sl, 0) + '$';
-    $('#mqTpVal').textContent = f(tp, 0) + '$';
-    $('#mqLotLbl').textContent = `Lot ${unit}`;
-    $('#mqLotVal').textContent = f(qty, 4);
+  // 1A. Entrée Principale FVG
+  $('#valEnt').textContent = fmtEntry(eFvg) + ' $';
+  $('#subEnt').textContent = hasFvg
+    ? `RR ${f(rrFvg, 2)} · ${active.imp_fvg ? 'FVG Impulsive' : 'Zone FVG'}${!useOte ? ' (Active)' : ''}`
+    : `Repli technique · RR ${f(rrFvg, 2)}`;
 
-    $('#mqSigBtn').onclick = () => switchMobileView('votes');
-    $('#mqFvgBtn').onclick = () => $('#kpiEntFvg').click();
-    $('#mqOteBtn').onclick = () => $('#kpiEntOte').click();
-    $('#mqSlBtn').onclick = () => $('#kpiSl').click();
-    $('#mqTpBtn').onclick = () => $('#kpiTp').click();
-    $('#mqLotBtn').onclick = () => $('#kpiLot').click();
-    $('#mqWhaleBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
-  }
-  const mBadge = $('#mobSigBadge');
-  if (mBadge) {
-    mBadge.textContent = `${alignedCnt}/5`;
-    mBadge.classList.toggle('ready', setupReady);
-  }
+  // 1B. 2e Option d'entrée : OTE Fibonacci 62%–79% (opt. 70.5%)
+  $('#valOte').textContent = fmtEntry(eOte) + ' $';
+  $('#subOte').textContent = active.ote_valid
+    ? `Fibo 70.5% · RR ${f(rrOte, 2)}${active.fvg_ote_conf ? ' (Conf.)' : ''}`
+    : `62%–79% · RR ${f(rrOte, 2)} (2e opt.)`;
 
-  const chk = $('#disciplineCheck'), saveBtn = $('#saveTradeBtn');
-  chk.checked = false; saveBtn.disabled = true;
-  chk.onchange = () => { saveBtn.disabled = !chk.checked; };
-  saveBtn.onclick = () => {
-    S.tr.push({ id: Date.now(), dir: sideObj.direction, pair: res.pair || 'BTCUSDT', tf: tfLbl, e, sl, tp, risk: realRisk, rr, st: 'open' });
-    S.xp = (S.xp || 0) + 25;
-    chk.checked = false; saveBtn.disabled = true;
-    save(); renderHUD();
-    toast('Ordre enregistré dans le Journal ✅');
-    if (window.innerWidth <= 767) switchMobileView('journal');
-    else switchRightTab('journal');
+  $('#valSl').textContent = f(sl, 1) + ' $';
+  $('#subSl').textContent = `-${f(Math.abs(activeEntry - sl) / activeEntry * 100, 2)}% (Swing ${isLong ? 'Low' : 'High'})`;
+  $('#valTp').textContent = f(tp, 1) + ' $';
+  $('#subTp').textContent = `+${f(Math.abs(tp - activeEntry) / activeEntry * 100, 2)}% (Swing ${isLong ? 'High' : 'Low'})`;
+  $('#lblLot').textContent = `4. Lot ${unit} (${activeTag})`;
+  $('#valLot').textContent = f(sz.units, 4) + ' ' + unit;
+  $('#subLot').textContent = `Risque ${f(sz.riskUsd, 0)} $ → Gain +${f(sz.gainUsd, 0)} $`;
+
+  const distPct = Math.abs(activeEntry - active.prix_actuel) / active.prix_actuel * 100;
+  $('#actionHint').innerHTML = setupReady
+    ? `✅ Plan <b>${activeTag}</b> prêt (${scoreDir}/5) · <b>${activeEntry > active.prix_actuel ? 'Attend rebond' : 'Attend repli'}</b> de <b>${f(distPct, 2)}%</b> vers <b>${fmtEntry(activeEntry)} $</b>.`
+    : `⏳ <b>En attente</b> · La <b>FVG (${fmtEntry(eFvg)} $)</b> est l'entrée principale (<b>OTE ${fmtEntry(eOte)} $</b> en 2e option).`;
+
+  // Validation journal
+  $('#takeBox').style.display = 'flex';
+  const todayCnt = (S.tr || []).filter(t => pp(t.t).d === pp(Date.now()).d).length;
+  const maxDay = (PLAN[S.prof] || PLAN.pf).trades;
+  $('#planWarn').innerHTML = setupReady
+    ? (todayCnt >= maxDay ? `<span style="color:var(--bad)">⚠️ Limite atteinte (${todayCnt}/${maxDay} aujourd'hui)</span>` : `<span style="color:var(--good)">✓ ${active.direction} [${activeTag}] ${scoreDir}/5 · ${todayCnt}/${maxDay} trades aujourd'hui</span>`)
+    : `<span style="color:var(--warn)">⏳ Setup hors règle stricte (${scoreDir}/${minReq}) — attendre ≥ ${minReq}/5 + FVG</span>`;
+  $('#saveTradeBtn').textContent = `Valider ${active.direction} [${activeTag}] au journal ↵`;
+
+  const copyVal = async (val, lbl, elSel) => {
+    try {
+      await navigator.clipboard.writeText(String(val));
+      toast(`${lbl} copié : ${val} ✅`);
+      if (elSel) flashCopied(elSel);
+    } catch (e) { toast(`${lbl} : ${val}`); }
   };
+  $('#kpiEntFvg').onclick = () => {
+    S.entryMode = 'fvg'; save();
+    renderResult(lastRes); renderMarketInfo();
+    copyVal(eFvg, '1A. Entrée FVG (Principale)', '#kpiEntFvg');
+  };
+  $('#kpiEntOte').onclick = () => {
+    S.entryMode = 'ote'; save();
+    renderResult(lastRes); renderMarketInfo();
+    copyVal(eOte, '1B. Option OTE 70.5%', '#kpiEntOte');
+  };
+  $('#kpiSl').onclick = () => copyVal(sl.toFixed(1), 'Stop Loss', '#kpiSl');
+  $('#kpiTp').onclick = () => copyVal(tp.toFixed(1), 'Take Profit', '#kpiTp');
+  $('#kpiLot').onclick = () => copyVal(sz.units.toFixed(4), `Taille de lot (${activeTag})`, '#kpiLot');
 
+  // Synchronisation du bandeau Quick-Ticket & des badges Mobile
+  const mqSigVal = $('#mqSigVal');
+  if (mqSigVal) {
+    if (setupReady) {
+      mqSigVal.textContent = `${isLong ? 'LONG' : 'SHORT'} ${scoreDir}/5`;
+      mqSigVal.style.color = isLong ? 'var(--good)' : 'var(--bad)';
+    } else {
+      mqSigVal.textContent = `WAIT ${scoreDir}/${minReq}`;
+      mqSigVal.style.color = 'var(--warn)';
+    }
+    $('#mqFvgVal').textContent = fmtEntry(eFvg);
+    $('#mqOteVal').textContent = fmtEntry(eOte);
+    $('#mqSlVal').textContent = f(sl, 0);
+    $('#mqTpVal').textContent = f(tp, 0);
+    $('#mqLotLbl').textContent = `Lot ${unit}`;
+    $('#mqLotVal').textContent = f(sz.units, 3);
+    $('#mqFvgBtn').onclick = () => { S.entryMode = 'fvg'; save(); renderResult(lastRes); renderMarketInfo(); copyVal(eFvg, '1A. Entrée FVG', '#mqFvgBtn'); };
+    $('#mqOteBtn').onclick = () => { S.entryMode = 'ote'; save(); renderResult(lastRes); renderMarketInfo(); copyVal(eOte, '1B. Option OTE', '#mqOteBtn'); };
+    $('#mqSlBtn').onclick = () => copyVal(sl.toFixed(1), 'Stop Loss', '#mqSlBtn');
+    $('#mqTpBtn').onclick = () => copyVal(tp.toFixed(1), 'Take Profit', '#mqTpBtn');
+    $('#mqLotBtn').onclick = () => copyVal(sz.units.toFixed(4), `Lot (${activeTag})`, '#mqLotBtn');
+    $('#mqSigBtn').onclick = () => applyMobileView('votes');
+    $('#mqWhaleBtn').onclick = () => openWhaleModal();
+  }
+  const mobSigBadge = $('#mobSigBadge');
+  if (mobSigBadge) {
+    mobSigBadge.textContent = `${scoreDir}/5`;
+    mobSigBadge.classList.toggle('ready', setupReady);
+  }
+
+  renderMarketInfo();
   requestDraw();
 }
 
-/* --- HUD & JOURNAL --- */
-function renderHUD() {
-  $('#capTop').textContent = f(S.cap, 0) + ' $';
-  $('#riskTop').textContent = f(S.risk, 2) + '%';
-  if ($('#capTopMob')) $('#capTopMob').textContent = f(S.cap, 0) + ' $';
-  if ($('#riskTopMob')) $('#riskTopMob').textContent = f(S.risk, 2) + '%';
-  $('#edgeToggle').checked = !!S.edge;
-  $$('#tfPills .tf-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-tf') === (S.tf || '15m')));
+/* --- MOTEUR DE BACKTEST HISTORIQUE SANS BIAIS (FVG + STRICT ≥ 4/5) + SUGGESTIONS --- */
+function getTfMs(iv) {
+  return { '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 }[iv] || 9e5;
+}
 
-  $('#capInput').value = S.cap;
-  $('#riskInput').value = S.risk;
-  $('#levInput').value = S.lev || 5;
-  $('#profInput').value = S.prof || 'pf';
+async function fetchKlinesPaginated(sym, iv, totalTarget = 5000, onProgress) {
+  const s = (sym || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
+  const need = Math.max(1000, Math.min(30000, Math.round(totalTarget / 1000) * 1000));
+  const pages = Math.ceil(need / 1000);
+  const byTime = new Map();
+  let endTime = null;
 
-  $('#jrCount').textContent = S.tr.length;
-  if ($('#mobJrBadge')) $('#mobJrBadge').textContent = S.tr.length;
-  const closed = S.tr.filter(t => t.st !== 'open');
-  const wins = closed.filter(t => t.st === 'tp').length;
-  $('#winrateBadge').textContent = closed.length ? `Winrate ${Math.round(wins / closed.length * 100)}% (${wins}/${closed.length})` : 'Aucun trade clos';
-
-  const jList = $('#journalList');
-  jList.innerHTML = '';
-  if (!S.tr.length) {
-    jList.innerHTML = '<div style="color:var(--mut);text-align:center;padding:22px 8px;font-size:12px">Aucun ordre enregistré pour le moment.</div>';
-    return;
-  }
-  S.tr.slice().reverse().forEach(t => {
-    const d = document.createElement('div');
-    d.className = 'j-card';
-    const stMap = { open: ['En cours', ''], tp: ['✅ TP', 'long'], sl: ['❌ SL', 'short'], be: ['➖ BE', ''] }[t.st] || ['En cours', ''];
-    d.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'}">${t.dir} ${t.pair || ''} (${t.tf || '15m'})</b>
-        <span class="pill-tag ${stMap[1]} mono">${stMap[0]}</span>
-      </div>
-      <div class="mono" style="font-size:11px;color:var(--mut)">Limit ${f(t.e, 0)} · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
-    `;
-    if (t.st === 'open') {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:5px;margin-top:3px';
-      [['tp', '✅ TP'], ['sl', '❌ SL'], ['be', '➖ BE']].forEach(([k, lbl]) => {
-        const b = document.createElement('button');
-        b.className = 'sec sm mono'; b.style.flex = '1'; b.textContent = lbl;
-        b.onclick = () => {
-          t.st = k;
-          if (k === 'tp') S.cap += t.risk * t.rr;
-          else if (k === 'sl') S.cap -= t.risk;
-          save(); renderHUD();
-          toast('Résultat mis à jour ✅');
-        };
-        row.append(b);
-      });
-      d.append(row);
+  for (let p = 0; p < pages; p++) {
+    const etParam = endTime ? `&endTime=${endTime}` : '';
+    const q = `/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=${encodeURIComponent(iv)}&limit=1000${etParam}`;
+    const urls = ['https://data-api.binance.vision' + q, 'https://api.binance.com' + q];
+    let chunk = null;
+    for (const u of urls) {
+      const j = await safeBinanceJson(u);
+      if (j) {
+        const parsed = parseK(j);
+        if (parsed && parsed.length) { chunk = parsed; break; }
+      }
     }
-    jList.append(d);
+    if (!chunk || !chunk.length) break;
+    chunk.forEach(b => byTime.set(b.t, b));
+    endTime = chunk[0].t - 1;
+    if (onProgress) onProgress(byTime.size, need);
+    if (chunk.length < 1000) break;
+    // Petite pause anti-rate-limit lors du chargement des gros historiques (10k–30k bougies)
+    if (p + 1 < pages) await new Promise(r => setTimeout(r, 85));
+  }
+  return [...byTime.values()].sort((a, b) => a.t - b.t);
+}
+
+function precomputeBacktestContext(K, k30, k1d) {
+  const n = K.length;
+  if (n < 120) return null;
+  const dt = n > 1 ? K[1].t - K[0].t : 9e5;
+  const dtMin = Math.max(1, Math.round(dt / 60000));
+  const P = K.map(k => pp(k.t));
+
+  // ATR 14
+  const atrArr = new Float64Array(n);
+  let trSum = 0;
+  for (let i = 0; i < n; i++) {
+    const tr = i === 0 ? (K[i].h - K[i].l) : Math.max(K[i].h - K[i].l, Math.abs(K[i].h - K[i - 1].c), Math.abs(K[i].l - K[i - 1].c));
+    trSum += tr;
+    if (i >= 14) {
+      const pTr = Math.max(K[i - 14].h - K[i - 14].l, Math.abs(K[i - 14].h - K[i - 15 >= 0 ? i - 15 : 0].c), Math.abs(K[i - 14].l - K[i - 15 >= 0 ? i - 15 : 0].c));
+      trSum -= pTr;
+      atrArr[i] = trSum / 14;
+    } else atrArr[i] = trSum / (i + 1);
+  }
+
+  // SMA 200 (30m) étendue sur tout l'historique chargé
+  const smaObj = buildSma200Series30m(k30, K);
+  const smaArr = new Float64Array(n);
+  let pS = 0;
+  for (let i = 0; i < n; i++) {
+    while (pS + 1 < smaObj.pts.length && smaObj.pts[pS + 1].t <= K[i].t) pS++;
+    smaArr[i] = smaObj.pts[pS] ? smaObj.pts[pS].v : 0;
+  }
+
+  // Jours Paris pré-calculés : open 00h, high/low de la veille, Asie 00h–08h, OPR London (09h45–10h) & OPR NY (15h30–15h45)
+  const dayStats = new Map();
+  for (let i = 0; i < n; i++) {
+    const d = P[i].d, m = P[i].m, b = K[i];
+    if (!dayStats.has(d)) dayStats.set(d, { o: b.o, h: b.h, l: b.l, c: b.c, asHi: -Infinity, asLo: Infinity, oprLdnHi: -Infinity, oprLdnLo: Infinity, oprNyHi: -Infinity, oprNyLo: Infinity });
+    const st = dayStats.get(d);
+    if (b.h > st.h) st.h = b.h;
+    if (b.l < st.l) st.l = b.l;
+    st.c = b.c;
+    if (m >= 0 && m < 480) { if (b.h > st.asHi) st.asHi = b.h; if (b.l < st.asLo) st.asLo = b.l; }
+    if (m < 600 && m + dtMin > 585) { if (b.h > st.oprLdnHi) st.oprLdnHi = b.h; if (b.l < st.oprLdnLo) st.oprLdnLo = b.l; }
+    if (m < 945 && m + dtMin > 930) { if (b.h > st.oprNyHi) st.oprNyHi = b.h; if (b.l < st.oprNyLo) st.oprNyLo = b.l; }
+  }
+  const dayKeys = [...dayStats.keys()].sort();
+  const dailyBiasByDay = new Map();
+  for (let di = 0; di < dayKeys.length; di++) {
+    let b = 0;
+    if (di >= 2) {
+      const d1 = dayStats.get(dayKeys[di - 1]), d0 = dayStats.get(dayKeys[di - 2]);
+      if (d1.c > d0.h) b = 1;
+      else if (d1.c < d0.l) b = -1;
+      else if (d1.h > d0.h && d1.l < d0.l) b = 0;
+      else if (d1.h > d0.h) b = -1;
+      else if (d1.l < d0.l) b = 1;
+      else b = d0.c >= d0.o ? 1 : -1;
+    }
+    dailyBiasByDay.set(dayKeys[di], b);
+  }
+
+  // Swings causaux + État OPR Scénario A (Breakout) / B (Sweep) avec resets à 13h00 et 23h00
+  const swLookback = Math.max(24, Math.min(72, Math.round(60 / (dtMin / 15))));
+  const minScanIdx = Math.max(85, Math.min(200, Math.floor(n * 0.08)));
+  const candidates = [];
+  let lastDay = '', aftLo = Infinity, aftHi = -Infinity;
+  let ldnSwLo = false, ldnSwHi = false, ldnLastSw = 0;
+  let nySwLo = false, nySwHi = false, nyLastSw = 0;
+
+  for (let i = 1; i < n - 6; i++) {
+    const k = K[i], p = P[i], d = p.d;
+    if (d !== lastDay) {
+      lastDay = d; aftLo = Infinity; aftHi = -Infinity;
+      ldnSwLo = false; ldnSwHi = false; ldnLastSw = 0;
+      nySwLo = false; nySwHi = false; nyLastSw = 0;
+    }
+    const ds = dayStats.get(d);
+    if (p.m >= 480) { if (k.l < aftLo) aftLo = k.l; if (k.h > aftHi) aftHi = k.h; }
+
+    // Suivi causal des Sweeps OPR London (10h00–13h00) & OPR NY (15h45–23h00)
+    let v5 = 0, oprScen = 'NONE';
+    if (p.m >= 600 && p.m < 780 && isFinite(ds.oprLdnHi) && isFinite(ds.oprLdnLo)) {
+      const midL = (ds.oprLdnHi + ds.oprLdnLo) / 2;
+      if (k.l < ds.oprLdnLo) { ldnSwLo = true; ldnLastSw = 1; }
+      if (k.h > ds.oprLdnHi) { ldnSwHi = true; ldnLastSw = -1; }
+      if (k.c > ds.oprLdnHi) { v5 = 1; oprScen = 'A'; }
+      else if (k.c < ds.oprLdnLo) { v5 = -1; oprScen = 'A'; }
+      else if (ldnSwLo && (ldnLastSw === 1 || !ldnSwHi) && k.c > ds.oprLdnLo) { v5 = 1; oprScen = 'B'; }
+      else if (ldnSwHi && (ldnLastSw === -1 || !ldnSwLo) && k.c < ds.oprLdnHi) { v5 = -1; oprScen = 'B'; }
+      else if (ldnSwLo && ldnSwHi) { v5 = k.c > midL ? 1 : -1; oprScen = 'B'; }
+    } else if (p.m >= 945 && p.m < 1380 && isFinite(ds.oprNyHi) && isFinite(ds.oprNyLo)) {
+      const midN = (ds.oprNyHi + ds.oprNyLo) / 2;
+      if (k.l < ds.oprNyLo) { nySwLo = true; nyLastSw = 1; }
+      if (k.h > ds.oprNyHi) { nySwHi = true; nyLastSw = -1; }
+      if (k.c > ds.oprNyHi) { v5 = 1; oprScen = 'A'; }
+      else if (k.c < ds.oprNyLo) { v5 = -1; oprScen = 'A'; }
+      else if (nySwLo && (nyLastSw === 1 || !nySwHi) && k.c > ds.oprNyLo) { v5 = 1; oprScen = 'B'; }
+      else if (nySwHi && (nyLastSw === -1 || !nySwLo) && k.c < ds.oprNyHi) { v5 = -1; oprScen = 'B'; }
+      else if (nySwLo && nySwHi) { v5 = k.c > midN ? 1 : -1; oprScen = 'B'; }
+    }
+
+    if (i < minScanIdx) continue;
+    const atr = atrArr[i] || (k.c * 0.004);
+    const minGap = Math.max(k.c * 0.00028, atr * 0.10);
+    const minBody = atr * 0.35;
+
+    // Détection FVG d'impulsion fraîche sur la bougie i
+    const bullGap = K[i].l - K[i - 2].h;
+    const bearGap = K[i - 2].l - K[i].h;
+    const bullImp = bullGap >= minGap && (K[i - 1].c - K[i - 1].o) >= minBody;
+    const bearImp = bearGap >= minGap && (K[i - 1].o - K[i - 1].c) >= minBody;
+    if (!bullImp && !bearImp) continue;
+
+    // Votes des 5 conditions à la clôture de la bougie i (zéro biais futur)
+    const v1 = smaArr[i] > 0 ? (k.c > smaArr[i] ? 1 : -1) : 0;
+    const v2 = dailyBiasByDay.get(d) || 0;
+    const v3 = k.c >= ds.o ? 1 : -1;
+    const v4 = (isFinite(ds.asLo) && aftLo < ds.asLo && k.c > ds.asLo) ? 1 : ((isFinite(ds.asHi) && aftHi > ds.asHi && k.c < ds.asHi) ? -1 : 0);
+    const lC = (v1 === 1) + (v2 === 1) + (v3 === 1) + (v4 === 1) + (v5 === 1);
+    const sC = (v1 === -1) + (v2 === -1) + (v3 === -1) + (v4 === -1) + (v5 === -1);
+
+    // Major Swings passés jusqu'à i
+    let swHi = -Infinity, swLo = Infinity;
+    for (let j = Math.max(0, i - swLookback); j < i; j++) {
+      if (K[j].h > swHi) swHi = K[j].h;
+      if (K[j].l < swLo) swLo = K[j].l;
+    }
+    const slBuf = atr * 0.12;
+
+    if (bullImp && lC >= 4) {
+      const fvgE = roundEntry10(K[i].l);
+      const sl = +(swLo - slBuf).toFixed(1);
+      const tp = +(swHi > fvgE + atr * 0.6 ? swHi : fvgE + Math.max(atr * 2.2, (fvgE - sl) * 1.6)).toFixed(1);
+      const leg = Math.max(atr * 1.2, k.h - swLo);
+      const oteE = roundEntry10(k.h - leg * 0.705);
+      candidates.push({ i, t: k.t, dm: p.dm, hm: p.hm, dir: 'LONG', score: lC, smaOk: v1 === 1, oprOk: v5 === 1, oprScen: v5 === 1 ? oprScen : 'NONE', fvgE, oteE, sl, tp, atr });
+    } else if (bearImp && sC >= 4) {
+      const fvgE = roundEntry10(K[i].h);
+      const sl = +(swHi + slBuf).toFixed(1);
+      const tp = +(swLo < fvgE - atr * 0.6 ? swLo : fvgE - Math.max(atr * 2.2, (sl - fvgE) * 1.6)).toFixed(1);
+      const leg = Math.max(atr * 1.2, swHi - k.l);
+      const oteE = roundEntry10(k.l + leg * 0.705);
+      candidates.push({ i, t: k.t, dm: p.dm, hm: p.hm, dir: 'SHORT', score: sC, smaOk: v1 === -1, oprOk: v5 === -1, oprScen: v5 === -1 ? oprScen : 'NONE', fvgE, oteE, sl, tp, atr });
+    }
+  }
+  return { K, n, candidates };
+}
+
+function evalBacktestWithConfig(ctx, cfg) {
+  if (!ctx) return null;
+  const { K, n, candidates } = ctx;
+  const minScore = Math.max(4, cfg.minScore || 4);
+  const minRr = cfg.minRr != null ? cfg.minRr : 1.4;
+  const maxWait = cfg.maxWait || 16;
+  const riskUsd = (+S.cap || 100000) * ((+S.risk || 0.5) / 100);
+  const trades = [];
+  let busyUntil = -1;
+
+  for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+    const cd = candidates[cIdx];
+    if (cd.i <= busyUntil) continue;
+    if (cd.score < minScore) continue;
+    if (cfg.reqSma && !cd.smaOk) continue;
+    const oprFilt = cfg.oprFilter || (cfg.oprOnly ? 'ALL' : 'OFF');
+    if (oprFilt === 'ALL' && !cd.oprOk) continue;
+    if (oprFilt === 'A' && !(cd.oprOk && cd.oprScen === 'A')) continue;
+    if (oprFilt === 'B' && !(cd.oprOk && cd.oprScen === 'B')) continue;
+    if (cfg.dirFilter === 'LONG' && cd.dir !== 'LONG') continue;
+    if (cfg.dirFilter === 'SHORT' && cd.dir !== 'SHORT') continue;
+
+    // FVG prioritaire par défaut (ne bascule sur OTE que si testé explicitement)
+    const entry = cfg.entrySource === 'ote' ? cd.oteE : cd.fvgE;
+    const isLong = cd.dir === 'LONG';
+    if (isLong ? (entry <= cd.sl || cd.tp <= entry) : (entry >= cd.sl || cd.tp >= entry)) continue;
+    const riskDist = Math.abs(entry - cd.sl);
+    if (riskDist < cd.atr * 0.25) continue;
+    const rr = Math.abs(cd.tp - entry) / riskDist;
+    if (rr < minRr) continue;
+
+    // Attente réaliste du remplissage de l'ordre Limit
+    let fillIdx = -1;
+    const wEnd = Math.min(n - 2, cd.i + maxWait);
+    for (let j = cd.i + 1; j <= wEnd; j++) {
+      if (isLong ? (K[j].l <= entry) : (K[j].h >= entry)) { fillIdx = j; break; }
+    }
+    if (fillIdx < 0) continue;
+
+    // Simulation sortie (SL / Break-Even +1R / TP)
+    let curSl = cd.sl, beMoved = false, res = null, exitIdx = fillIdx, rMult = 0;
+    const mEnd = Math.min(n - 1, fillIdx + 120);
+    for (let j = fillIdx + 1; j <= mEnd; j++) {
+      const hitSl = isLong ? (K[j].l <= curSl) : (K[j].h >= curSl);
+      const hitTp = isLong ? (K[j].h >= cd.tp) : (K[j].l <= cd.tp);
+      if (hitSl) { res = beMoved ? 'BE' : 'LOSS'; rMult = beMoved ? 0 : -1; exitIdx = j; break; }
+      if (hitTp) { res = 'WIN'; rMult = +rr.toFixed(2); exitIdx = j; break; }
+      if (cfg.beAt1R && !beMoved) {
+        if (isLong ? (K[j].h >= entry + riskDist) : (K[j].l <= entry - riskDist)) {
+          curSl = entry; beMoved = true;
+        }
+      }
+    }
+    if (!res) continue;
+
+    busyUntil = exitIdx;
+    trades.push({
+      sigIdx: cd.i, fillIdx, exitIdx, t: cd.t, dm: cd.dm, hm: cd.hm,
+      dir: cd.dir, score: cd.score, entryType: cfg.entrySource === 'ote' ? 'OTE' : 'FVG',
+      entry, sl: cd.sl, tp: cd.tp, rr: +rr.toFixed(2), res, rMult, pnl: +(rMult * riskUsd).toFixed(0),
+      oprScen: cd.oprScen
+    });
+  }
+
+  let eq = 0, peak = 0, maxDd = 0, gSum = 0, lSum = 0;
+  const eqPts = [0];
+  trades.forEach(t => {
+    eq += t.pnl; eqPts.push(eq);
+    if (eq > peak) peak = eq;
+    if (peak - eq > maxDd) maxDd = peak - eq;
+    if (t.rMult > 0) gSum += t.rMult;
+    else if (t.rMult < 0) lSum += Math.abs(t.rMult);
   });
+  const wins = trades.filter(t => t.res === 'WIN').length;
+  const losses = trades.filter(t => t.res === 'LOSS').length;
+  const bes = trades.filter(t => t.res === 'BE').length;
+  const dec = wins + losses;
+  const totalR = trades.reduce((a, b) => a + b.rMult, 0);
+  const pf = lSum > 0 ? +(gSum / lSum).toFixed(2) : (gSum > 0 ? 9.99 : 0);
+  const expR = trades.length ? +(totalR / trades.length).toFixed(2) : 0;
+  const avgRr = trades.length ? +(trades.reduce((a, b) => a + b.rr, 0) / trades.length).toFixed(2) : 0;
+  return { trades, wins, losses, bes, wr: dec ? Math.round((wins / dec) * 100) : 0, netPnl: eq, totalR: +totalR.toFixed(2), pf, expR, avgRr, maxDd, eqPts, barsCount: n };
+}
+
+function generateBtSuggestions(ctx, curCfg, curRes) {
+  const candidatesCfg = [
+    { label: 'Passer au strict 5/5 parfait', patch: { minScore: 5 }, why: 'Ne prend que les alignements parfaits des 5 conditions.' },
+    { label: 'Exiger SMA 200 (30m) alignée', patch: { reqSma: true }, why: 'Évite les contre-tendances face à la moyenne institutionnelle.' },
+    { label: 'Exiger un OPR actif (A ou B)', patch: { oprOnly: true, oprFilter: 'ALL' }, why: 'Filtre les entrées hors impulsions London/NY.' },
+    { label: 'OPR Scén. A seul (Breakout)', patch: { oprOnly: true, oprFilter: 'A' }, why: 'Conserve uniquement les cassures clôturées hors OPR.' },
+    { label: 'OPR Scén. B seul (Sweep)', patch: { oprOnly: true, oprFilter: 'B' }, why: 'Conserve uniquement les mèches Sweep + réintégration OPR.' },
+    { label: 'Activer Break-Even à +1R', patch: { beAt1R: true }, why: 'Sécurise le trade au prix d’entrée après +1R.' },
+    { label: 'Monter RR min à 1.8', patch: { minRr: 1.8 }, why: 'Écarte les setups avec potentiel trop court.' },
+    { label: 'Monter RR min à 2.0', patch: { minRr: 2.0 }, why: 'Vise uniquement les grands ratios gain/risque.' },
+    { label: 'Assouplir RR min à 1.2', patch: { minRr: 1.2 }, why: 'Capte davantage de setups rapides en range.' },
+    { label: 'Filtrer LONG uniquement', patch: { dirFilter: 'LONG' }, why: 'Si le marché surperforme nettement à l’achat.' },
+    { label: 'Filtrer SHORT uniquement', patch: { dirFilter: 'SHORT' }, why: 'Si le marché surperforme nettement à la vente.' }
+  ];
+
+  const sugs = [];
+  candidatesCfg.forEach(c => {
+    const nextCfg = Object.assign({}, curCfg, c.patch);
+    // Ignore si le paramètre est déjà identique
+    if (Object.keys(c.patch).every(k => nextCfg[k] === curCfg[k])) return;
+    const r = evalBacktestWithConfig(ctx, nextCfg);
+    if (!r || r.trades.length < 3) return;
+    const deltaR = +(r.totalR - curRes.totalR).toFixed(2);
+    const deltaWr = r.wr - curRes.wr;
+    if (deltaR > 0.4 || (deltaWr >= 6 && r.totalR >= curRes.totalR - 0.5)) {
+      sugs.push({ label: c.label, patch: c.patch, why: c.why, deltaR, deltaWr, wr: r.wr, totalR: r.totalR, count: r.trades.length });
+    }
+  });
+
+  // Recherche du meilleur duo de réglages si gain supplémentaire fort
+  return sugs.sort((a, b) => (b.deltaR * 2 + b.deltaWr * 0.2) - (a.deltaR * 2 + a.deltaWr * 0.2)).slice(0, 3);
+}
+
+function renderBtRulesBar() {
+  const bar = $('#btRulesBar');
+  if (!bar) return;
+  const st = S.strat;
+  const oprF = st.oprFilter || (st.oprOnly ? 'ALL' : 'OFF');
+  const pills = [
+    { key: 'minScore', lbl: `🔒 Min ${st.minScore}/5`, locked: true, tip: 'Strict 4/5 minimum verrouillé — cliquer pour basculer 4/5 ↔ 5/5' },
+    { key: 'reqSma', lbl: st.reqSma ? '✓ SMA200' : 'SMA200', on: st.reqSma },
+    { key: 'oprFilter', lbl: oprF === 'A' ? '✓ OPR: Scén.A' : oprF === 'B' ? '✓ OPR: Scén.B' : oprF === 'ALL' ? '✓ OPR: A/B' : 'OPR: Tous', on: oprF !== 'OFF' },
+    { key: 'beAt1R', lbl: st.beAt1R ? '✓ BE +1R' : 'BE +1R', on: st.beAt1R },
+    { key: 'minRr', lbl: `RR ≥ ${st.minRr}`, on: st.minRr >= 1.4 },
+    { key: 'dirFilter', lbl: st.dirFilter === 'BOTH' ? 'L+S' : st.dirFilter, on: st.dirFilter !== 'BOTH' }
+  ];
+  bar.innerHTML = pills.map(p => `<span class="r-pill ${p.locked ? 'locked' : p.on ? 'on' : ''}" data-rkey="${p.key}" title="${p.tip || ''}">${p.lbl}</span>`).join('');
+  bar.querySelectorAll('[data-rkey]').forEach(el => {
+    el.onclick = () => {
+      const k = el.getAttribute('data-rkey');
+      if (k === 'minScore') st.minScore = st.minScore === 4 ? 5 : 4;
+      else if (k === 'reqSma') st.reqSma = !st.reqSma;
+      else if (k === 'oprFilter') {
+        const cur = st.oprFilter || (st.oprOnly ? 'ALL' : 'OFF');
+        const next = cur === 'OFF' ? 'ALL' : cur === 'ALL' ? 'A' : cur === 'A' ? 'B' : 'OFF';
+        st.oprFilter = next; st.oprOnly = next !== 'OFF';
+      }
+      else if (k === 'beAt1R') st.beAt1R = !st.beAt1R;
+      else if (k === 'minRr') st.minRr = st.minRr < 1.4 ? 1.4 : st.minRr < 1.8 ? 1.8 : st.minRr < 2.2 ? 2.2 : 1.2;
+      else if (k === 'dirFilter') st.dirFilter = st.dirFilter === 'BOTH' ? 'LONG' : st.dirFilter === 'LONG' ? 'SHORT' : 'BOTH';
+      save();
+      if (K_EXEC && K_EXEC.length > 5) {
+        renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+        renderBacktestUI();
+      }
+    };
+  });
+}
+
+function renderBacktestUI() {
+  if (!K_EXEC || K_EXEC.length < 120) return;
+  renderBtRulesBar();
+  const ctx = precomputeBacktestContext(K_EXEC, K_30M, K_1D);
+  if (!ctx) return;
+  const res = evalBacktestWithConfig(ctx, S.strat);
+  BT_RES = res;
+
+  const p0 = pp(K_EXEC[0].t), p1 = pp(K_EXEC[K_EXEC.length - 1].t);
+  $('#btPeriodLbl').innerHTML = `<b>${res.barsCount.toLocaleString('fr-FR')}</b> bougies (${p0.dm} → ${p1.dm} FR) · <b>${res.trades.length}</b> trades FVG exécutés`;
+  $('#btWinrate').textContent = `${res.wr}%`;
+  $('#btWinrate').style.color = res.wr >= 50 ? 'var(--good)' : res.wr >= 40 ? 'var(--warn)' : 'var(--bad)';
+  $('#btWinSub').textContent = `${res.wins}G / ${res.losses}P${res.bes ? ' / ' + res.bes + ' BE' : ''}`;
+  $('#btNetPnl').textContent = `${res.netPnl >= 0 ? '+' : ''}${f(res.netPnl, 0)} $`;
+  $('#btNetPnl').style.color = res.netPnl >= 0 ? 'var(--good)' : 'var(--bad)';
+  $('#btNetR').textContent = `${res.totalR >= 0 ? '+' : ''}${f(res.totalR, 2)} R`;
+  $('#btPf').textContent = `${f(res.pf, 2)}`;
+  $('#btPf').style.color = res.pf >= 1.3 ? 'var(--good)' : res.pf >= 1 ? 'var(--warn)' : 'var(--bad)';
+  $('#btExp').textContent = `Esp. ${res.expR >= 0 ? '+' : ''}${f(res.expR, 2)} R/trade`;
+  $('#btDd').textContent = `-${f(res.maxDd, 0)} $`;
+  $('#btAvgRr').textContent = `RR moy ${f(res.avgRr, 2)}`;
+
+  // Suggestions automatiques pour améliorer les résultats
+  const sugs = generateBtSuggestions(ctx, S.strat, res);
+  const sugList = $('#btSuggestList');
+  if (sugs.length) {
+    $('#btSugTag').textContent = `${sugs.length} piste(s)`;
+    sugList.innerHTML = sugs.map((sg, idx) => `
+      <div class="bt-sug-item">
+        <div>
+          <b>${sg.label}</b><br>
+          <span style="color:var(--good)">${sg.deltaR >= 0 ? '+' : ''}${f(sg.deltaR, 1)} R</span> · <span style="color:var(--cyan)">WR ${sg.wr}% (${sg.count} tr)</span> · <span style="color:var(--mut)">${sg.why}</span>
+        </div>
+        <button type="button" class="sm" data-apply-sug="${idx}">Appliquer</button>
+      </div>`).join('');
+    sugList.querySelectorAll('[data-apply-sug]').forEach(btn => {
+      btn.onclick = () => {
+        const sg = sugs[+btn.getAttribute('data-apply-sug')];
+        if (!sg) return;
+        S.strat = Object.assign({}, S.strat, sg.patch);
+        save();
+        renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+        renderBacktestUI();
+        toast(`Réglage appliqué : ${sg.label} ✅`);
+      };
+    });
+  } else {
+    $('#btSugTag').textContent = 'Optimal';
+    sugList.innerHTML = `<div style="font-size:10.3px;color:var(--good)">✓ Ta configuration actuelle (${S.strat.minScore}/5 · RR ≥ ${S.strat.minRr}) est déjà optimale sur cet échantillon.</div>`;
+  }
+
+  // Comparatif Long vs Short & Score 4/5 vs 5/5
+  const calcSub = arr => {
+    if (!arr.length) return '0 tr';
+    const w = arr.filter(t => t.res === 'WIN').length, l = arr.filter(t => t.res === 'LOSS').length;
+    const r = arr.reduce((a, b) => a + b.rMult, 0);
+    return `${w + l ? Math.round(w / (w + l) * 100) : 0}% (${r >= 0 ? '+' : ''}${f(r, 1)}R)`;
+  };
+  $('#btLsStats').innerHTML = `Long : ${calcSub(res.trades.filter(t => t.dir === 'LONG'))}<br>Short : ${calcSub(res.trades.filter(t => t.dir === 'SHORT'))}`;
+  $('#btScoreStats').innerHTML = `4/5 : ${calcSub(res.trades.filter(t => t.score === 4))}<br>5/5 : ${calcSub(res.trades.filter(t => t.score === 5))}`;
+
+  // Courbe d'équité SVG
+  const pts = res.eqPts;
+  const mn = Math.min(0, ...pts), mx = Math.max(100, ...pts), rng = Math.max(1, mx - mn);
+  const W = 320, H = 58, zY = H - ((0 - mn) / rng) * (H - 8) - 4;
+  const poly = pts.map((v, idx) => `${(idx / Math.max(1, pts.length - 1) * W).toFixed(1)},${(H - ((v - mn) / rng) * (H - 8) - 4).toFixed(1)}`).join(' ');
+  const col = res.netPnl >= 0 ? 'var(--good)' : 'var(--bad)';
+  $('#btEquitySvg').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block">
+    <line x1="0" x2="${W}" y1="${zY.toFixed(1)}" y2="${zY.toFixed(1)}" stroke="var(--mut)" stroke-opacity="0.35" stroke-dasharray="3 3"/>
+    <polyline points="${poly}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
+
+  // Liste interactive des trades FVG (dernier en haut)
+  const listEl = $('#btTradesList');
+  if (!res.trades.length) {
+    listEl.innerHTML = `<div style="color:var(--mut);font-size:10.5px;padding:8px 0">Aucun trade FVG trouvé avec ces filtres. Clique sur <b>📥 Charger</b> (5 000–30 000 bougies) ou assouplis <b>RR / OPR</b>.</div>`;
+  } else {
+    listEl.innerHTML = res.trades.slice().reverse().slice(0, 45).map(t => {
+      const active = BT_FOCUS && BT_FOCUS.fillIdx === t.fillIdx;
+      const badge = t.res === 'WIN' ? `<b style="color:var(--good)">+${f(t.rMult, 2)}R</b>` : t.res === 'BE' ? `<b style="color:var(--mut)">BE 0R</b>` : `<b style="color:var(--bad)">-1R</b>`;
+      return `<div class="bt-item ${active ? 'on' : ''}" data-btfill="${t.fillIdx}">
+        <span>${t.dm} ${t.hm} · <b style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'}">${t.dir}</b> <span style="color:var(--mut)">[${t.score}/5${t.oprScen && t.oprScen !== 'NONE' ? '·' + t.oprScen : ''}]</span></span>
+        <span>${badge}</span>
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('[data-btfill]').forEach(el => {
+      el.onclick = () => {
+        const idx = +el.getAttribute('data-btfill');
+        const tr = res.trades.find(x => x.fillIdx === idx);
+        if (!tr) return;
+        BT_FOCUS = tr;
+        $('#btClearFocusBtn').style.display = 'inline-flex';
+        const span = Math.max(46, (tr.exitIdx - tr.sigIdx) * 2.4);
+        VIEW.barCount = Math.min(200, span);
+        VIEW.endIdx = tr.exitIdx + span * 0.22;
+        VIEW.autoScale = true;
+        renderBacktestUI();
+        // Bascule automatiquement sur le graphique sur Smartphone & Tablette portrait
+        if (window.innerWidth <= 1023 && window.matchMedia('(orientation: portrait)').matches || window.innerWidth <= 767) {
+          applyMobileView('chart');
+        }
+        requestDraw();
+      };
+    });
+  }
 }
 
 /* ============================================================================
-   DOUBLE MOTEUR AU CHOIX :
-   1. 📡 WEBSOCKET STREAMS TEMPS RÉEL (0 REQUEST WEIGHT · ANTI-BAN -1003)
-   2. ⚡ SCAN API REST CLASSIQUE À LA DEMANDE (CONSERVÉ INTÉGRALEMENT)
+   MOTEUR WEBSOCKET TEMPS RÉEL (0 REQUEST WEIGHT BINANCE) + FALLBACK REST
    ============================================================================ */
-const WS_SPOT_ENDPOINTS = [
-  'wss://data-stream.binance.vision/stream?streams=',
-  'wss://stream.binance.com:9443/stream?streams=',
-  'wss://stream.binance.com:443/stream?streams='
-];
-const WS_FUT_ENDPOINTS = [
-  'wss://fstream.binance.com/stream?streams='
-];
-
 let WS_STATE = {
+  sym: 'BTCUSDT',
+  tf: '15m',
   spotWs: null,
   futWs: null,
-  spotEpIdx: 0,
-  reconnSpotTmr: null,
-  reconnFutTmr: null,
-  uiFlushTmr: null,
-  deepRefreshTmr: null,
-  activeKey: '',
-  connected: false,
+  status: 'idle', // idle | connecting | live | fallback | error
+  retrySpot: null,
+  retryFut: null,
+  retrySpotCount: 0,
+  retryFutCount: 0,
+  lastDrawTs: 0,
+  lastAnalyzeTs: 0,
+  lastObTs: 0,
   aggTrades: [],
-  watchdogTmr: null,
-  lastMsgTs: 0,
-  hadDisconnect: false,
-  dirtyAnalysis: false,
-  dirtyBook: false,
-  lastAnalysisTs: 0,
-  ticks: 0
+  sessionId: 0
 };
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || S.connMode !== 'ws' || !WS_STATE.activeKey) return;
-  const sym = ($('#ksym') && $('#ksym').value || 'BTCUSDT').trim().toUpperCase();
-  const iv = S.tf || '15m';
-  if (!WS_STATE.spotWs || WS_STATE.spotWs.readyState !== 1 || Date.now() - (WS_STATE.lastMsgTs || 0) > 15000) {
-    WS_STATE.hadDisconnect = true;
-    connectSpotWebSocket(sym, iv);
-    connectFuturesWebSocket(sym);
-  } else {
-    healWsKlineGaps(sym, iv);
+function updateConnUI() {
+  const isWs = S.connMode !== 'rest';
+  const bWs = $('#modeWsBtn'), bRest = $('#modeRestBtn'), dot = $('#wsDot');
+  if (bWs) {
+    bWs.classList.toggle('ws-on', isWs && WS_STATE.status === 'live');
+    bWs.classList.toggle('on', isWs && WS_STATE.status !== 'live');
   }
-});
-
-window.addEventListener('online', () => {
-  if (S.connMode !== 'ws' || !WS_STATE.activeKey) return;
-  const sym = ($('#ksym') && $('#ksym').value || 'BTCUSDT').trim().toUpperCase();
-  const iv = S.tf || '15m';
-  WS_STATE.hadDisconnect = true;
-  connectSpotWebSocket(sym, iv);
-  connectFuturesWebSocket(sym);
-});
-
-function setWsDot(state, tip) {
-  const dot = $('#wsDot');
-  if (!dot) return;
-  dot.className = 'ws-dot' + (state === 'live' ? ' live' : state === 'wait' ? ' wait' : state === 'err' ? ' err' : '');
-  if (tip) $('#modeWsBtn').title = tip;
-}
-
-function updateConnModeUI() {
-  const isWs = (S.connMode || 'ws') === 'ws';
-  const wsBtn = $('#modeWsBtn'), restBtn = $('#modeRestBtn'), scanBtn = $('#localScanBtn');
-  if (wsBtn) wsBtn.className = 'mode-btn mono' + (isWs ? ' ws-on' : '');
-  if (restBtn) restBtn.className = 'mode-btn mono' + (!isWs ? ' on' : '');
-  if (scanBtn) {
-    scanBtn.textContent = isWs ? '⚡ Sync REST' : '⚡ Scanner REST';
-    scanBtn.title = isWs
-      ? 'Forcer un rafraîchissement complet par API REST (le flux WebSocket reste actif)'
-      : 'Lancer l’appel API REST classique (bougies + carnet + funding)';
-  }
-  if (!isWs) setWsDot('off', 'Cliquer pour activer le flux WebSocket Temps Réel (0 Request Weight)');
-}
-
-function ivToMs(iv) {
-  return iv === '5m' ? 3e5 : iv === '15m' ? 9e5 : iv === '30m' ? 18e5 : iv === '1h' ? 36e5 : iv === '4h' ? 144e5 : 864e5;
-}
-
-function sanitizeKlines(arr, maxLen = 30000) {
-  if (!Array.isArray(arr) || !arr.length) return [];
-  const byTs = new Map();
-  for (let i = 0; i < arr.length; i++) {
-    const b = arr[i];
-    if (b && b.t > 0 && isFinite(b.c)) byTs.set(+b.t, b);
-  }
-  const out = [...byTs.values()].sort((a, b) => a.t - b.t);
-  return out.length > maxLen ? out.slice(-maxLen) : out;
-}
-
-function mergeKlinesSorted(targetArr, incomingBars, maxLen = 1000, isExec = false) {
-  if (!Array.isArray(incomingBars) || !incomingBars.length) return false;
-  if (!Array.isArray(targetArr) || !targetArr.length) return false;
-  const oldLen = targetArr.length;
-  const wasLive = isExec && isViewingLiveEdge(oldLen);
-
-  const byTs = new Map();
-  for (let i = 0; i < targetArr.length; i++) {
-    const b = targetArr[i];
-    if (b && b.t > 0 && isFinite(b.c)) byTs.set(+b.t, b);
-  }
-  const latestWsTs = targetArr[targetArr.length - 1].t;
-  for (let i = 0; i < incomingBars.length; i++) {
-    const b = incomingBars[i];
-    if (!b || !(b.t > 0) || !isFinite(b.c)) continue;
-    // Si la toute dernière bougie ouverte avait déjà reçu un tick WS pendant la requête HTTP, fusionne proprement ses extrêmes
-    if (+b.t === latestWsTs && i === incomingBars.length - 1 && byTs.has(latestWsTs)) {
-      const cur = byTs.get(latestWsTs);
-      byTs.set(latestWsTs, {
-        t: +b.t,
-        o: +b.o,
-        h: Math.max(+b.h, cur.h),
-        l: Math.min(+b.l, cur.l),
-        c: cur.c,
-        v: Math.max(+b.v || 0, cur.v || 0)
-      });
-    } else {
-      byTs.set(+b.t, { t: +b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v || 0 });
+  if (bRest) bRest.classList.toggle('on', !isWs);
+  if (dot) {
+    dot.className = 'ws-dot';
+    if (isWs) {
+      if (WS_STATE.status === 'live') dot.classList.add('live');
+      else if (WS_STATE.status === 'connecting') dot.classList.add('wait');
+      else if (WS_STATE.status === 'error') dot.classList.add('err');
     }
   }
-
-  let sorted = [...byTs.values()].sort((a, b) => a.t - b.t);
-  if (sorted.length > maxLen) sorted = sorted.slice(-maxLen);
-  targetArr.splice(0, targetArr.length, ...sorted);
-
-  if (isExec) {
-    if (wasLive) snapViewToLive();
-    else if (VIEW.endIdx != null) VIEW.endIdx = Math.max(15, VIEW.endIdx + (targetArr.length - oldLen));
+  const mobConn = $('#mobToggleConnBtn');
+  if (mobConn) {
+    mobConn.textContent = isWs ? (WS_STATE.status === 'live' ? '🟢 WS Live' : '🟡 WS…') : '⚡ Mode REST';
   }
-  return true;
 }
 
-function upsertKlineBar(arr, bar, isExec = false) {
-  if (!Array.isArray(arr) || !arr.length || !bar || !(bar.t > 0)) return false;
-  const oldLen = arr.length;
-  const wasLive = isExec && isViewingLiveEdge(oldLen);
-  const last = arr[oldLen - 1];
-
-  if (bar.t === last.t) {
-    last.o = bar.o; last.h = bar.h; last.l = bar.l; last.c = bar.c; last.v = bar.v;
-    return false; // Mise à jour intra-bougie
-  }
-  if (bar.t > last.t) {
-    arr.push(bar);
-    if (arr.length > 30000) arr.shift();
-    if (wasLive) snapViewToLive();
-    return true; // Nouvelle bougie ouverte ajoutée à droite + suivi automatique du viewport !
-  }
-  // Cas hors-séquence (ex: bougie intermédiaire arrivée après un premier tick WS) : insertion triée sans perte !
-  let idx = oldLen - 2;
-  while (idx >= 0 && arr[idx].t > bar.t) idx--;
-  if (idx >= 0 && arr[idx].t === bar.t) {
-    arr[idx].o = bar.o; arr[idx].h = bar.h; arr[idx].l = bar.l; arr[idx].c = bar.c; arr[idx].v = bar.v;
-    return false;
-  }
-  arr.splice(idx + 1, 0, bar);
-  if (arr.length > 30000) arr.shift();
-  if (wasLive) snapViewToLive();
-  else if (isExec && VIEW.endIdx != null) VIEW.endIdx += (arr.length - oldLen);
-  return true;
-}
-
-function upsertDailyKlineBar(arr, bar) {
-  if (!Array.isArray(arr) || !arr.length || !bar) return false;
-  const last = arr[arr.length - 1];
-  // Aligne le flux WS 1d sur la date de Paris afin d'éviter tout doublon UTC vs Paris
-  if (bar.t === last.t || pp(bar.t).d === pp(last.t).d) {
-    last.h = Math.max(last.h, bar.h);
-    last.l = Math.min(last.l, bar.l);
-    last.c = bar.c;
-    last.v = bar.v;
-    return false;
-  }
-  if (bar.t > last.t) {
-    arr.push(bar);
-    if (arr.length > 1500) arr.shift();
-    return true;
-  }
-  return false;
-}
-
-function scheduleWsUiFlush(forceFull = false) {
-  if (forceFull) WS_STATE.dirtyAnalysis = true;
-  requestDraw();
-  if (WS_STATE.uiFlushTmr) return;
-  WS_STATE.uiFlushTmr = setTimeout(() => {
-    WS_STATE.uiFlushTmr = null;
-    if (!K_EXEC || K_EXEC.length < 5) return;
-
-    if (WS_STATE.dirtyBook && OB_RAW) {
-      WS_STATE.dirtyBook = false;
-      OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500);
-      renderMarketInfo();
-    } else if (WS_STATE.dirtyBook) {
-      WS_STATE.dirtyBook = false;
-      renderMarketInfo();
-    }
-
-    const now = Date.now();
-    if (WS_STATE.dirtyAnalysis || now - WS_STATE.lastAnalysisTs >= 900) {
-      const prevFvg = lastRes && lastRes.entry_fvg;
-      const prevDir = lastRes && lastRes.direction;
-      const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
-      WS_STATE.lastAnalysisTs = now;
-      const structureChanged = WS_STATE.dirtyAnalysis || res.entry_fvg !== prevFvg || res.direction !== prevDir;
-      WS_STATE.dirtyAnalysis = false;
-      if (structureChanged) {
-        renderResult(res);
-      } else {
-        lastRes = res;
-        const st = $('#scanStatus');
-        if (st && S.connMode === 'ws') {
-          st.textContent = `📡 WS LIVE ${pp(now).hm} FR · ${f(res.prix_actuel, 0)} $`;
-        }
-        requestDraw();
-      }
-    }
-  }, 260);
-}
-
-function stopLiveWebSockets() {
-  WS_STATE.activeKey = '';
-  WS_STATE.connected = false;
-  clearTimeout(WS_STATE.reconnSpotTmr);
-  clearTimeout(WS_STATE.reconnFutTmr);
-  clearInterval(WS_STATE.deepRefreshTmr);
-  clearInterval(WS_STATE.watchdogTmr);
+function stopWebSockets() {
+  clearTimeout(WS_STATE.retrySpot);
+  clearTimeout(WS_STATE.retryFut);
+  WS_STATE.retrySpot = null;
+  WS_STATE.retryFut = null;
   if (WS_STATE.spotWs) {
-    try { WS_STATE.spotWs.onclose = null; WS_STATE.spotWs.close(); } catch (e) {}
+    try { WS_STATE.spotWs.onclose = null; WS_STATE.spotWs.onerror = null; WS_STATE.spotWs.onmessage = null; WS_STATE.spotWs.close(); } catch (e) {}
     WS_STATE.spotWs = null;
   }
   if (WS_STATE.futWs) {
-    try { WS_STATE.futWs.onclose = null; WS_STATE.futWs.close(); } catch (e) {}
+    try { WS_STATE.futWs.onclose = null; WS_STATE.futWs.onerror = null; WS_STATE.futWs.onmessage = null; WS_STATE.futWs.close(); } catch (e) {}
     WS_STATE.futWs = null;
   }
+  if (S.connMode === 'rest') WS_STATE.status = 'idle';
+  updateConnUI();
 }
 
-/* Rattrape automatiquement tout trou de bougies (ex: téléphone en veille, changement d'app ou micro-coupure réseau) */
-let healingInProgress = false;
-async function healWsKlineGaps(sym, iv) {
-  if (healingInProgress || S.connMode !== 'ws' || !K_EXEC || K_EXEC.length < 5) return;
-  const key = `${sym}_${iv}`;
-  if (WS_STATE.activeKey !== key) return;
+function upsertCandle(arr, bar, maxLen = 1000) {
+  if (!Array.isArray(arr) || !bar || !bar.t) return;
+  if (!arr.length) { arr.push(bar); return; }
+  const last = arr[arr.length - 1];
+  if (bar.t === last.t) {
+    arr[arr.length - 1] = bar;
+  } else if (bar.t > last.t) {
+    arr.push(bar);
+    if (arr.length > maxLen) arr.splice(0, arr.length - maxLen);
+  }
+}
+
+function mergeKlines(baseArr, patchArr, maxLen = 1000) {
+  const mp = new Map();
+  (baseArr || []).forEach(b => { if (b && b.t) mp.set(b.t, b); });
+  (patchArr || []).forEach(b => { if (b && b.t) mp.set(b.t, b); });
+  const out = [...mp.values()].sort((a, b) => a.t - b.t);
+  return maxLen && out.length > maxLen ? out.slice(out.length - maxLen) : out;
+}
+
+function applyWsKlineToAll(iv, bar, isClosed) {
+  if (!bar || !bar.t) return;
+  const maxExec = Math.max(1000, K_EXEC ? K_EXEC.length : 1000);
+  if (iv === WS_STATE.tf && K_EXEC) {
+    const wasLive = isViewingLiveEdge(K_EXEC.length);
+    const prevLen = K_EXEC.length;
+    upsertCandle(K_EXEC, bar, maxExec);
+    if (wasLive && K_EXEC.length > prevLen) {
+      VIEW.endIdx += (K_EXEC.length - prevLen);
+    }
+  }
+  if (iv === '15m' && K_15M) upsertCandle(K_15M, bar, 1000);
+  if (iv === '30m' && K_30M) upsertCandle(K_30M, bar, 1000);
+  if (iv === '1d' && K_1D) upsertCandle(K_1D, bar, 120);
 
   const now = Date.now();
-  const ivMs = ivToMs(iv);
-  // Vérifie à la fois l'âge de la dernière bougie ET s'il existe un trou entre les 3 dernières bougies (ex: réveil mobile)
-  const lastIdx = K_EXEC.length - 1;
-  const tailLag = now - K_EXEC[lastIdx].t;
-  let gapStartTs = 0;
-  for (let z = Math.max(1, lastIdx - 4); z <= lastIdx; z++) {
-    if (K_EXEC[z].t - K_EXEC[z - 1].t > ivMs * 1.5) {
-      gapStartTs = K_EXEC[z - 1].t;
-      break;
-    }
+  // Si une bougie vient de se clôturer, recalcule immédiatement l'analyse et sauvegarde dans IndexedDB
+  if (isClosed && K_EXEC && K_EXEC.length > 5) {
+    renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+    if (iv === WS_STATE.tf) cacheSet(`kl_${WS_STATE.sym}_${WS_STATE.tf}`, K_EXEC.slice(-1000));
+    if (iv === '15m' && K_15M) cacheSet(`kl_${WS_STATE.sym}_15m`, K_15M.slice(-1000));
+    if (iv === '30m' && K_30M) cacheSet(`kl_${WS_STATE.sym}_30m`, K_30M.slice(-1000));
+    if (iv === '1d' && K_1D) cacheSet(`kl_${WS_STATE.sym}_1d`, K_1D.slice(-120));
+    WS_STATE.lastAnalyzeTs = now;
+    WS_STATE.lastDrawTs = now;
+    return;
   }
-  if (!gapStartTs && tailLag >= ivMs * 1.02) {
-    gapStartTs = K_EXEC[Math.max(0, lastIdx - 2)].t;
-  }
-  if (!gapStartTs) return;
 
-  healingInProgress = true;
-  try {
-    const maxKeep = Math.max(1000, K_EXEC.length);
-    const gapBars = Math.ceil((now - gapStartTs) / ivMs) + 4;
-    const delta = gapBars > 950
-      ? await fetchKlinesRaw(sym, iv, 1000).catch(() => null)
-      : await fetchKlinesRaw(sym, iv, Math.min(1000, Math.max(20, gapBars)), gapStartTs).catch(() => null);
-
-    if (delta && delta.length && WS_STATE.activeKey === key) {
-      mergeKlinesSorted(K_EXEC, delta, maxKeep, true);
-      if (iv === '5m' || iv === '15m') K_15M = K_EXEC;
-      if (iv === '30m') K_30M = K_EXEC;
-      cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
-
-      const need15m = iv !== '5m' && iv !== '15m';
-      if (need15m && K_15M && K_15M.length && now - K_15M[K_15M.length - 1].t >= 900000) {
-        const g15 = Math.ceil((now - K_15M[Math.max(0, K_15M.length - 2)].t) / 900000) + 3;
-        const d15 = g15 > 950
-          ? await fetchKlinesRaw(sym, '15m', 600).catch(() => null)
-          : await fetchKlinesRaw(sym, '15m', Math.min(600, g15), K_15M[Math.max(0, K_15M.length - 2)].t).catch(() => null);
-        if (d15 && d15.length) { mergeKlinesSorted(K_15M, d15, 1000, false); cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000)); }
-      }
-      if (iv !== '30m' && K_30M && K_30M.length && now - K_30M[K_30M.length - 1].t >= 1800000) {
-        const g30 = Math.ceil((now - K_30M[Math.max(0, K_30M.length - 2)].t) / 1800000) + 3;
-        const d30 = g30 > 950
-          ? await fetchKlinesRaw(sym, '30m', 600).catch(() => null)
-          : await fetchKlinesRaw(sym, '30m', Math.min(600, g30), K_30M[Math.max(0, K_30M.length - 2)].t).catch(() => null);
-        if (d30 && d30.length) { mergeKlinesSorted(K_30M, d30, 1000, false); cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000)); }
-      }
-
-      const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
-      renderResult(res);
-      runAndRenderBacktest();
+  // Throttle fluide sur les ticks live (~300ms graphe, ~2s recalcul confluence complète)
+  if (now - WS_STATE.lastAnalyzeTs >= 2000 && K_EXEC && K_EXEC.length > 5) {
+    WS_STATE.lastAnalyzeTs = now;
+    renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+  } else if (now - WS_STATE.lastDrawTs >= 280) {
+    WS_STATE.lastDrawTs = now;
+    if (C_CACHE && K_EXEC && K_EXEC.length) {
+      C_CACHE.L = K_EXEC[K_EXEC.length - 1];
+      if (lastRes) lastRes.prix_actuel = C_CACHE.L.c;
     }
-  } finally {
-    healingInProgress = false;
+    requestDraw();
   }
 }
 
-function connectSpotWebSocket(sym, iv) {
-  const key = `${sym}_${iv}`;
-  if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
-
-  if (WS_STATE.spotWs) {
-    try { WS_STATE.spotWs.onclose = null; WS_STATE.spotWs.close(); } catch (e) {}
-    WS_STATE.spotWs = null;
-  }
-
+function connectSpotWebSocket(sym, tf, sid) {
+  if (sid !== WS_STATE.sessionId || S.connMode !== 'ws') return;
   const sLow = sym.toLowerCase();
-  const need15mWs = iv !== '5m' && iv !== '15m';
-  const streams = [
-    `${sLow}@kline_${iv}`,
-    need15mWs ? `${sLow}@kline_15m` : null,
-    iv !== '30m' ? `${sLow}@kline_30m` : null,
-    `${sLow}@kline_1d`,
-    `${sLow}@depth20@1000ms`,
-    `${sLow}@aggTrade`
-  ].filter(Boolean).join('/');
+  const streams = new Set([`${sLow}@kline_${tf}`, `${sLow}@kline_15m`, `${sLow}@kline_30m`, `${sLow}@kline_1d`, `${sLow}@aggTrade`]);
+  // Utilise data-stream.binance.vision en priorité (public data, stable), fallback stream.binance.com:9443
+  const wsHosts = [
+    `wss://data-stream.binance.vision/stream?streams=${[...streams].join('/')}`,
+    `wss://stream.binance.com:9443/stream?streams=${[...streams].join('/')}`
+  ];
+  const url = wsHosts[WS_STATE.retrySpotCount % wsHosts.length];
 
-  const base = WS_SPOT_ENDPOINTS[WS_STATE.spotEpIdx % WS_SPOT_ENDPOINTS.length];
-  setWsDot('wait', 'Connexion au flux WebSocket Binance en cours…');
-
+  WS_STATE.status = 'connecting';
+  updateConnUI();
   let ws;
-  try {
-    ws = new WebSocket(base + streams);
-  } catch (e) {
-    WS_STATE.spotEpIdx++;
-    WS_STATE.reconnSpotTmr = setTimeout(() => connectSpotWebSocket(sym, iv), 2000);
-    return;
-  }
+  try { ws = new WebSocket(url); } catch (e) { WS_STATE.status = 'error'; updateConnUI(); return; }
   WS_STATE.spotWs = ws;
 
   ws.onopen = () => {
-    if (WS_STATE.activeKey !== key) { try { ws.close(); } catch (e) {} return; }
-    const wasReconn = !!WS_STATE.hadDisconnect;
-    WS_STATE.connected = true;
-    WS_STATE.lastMsgTs = Date.now();
-    WS_STATE.hadDisconnect = false;
-    setWsDot('live', `WebSocket connecté (${base.split('/')[2]}) · 0 Request Weight`);
-    const st = $('#scanStatus');
-    if (st) st.textContent = `📡 WS LIVE ${pp(Date.now()).hm} FR · ${K_EXEC ? f(K_EXEC.length, 0) + 'B' : 'Flux actif'}`;
-    if (wasReconn) healWsKlineGaps(sym, iv);
+    if (sid !== WS_STATE.sessionId) { ws.close(); return; }
+    WS_STATE.retrySpotCount = 0;
+    WS_STATE.status = 'live';
+    updateConnUI();
+    $('#scanStatus').textContent = `📡 WS Live · ${sym} ${tf}`;
   };
 
   ws.onmessage = ev => {
-    if (WS_STATE.activeKey !== key) return;
-    WS_STATE.lastMsgTs = Date.now();
+    if (sid !== WS_STATE.sessionId) return;
     try {
-      const msg = JSON.parse(ev.data);
-      const stream = msg.stream || '';
-      const d = msg.data;
-      if (!d) return;
-      WS_STATE.ticks++;
-
-      if (d.e === 'kline' && d.k) {
-        const k = d.k;
-        const bar = { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 };
-        if (k.i === iv && K_EXEC) {
-          // Si un écart > 1 bougie est détecté (ex: sortie de veille mobile), lance la réparation des bougies intermédiaires
-          const prevLastTs = K_EXEC.length ? K_EXEC[K_EXEC.length - 1].t : 0;
-          const isNew = upsertKlineBar(K_EXEC, bar, true);
-          if (!need15mWs) K_15M = K_EXEC;
-          if (iv === '30m') K_30M = K_EXEC;
-          if (prevLastTs > 0 && bar.t - prevLastTs > ivToMs(iv) * 1.5) {
-            healWsKlineGaps(sym, iv);
-          }
-          if (isNew || k.x) {
-            cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
-            scheduleWsUiFlush(true);
-          } else {
-            scheduleWsUiFlush(false);
-          }
-        } else if (k.i === '15m' && K_15M && iv !== '15m') {
-          const isNew15 = upsertKlineBar(K_15M, bar, false);
-          if (isNew15 || k.x) {
-            cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
-            scheduleWsUiFlush(true);
-          }
-        } else if (k.i === '30m' && K_30M && iv !== '30m') {
-          const isNew30 = upsertKlineBar(K_30M, bar, false);
-          if (isNew30 || k.x) {
-            cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
-            scheduleWsUiFlush(true);
-          }
-        } else if (k.i === '1d' && K_1D) {
-          const isNew1d = upsertDailyKlineBar(K_1D, bar);
-          if (isNew1d || k.x) {
-            cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
-            scheduleWsUiFlush(true);
-          }
-        }
-      } else if (stream.includes('@depth20')) {
-        if (Array.isArray(d.bids) && Array.isArray(d.asks) && d.bids.length && d.asks.length) {
-          if (!OB_RAW) OB_RAW = { spotData: { bids: d.bids, asks: d.asks }, futData: null, extraBooks: [], deepBooks: null, aggTrades: WS_STATE.aggTrades };
-          else {
-            const minTopBid = +d.bids[d.bids.length - 1][0];
-            const maxTopAsk = +d.asks[d.asks.length - 1][0];
-            const prevBids = (OB_RAW.spotData && OB_RAW.spotData.bids) ? OB_RAW.spotData.bids.filter(b => +b[0] < minTopBid) : [];
-            const prevAsks = (OB_RAW.spotData && OB_RAW.spotData.asks) ? OB_RAW.spotData.asks.filter(a => +a[0] > maxTopAsk) : [];
-            OB_RAW.spotData = { bids: d.bids.concat(prevBids), asks: d.asks.concat(prevAsks) };
-            OB_RAW.aggTrades = WS_STATE.aggTrades;
-          }
-          WS_STATE.dirtyBook = true;
-          scheduleWsUiFlush(false);
-        }
-      } else if (d.e === 'aggTrade') {
-        WS_STATE.aggTrades.push({ q: d.q, m: d.m });
-        if (WS_STATE.aggTrades.length > 1000) WS_STATE.aggTrades.shift();
-        if (OB_RAW) OB_RAW.aggTrades = WS_STATE.aggTrades;
-        if (WS_STATE.aggTrades.length % 12 === 0) {
-          WS_STATE.dirtyBook = true;
-          scheduleWsUiFlush(false);
+      const pkt = JSON.parse(ev.data);
+      const data = pkt && pkt.data ? pkt.data : pkt;
+      if (!data) return;
+      if (data.e === 'kline' && data.k) {
+        const k = data.k;
+        applyWsKlineToAll(k.i, { t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v || 0 }, !!k.x);
+      } else if (data.e === 'aggTrade') {
+        WS_STATE.aggTrades.push({ q: +data.q || 0, m: !!data.m });
+        if (WS_STATE.aggTrades.length > 500) WS_STATE.aggTrades.shift();
+        if (OB_RAW && Date.now() - WS_STATE.lastObTs > 5000) {
+          WS_STATE.lastObTs = Date.now();
+          OB_RAW.aggTrades = WS_STATE.aggTrades.slice();
+          OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500);
+          renderMarketInfo();
         }
       }
     } catch (e) {}
   };
 
-  ws.onerror = () => { setWsDot('err', 'Erreur WebSocket Spot — reconnexion sur miroir…'); };
+  ws.onerror = () => {
+    if (sid !== WS_STATE.sessionId) return;
+    WS_STATE.status = 'error';
+    updateConnUI();
+  };
+
   ws.onclose = () => {
-    if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
-    WS_STATE.connected = false;
-    WS_STATE.hadDisconnect = true;
-    WS_STATE.spotEpIdx++;
-    setWsDot('wait', 'Reconnexion automatique WebSocket…');
-    WS_STATE.reconnSpotTmr = setTimeout(() => connectSpotWebSocket(sym, iv), 1800);
+    if (sid !== WS_STATE.sessionId || S.connMode !== 'ws') return;
+    WS_STATE.status = 'connecting';
+    updateConnUI();
+    WS_STATE.retrySpotCount++;
+    const delay = Math.min(20000, 1800 * Math.pow(1.4, Math.min(6, WS_STATE.retrySpotCount)));
+    WS_STATE.retrySpot = setTimeout(() => connectSpotWebSocket(sym, tf, sid), delay);
   };
 }
 
-function connectFuturesWebSocket(sym) {
-  const key = `${sym}_${S.tf || '15m'}`;
-  if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
-  if (WS_STATE.futWs) {
-    try { WS_STATE.futWs.onclose = null; WS_STATE.futWs.close(); } catch (e) {}
-    WS_STATE.futWs = null;
-  }
+function connectFuturesWebSocket(sym, sid) {
+  if (sid !== WS_STATE.sessionId || S.connMode !== 'ws') return;
   const sLow = sym.toLowerCase();
-  const streams = `${sLow}@markPrice@1s/${sLow}@depth20@500ms`;
-
+  const url = `wss://fstream.binance.com/stream?streams=${sLow}@markPrice@1s`;
   let ws;
-  try {
-    ws = new WebSocket(WS_FUT_ENDPOINTS[0] + streams);
-  } catch (e) {
+  try { ws = new WebSocket(url); } catch (e) {
+    fetchFundingRate(sym).then(fr => {
+      if (sid === WS_STATE.sessionId && fr) { FR_DATA = fr; cacheSet(`fr_${sym}`, FR_DATA); renderMarketInfo(); }
+    }).catch(() => {});
     return;
   }
   WS_STATE.futWs = ws;
 
+  ws.onopen = () => {
+    if (sid !== WS_STATE.sessionId) { ws.close(); return; }
+    WS_STATE.retryFutCount = 0;
+  };
   ws.onmessage = ev => {
-    if (WS_STATE.activeKey !== key) return;
+    if (sid !== WS_STATE.sessionId) return;
     try {
-      const msg = JSON.parse(ev.data);
-      const stream = msg.stream || '';
-      const d = msg.data;
-      if (!d) return;
-
-      if (d.e === 'markPriceUpdate' && d.r != null) {
-        FR_DATA = { ratePct: parseFloat(d.r) * 100, nextTime: +d.T || 0, markPx: +d.p || 0 };
-        cacheSet(`fr_${sym}`, FR_DATA);
-        WS_STATE.dirtyBook = true;
-        scheduleWsUiFlush(false);
-      } else if (stream.includes('@depth20') && Array.isArray(d.b) && Array.isArray(d.a)) {
-        if (!OB_RAW) OB_RAW = { spotData: null, futData: { bids: d.b, asks: d.a }, extraBooks: [], deepBooks: null, aggTrades: WS_STATE.aggTrades };
-        else OB_RAW.futData = { bids: d.b, asks: d.a };
-        WS_STATE.dirtyBook = true;
-        scheduleWsUiFlush(false);
+      const pkt = JSON.parse(ev.data);
+      const d = pkt && pkt.data ? pkt.data : pkt;
+      if (d && d.r != null) {
+        FR_DATA = { ratePct: parseFloat(d.r) * 100, nextTime: +d.T || 0, src: 'Binance' };
+        if (Date.now() - (WS_STATE._lastFrSave || 0) > 15000) {
+          WS_STATE._lastFrSave = Date.now();
+          cacheSet(`fr_${sym}`, FR_DATA);
+          renderMarketInfo();
+        }
       }
     } catch (e) {}
   };
-
+  const fallbackFr = () => {
+    fetchFundingRate(sym).then(fr => {
+      if (sid === WS_STATE.sessionId && fr) {
+        FR_DATA = fr;
+        cacheSet(`fr_${sym}`, FR_DATA);
+        renderMarketInfo();
+      }
+    }).catch(() => {});
+  };
+  ws.onerror = () => {
+    if (sid !== WS_STATE.sessionId || S.connMode !== 'ws') return;
+    fallbackFr();
+  };
   ws.onclose = () => {
-    if (S.connMode !== 'ws' || WS_STATE.activeKey !== key) return;
-    WS_STATE.reconnFutTmr = setTimeout(() => connectFuturesWebSocket(sym), 4000);
+    if (sid !== WS_STATE.sessionId || S.connMode !== 'ws') return;
+    fallbackFr();
+    WS_STATE.retryFutCount++;
+    const delay = Math.min(30000, 3000 * Math.pow(1.4, Math.min(5, WS_STATE.retryFutCount)));
+    WS_STATE.retryFut = setTimeout(() => connectFuturesWebSocket(sym, sid), delay);
   };
 }
 
-/* --- DÉMARRAGE INTELLIGENT EN MODE WEBSOCKET (CACHE TRIÉ -> DELTA COMPLET -> WS LIVE + WATCHDOG) --- */
-async function startWebSocketSession(silent = false) {
-  stopLiveWebSockets();
+function setConnectionMode(mode, runAction = true) {
+  S.connMode = mode === 'rest' ? 'rest' : 'ws';
+  save();
+  stopWebSockets();
+  updateConnUI();
+  if (runAction) {
+    if (S.connMode === 'ws') {
+      toast('📡 Mode WebSocket Live activé (0 quota REST · Anti-Ban)');
+      startWebSocketSession();
+    } else {
+      toast('⚡ Mode REST classique activé (à la demande)');
+      runLocalScan(false);
+    }
+  }
+}
+
+async function startWebSocketSession(forceRefreshCache = false) {
+  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
+  const tf = S.tf || '15m';
+  stopWebSockets();
+  const sid = ++WS_STATE.sessionId;
+  WS_STATE.sym = sym;
+  WS_STATE.tf = tf;
+  WS_STATE.aggTrades = [];
   updateBanBannerUI();
-  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
-  const iv = S.tf || '15m';
-  const key = `${sym}_${iv}`;
-  WS_STATE.activeKey = key;
-  WS_STATE.lastMsgTs = Date.now();
-  const st = $('#scanStatus');
-  st.textContent = `📡 Init WS ${sym} (${iv})…`;
+  updateConnUI();
 
-  const need15m = iv !== '5m' && iv !== '15m';
-  const ivMs = ivToMs(iv);
-
-  // 1. Restauration immédiate depuis le cache IndexedDB (nettoyée & triée chronologiquement)
+  // 1. Charge instantanément le cache local IndexedDB (0 appel REST Binance)
   const [cExec, c15, c30, c1d, cOb, cFr] = await Promise.all([
-    cacheGet(`kl_${sym}_${iv}`),
-    need15m ? cacheGet(`kl_${sym}_15m`) : Promise.resolve(null),
-    iv === '30m' ? Promise.resolve(null) : cacheGet(`kl_${sym}_30m`),
+    cacheGet(`kl_${sym}_${tf}`),
+    cacheGet(`kl_${sym}_15m`),
+    cacheGet(`kl_${sym}_30m`),
     cacheGet(`kl_${sym}_1d`),
     cacheGet(`ob_${sym}`),
     cacheGet(`fr_${sym}`)
   ]);
+  if (sid !== WS_STATE.sessionId) return;
 
-  const now = Date.now();
-  const cleanedCacheExec = (cExec && Array.isArray(cExec.data)) ? sanitizeKlines(cExec.data, 1000) : [];
-  const hasFreshExec = cleanedCacheExec.length >= 100;
-
-  if (hasFreshExec) {
-    K_EXEC = cleanedCacheExec;
-    K_15M = !need15m ? K_EXEC : (c15 && Array.isArray(c15.data) ? sanitizeKlines(c15.data, 1000) : null);
-    K_30M = iv === '30m' ? K_EXEC : (c30 && Array.isArray(c30.data) ? sanitizeKlines(c30.data, 1000) : null);
-    K_1D = (c1d && Array.isArray(c1d.data)) ? sanitizeKlines(c1d.data, 1000) : null;
-    if (cOb && cOb.data && now - cOb.ts < 300000) { OB_RAW = cOb.data; OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500); }
+  const hasLocal = cExec && Array.isArray(cExec.data) && cExec.data.length > 20;
+  if (hasLocal) {
+    K_EXEC = cExec.data;
+    if (c15 && Array.isArray(c15.data)) K_15M = c15.data;
+    if (c30 && Array.isArray(c30.data)) K_30M = c30.data;
+    if (c1d && Array.isArray(c1d.data)) K_1D = c1d.data;
+    if (cOb && cOb.data) { OB_RAW = cOb.data; OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500); }
     if (cFr && cFr.data) FR_DATA = cFr.data;
-
-    renderMarketInfo();
-    S.entryMode = 'fvg';
     BT_FOCUS = null;
-    const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
+    if ($('#btClearFocusBtn')) $('#btClearFocusBtn').style.display = 'none';
+    renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
     resetView();
-    renderResult(res);
-    runAndRenderBacktest();
+    $('#scanStatus').textContent = `💾 Cache instantané · Synchro WS…`;
+  } else {
+    $('#scanStatus').textContent = `Initialisation ${sym} ${tf}…`;
   }
 
-  // 2. Ouvre immédiatement les flux WebSocket Temps Réel
-  connectSpotWebSocket(sym, iv);
-  connectFuturesWebSocket(sym);
+  // 2. Démarre IMMÉDIATEMENT les WebSockets (0 Request Weight Binance)
+  connectSpotWebSocket(sym, tf, sid);
+  connectFuturesWebSocket(sym, sid);
 
-  // 3. Rattrapage complet & fusion triée jusqu'à l'instant présent (zéro bougie manquante même si le cache date d'hier !)
-  try {
-    if (!hasFreshExec) {
-      const [kExec, k15, k30, k1d] = await Promise.all([
-        fetchKlinesRaw(sym, iv, 1000),
-        need15m ? fetchKlinesRaw(sym, '15m', 600).catch(() => null) : Promise.resolve(null),
-        iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
-        fetchKlinesRaw(sym, '1d', 400).catch(() => null)
-      ]);
-      if (WS_STATE.activeKey !== key) return;
-      if (K_EXEC && K_EXEC.length) mergeKlinesSorted(kExec, K_EXEC, 1000, false);
-      K_EXEC = sanitizeKlines(kExec, 1000);
-      K_15M = !need15m ? K_EXEC : (k15 ? sanitizeKlines(k15, 1000) : null);
-      K_30M = iv === '30m' ? K_EXEC : (k30 ? sanitizeKlines(k30, 1000) : null);
-      K_1D = k1d ? sanitizeKlines(k1d, 1000) : null;
-      cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
-      if (K_15M && need15m) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
-      if (K_30M && iv !== '30m') cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
-      if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
-      resetView();
-    } else if (K_EXEC && K_EXEC.length) {
-      // Prend l'ancre 2 bougies avant la fin du cache initial pour rafraîchir aussi la clôture exacte de l'ancienne dernière bougie
-      const anchorBar = cleanedCacheExec[Math.max(0, cleanedCacheExec.length - 3)] || cleanedCacheExec[cleanedCacheExec.length - 1];
-      const anchorTs = anchorBar.t;
-      const estMissingBars = Math.ceil((Date.now() - anchorTs) / ivMs) + 4;
-
-      const delta = estMissingBars > 950
-        ? await fetchKlinesRaw(sym, iv, 1000).catch(() => null)
-        : await fetchKlinesRaw(sym, iv, Math.min(1000, Math.max(20, estMissingBars)), anchorTs).catch(() => null);
-
-      if (WS_STATE.activeKey !== key) return;
-      if (delta && delta.length) {
-        if (estMissingBars > 950) {
-          // Le cache était très ancien (> 950 bougies) : remplace proprement tout en gardant le dernier tick WS
-          mergeKlinesSorted(delta, K_EXEC.slice(-3), 1000, false);
-          K_EXEC = sanitizeKlines(delta, 1000);
-          resetView();
-        } else {
-          mergeKlinesSorted(K_EXEC, delta, 1000, true);
-        }
-        if (!need15m) K_15M = K_EXEC;
-        if (iv === '30m') K_30M = K_EXEC;
-        cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
+  // 3. Synchronise le Funding Rate via REST multi-exchanges (Binance -> Bybit -> OKX) si absent ou > 60s
+  const nowFr = Date.now();
+  if (!cFr || !cFr.data || (nowFr - cFr.ts > 60000)) {
+    fetchFundingRate(sym).then(fr => {
+      if (sid === WS_STATE.sessionId && fr) {
+        FR_DATA = fr;
+        cacheSet(`fr_${sym}`, FR_DATA);
+        renderMarketInfo();
       }
-
-      if (need15m) {
-        if (!K_15M || K_15M.length < 40) {
-          K_15M = await fetchKlinesRaw(sym, '15m', 600).catch(() => null);
-          if (K_15M) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
-        } else {
-          const a15 = K_15M[Math.max(0, K_15M.length - 3)].t;
-          const m15 = Math.ceil((Date.now() - a15) / 9e5) + 4;
-          const d15 = m15 > 950
-            ? await fetchKlinesRaw(sym, '15m', 600).catch(() => null)
-            : await fetchKlinesRaw(sym, '15m', Math.min(600, Math.max(15, m15)), a15).catch(() => null);
-          if (d15 && d15.length) { mergeKlinesSorted(K_15M, d15, 1000, false); cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000)); }
-        }
-      }
-      if (iv !== '30m') {
-        if (!K_30M || K_30M.length < 60) {
-          K_30M = await fetchKlinesRaw(sym, '30m', 600).catch(() => null);
-          if (K_30M) cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
-        } else {
-          const a30 = K_30M[Math.max(0, K_30M.length - 3)].t;
-          const m30 = Math.ceil((Date.now() - a30) / 18e5) + 4;
-          if (m30 >= 3) {
-            const d30 = m30 > 950
-              ? await fetchKlinesRaw(sym, '30m', 600).catch(() => null)
-              : await fetchKlinesRaw(sym, '30m', Math.min(600, Math.max(15, m30)), a30).catch(() => null);
-            if (d30 && d30.length) { mergeKlinesSorted(K_30M, d30, 1000, false); cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000)); }
-          }
-        }
-      }
-      if (!K_1D || K_1D.length < 10) {
-        K_1D = await fetchKlinesRaw(sym, '1d', 180).catch(() => null);
-        if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
-      } else if (Date.now() - K_1D[K_1D.length - 1].t > 432e5) {
-        const d1d = await fetchKlinesRaw(sym, '1d', 30).catch(() => null);
-        if (d1d && d1d.length) { mergeKlinesSorted(K_1D, d1d, 1000, false); cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000)); }
-      }
-    }
-
-    // Charge le corridor Deep ±10 000$ uniquement si le cache carnet a plus de 90 secondes
-    if (!cOb || now - cOb.ts > 90000) {
-      const ob = await fetchOrderBook(sym).catch(() => null);
-      if (ob && WS_STATE.activeKey === key) {
-        OB_DATA = ob;
-        if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW);
-      }
-    }
-
-    if (K_EXEC && K_EXEC.length > 5 && WS_STATE.activeKey === key) {
-      renderMarketInfo();
-      const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
-      if (!BT_FOCUS) snapViewToLive();
-      renderResult(res);
-      runAndRenderBacktest();
-    }
-    if (!silent) toast(`Flux WebSocket Live actif sur ${sym} (${iv}) 📡`);
-  } catch (e) {
-    updateBanBannerUI();
-    if (!K_EXEC || K_EXEC.length < 5) {
-      st.textContent = '📡 WS en attente d’historique → 📋 JSON si bloqué';
-    }
+    }).catch(() => {});
   }
 
-  // Watchdog toutes les 18s : vérifie que le socket n'est pas gelé silencieusement et qu'aucune nouvelle bougie n'a été manquée
-  WS_STATE.watchdogTmr = setInterval(() => {
-    if (S.connMode !== 'ws' || document.hidden || WS_STATE.activeKey !== key) return;
-    const idleMs = Date.now() - (WS_STATE.lastMsgTs || 0);
-    if (!WS_STATE.spotWs || WS_STATE.spotWs.readyState > 1 || idleMs > 26000) {
-      WS_STATE.hadDisconnect = true;
-      connectSpotWebSocket(sym, iv);
-      return;
-    }
-    if (K_EXEC && K_EXEC.length && Date.now() - K_EXEC[K_EXEC.length - 1].t > ivMs * 1.08) {
-      healWsKlineGaps(sym, iv);
-    }
-  }, 18000);
+  // 4. Rattrapage REST intelligent (1 seule fois : delta si trou dans le cache, sinon 1000 bougies ; ou Bybit si Binance IP banni)
+  const now = Date.now();
+  const tfMs = getTfMs(tf);
+  const lastCacheT = hasLocal ? K_EXEC[K_EXEC.length - 1].t : 0;
+  const gapMs = hasLocal ? (now - lastCacheT) : Infinity;
+  const needExecFetch = forceRefreshCache || !hasLocal || gapMs > tfMs * 1.5;
+  const need30Fetch = forceRefreshCache || !c30 || !c30.data || (now - (c30.data[c30.data.length - 1]?.t || 0) > 18e5 * 1.5);
+  const need15Fetch = forceRefreshCache || (tf !== '15m' && (!c15 || !c15.data || (now - (c15.data[c15.data.length - 1]?.t || 0) > 9e5 * 1.5)));
+  const need1dFetch = forceRefreshCache || !c1d || !c1d.data || (now - c1d.ts > 3600e3 * 4);
+  const needObFetch = forceRefreshCache || !cOb || !cOb.data || (now - cOb.ts > 120000);
 
-  // Rafraîchit uniquement le carnet Deep ±10k$ externe (Bitfinex, 0 weight Binance) toutes les 45s
-  WS_STATE.deepRefreshTmr = setInterval(async () => {
-    if (S.connMode !== 'ws' || document.hidden) return;
-    const isBtc = /^BTC(USDT|USDC|FDUSD|BUSD)$/.test(sym);
-    const isEth = /^ETH(USDT|USDC|FDUSD)$/.test(sym);
-    if (!isBtc && !isEth) return;
+  // Fonction utilitaire de rattrapage delta : ne recharge que les bougies manquantes depuis lastTs
+  const fetchSmartKlines = async (iv, existingArr, defaultLim, minLen) => {
+    const canDelta = !forceRefreshCache && Array.isArray(existingArr) && existingArr.length >= minLen;
+    if (canDelta) {
+      const ivMs = getTfMs(iv);
+      const lastT = existingArr[existingArr.length - 1].t;
+      const missingCount = Math.ceil((now - lastT) / ivMs) + 3;
+      if (missingCount <= 2) return existingArr;
+      if (missingCount < 850) {
+        try {
+          const patch = await fetchKlinesRaw(sym, iv, Math.min(1000, missingCount), lastT - ivMs);
+          if (patch && patch.length) return mergeKlines(existingArr, patch, defaultLim);
+        } catch (e) {}
+      }
+    }
+    return fetchKlinesRaw(sym, iv, defaultLim);
+  };
+
+  if (needExecFetch || need30Fetch || need15Fetch || need1dFetch || needObFetch) {
     try {
-      const bfxSym = isBtc ? 'tBTCUSD' : 'tETHUSD';
-      const [r2, r3] = await Promise.all([
-        fetch(`https://api-pub.bitfinex.com/v2/book/${bfxSym}/P2?len=100`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
-        fetch(`https://api-pub.bitfinex.com/v2/book/${bfxSym}/P3?len=100`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+      const tasks = await Promise.allSettled([
+        needExecFetch ? fetchSmartKlines(tf, K_EXEC, 1000, 120) : Promise.resolve(null),
+        need30Fetch ? (tf === '30m' ? Promise.resolve(null) : fetchSmartKlines('30m', K_30M, 1000, 200)) : Promise.resolve(null),
+        need15Fetch ? (tf === '15m' ? Promise.resolve(null) : fetchSmartKlines('15m', K_15M, 400, 96)) : Promise.resolve(null),
+        need1dFetch ? fetchKlinesRaw(sym, '1d', 30) : Promise.resolve(null),
+        needObFetch ? fetchOrderBook(sym) : Promise.resolve(null)
       ]);
-      if ((Array.isArray(r2) || Array.isArray(r3)) && OB_RAW) {
-        OB_RAW.deepBooks = { p2: r2, p3: r3 };
-        WS_STATE.dirtyBook = true;
-        scheduleWsUiFlush(false);
+      if (sid !== WS_STATE.sessionId) return;
+
+      let updated = false;
+      if (tasks[0].status === 'fulfilled' && tasks[0].value) {
+        const wasLive = isViewingLiveEdge(K_EXEC ? K_EXEC.length : 0);
+        K_EXEC = mergeKlines(tasks[0].value, K_EXEC && gapMs < tfMs * 2 ? K_EXEC.slice(-3) : [], 1000);
+        if (tf === '30m') K_30M = K_EXEC;
+        if (tf === '15m') K_15M = K_EXEC;
+        cacheSet(`kl_${sym}_${tf}`, K_EXEC);
+        if (wasLive || !hasLocal) snapViewToLive();
+        updated = true;
+      }
+      if (tasks[1].status === 'fulfilled' && tasks[1].value) {
+        K_30M = mergeKlines(tasks[1].value, [], 1000);
+        cacheSet(`kl_${sym}_30m`, K_30M);
+        updated = true;
+      }
+      if (tasks[2].status === 'fulfilled' && tasks[2].value) {
+        K_15M = mergeKlines(tasks[2].value, [], 1000);
+        cacheSet(`kl_${sym}_15m`, K_15M);
+        updated = true;
+      }
+      if (tasks[3].status === 'fulfilled' && tasks[3].value) {
+        K_1D = tasks[3].value;
+        cacheSet(`kl_${sym}_1d`, K_1D);
+        updated = true;
+      }
+      if (tasks[4].status === 'fulfilled' && tasks[4].value) {
+        OB_DATA = tasks[4].value;
+        if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW);
+        updated = true;
+      }
+      if (updated && K_EXEC && K_EXEC.length > 5) {
+        renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+        if (!hasLocal) resetView();
       }
     } catch (e) {}
-  }, 45000);
+  }
+
+  // Fallback instantané si ni cache ni REST Binance disponible (ex: IP bannie sans cache)
+  if (!K_EXEC || K_EXEC.length < 20) {
+    const fbExec = await fetchFallbackKlines(sym, tf, 1000);
+    if (fbExec && sid === WS_STATE.sessionId) {
+      K_EXEC = fbExec;
+      if (tf === '15m') K_15M = fbExec;
+      if (tf === '30m') K_30M = fbExec;
+      else K_30M = await fetchFallbackKlines(sym, '30m', 1000) || fbExec;
+      if (tf !== '15m') K_15M = await fetchFallbackKlines(sym, '15m', 400) || K_15M;
+      K_1D = await fetchFallbackKlines(sym, '1d', 30) || K_1D;
+      cacheSet(`kl_${sym}_${tf}`, K_EXEC);
+      renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+      resetView();
+      $('#scanStatus').textContent = `🛰️ Secours OHLC + WS Live`;
+    }
+  }
 }
 
-/* --- SCAN API REST CLASSIQUE CONSERVÉ (DÉCLENCHABLE À LA DEMANDE) --- */
+/* --- SCAN REST CLASSIQUE À LA DEMANDE (CONSERVÉ & PROTÉGÉ ANTI-BAN -1003) --- */
+let scanning = false;
 async function runLocalScan(silent = false) {
-  const btn = $('#localScanBtn'), st = $('#scanStatus');
-  btn.disabled = true;
+  if (scanning) return;
+  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
+  const tf = S.tf || '15m';
+  scanning = true;
+  if (!silent) { $('#localScanBtn').disabled = true; $('#scanStatus').textContent = `Scan REST ${sym} ${tf}…`; }
   updateBanBannerUI();
-  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
-  const iv = S.tf || '15m';
-  st.textContent = `SYNC REST ${sym} ${iv} (1000B)…`;
-
-  const need15m = iv !== '5m' && iv !== '15m';
   try {
-    const [kExec, k15, k30, k1d, ob, fr] = await Promise.all([
-      fetchKlinesRaw(sym, iv, 1000),
-      need15m ? fetchKlinesRaw(sym, '15m', 1000).catch(() => null) : Promise.resolve(null),
-      iv === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000).catch(() => null),
-      fetchKlinesRaw(sym, '1d', 1000).catch(() => null),
+    const [resExec, res30, res1d, res15, resOb, resFr] = await Promise.allSettled([
+      fetchKlinesRaw(sym, tf, 1000),
+      tf === '30m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '30m', 1000),
+      fetchKlinesRaw(sym, '1d', 30),
+      tf === '15m' ? Promise.resolve(null) : fetchKlinesRaw(sym, '15m', 300),
       fetchOrderBook(sym),
       fetchFundingRate(sym)
     ]);
-    K_EXEC = kExec;
-    K_15M = !need15m ? kExec : k15;
-    K_30M = iv === '30m' ? kExec : k30;
-    K_1D = k1d;
-    if (ob) OB_DATA = ob;
-    if (fr) FR_DATA = fr;
-
-    // Alimente aussi le cache local pour protéger les prochains rechargements
-    cacheSet(`kl_${sym}_${iv}`, K_EXEC.slice(-1000));
-    if (K_15M && need15m) cacheSet(`kl_${sym}_15m`, K_15M.slice(-1000));
-    if (K_30M && iv !== '30m') cacheSet(`kl_${sym}_30m`, K_30M.slice(-1000));
-    if (K_1D) cacheSet(`kl_${sym}_1d`, K_1D.slice(-1000));
-    if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW);
-    if (FR_DATA) cacheSet(`fr_${sym}`, FR_DATA);
-
-    renderMarketInfo();
-    S.entryMode = 'fvg'; // 1A FVG toujours prioritaire par défaut
-    BT_FOCUS = null;
-    const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
-    resetView();
-    renderResult(res);
-    runAndRenderBacktest();
-    st.textContent = `${S.connMode === 'ws' ? '📡 WS + ' : '⚡ '}REST ${pp(Date.now()).hm} FR · ${K_EXEC.length}B`;
-    if (!silent) toast(`Scan REST ${sym} (${iv}) synchronisé ⚡`);
-  } catch (e) {
-    updateBanBannerUI();
-    if (K_EXEC && K_EXEC.length > 5) {
-      renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
-      st.textContent = 'MÉMOIRE LOCALE (REST en pause)';
-    } else {
-      st.textContent = 'REST EN PAUSE (-1003) → Bascule WS Live';
-      if (!silent && S.connMode !== 'ws') {
-        toast('Ban IP REST détecté : activation automatique du relais WebSocket 📡');
-        setConnectionMode('ws');
-      }
+    if (resExec.status === 'fulfilled' && resExec.value) {
+      K_EXEC = resExec.value;
+      cacheSet(`kl_${sym}_${tf}`, K_EXEC);
+    } else if (!K_EXEC) {
+      const fb = await fetchFallbackKlines(sym, tf, 1000);
+      if (fb) { K_EXEC = fb; cacheSet(`kl_${sym}_${tf}`, K_EXEC); }
+      else throw new Error('Données indisponibles');
     }
+
+    K_30M = tf === '30m' ? K_EXEC : (res30.status === 'fulfilled' && res30.value ? res30.value : K_30M);
+    if (K_30M) cacheSet(`kl_${sym}_30m`, K_30M);
+    K_15M = tf === '15m' ? K_EXEC : (res15.status === 'fulfilled' && res15.value ? res15.value : K_15M);
+    if (K_15M) cacheSet(`kl_${sym}_15m`, K_15M);
+    if (res1d.status === 'fulfilled' && res1d.value) { K_1D = res1d.value; cacheSet(`kl_${sym}_1d`, K_1D); }
+    if (resOb.status === 'fulfilled' && resOb.value) { OB_DATA = resOb.value; if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW); }
+    if (resFr.status === 'fulfilled' && resFr.value) { FR_DATA = resFr.value; cacheSet(`fr_${sym}`, FR_DATA); }
+
+    BT_FOCUS = null;
+    if ($('#btClearFocusBtn')) $('#btClearFocusBtn').style.display = 'none';
+    renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+    if (!silent) resetView();
+    if ($('#paneBacktest') && $('#paneBacktest').style.display !== 'none') renderBacktestUI();
+    $('#scanStatus').textContent = S.connMode === 'ws' ? `📡 WS Live · ${sym} ${tf}` : `REST · ${sym} ${tf} · ${pp(Date.now()).hm}`;
+  } catch (e) {
+    $('#scanStatus').textContent = `❌ Erreur réseau/quota`;
+    if (!silent) toast('Quota REST atteint (-1003) — utilise 📡 WS Live ou 📋 JSON');
   } finally {
-    btn.disabled = false;
-    updateBanBannerUI();
+    scanning = false;
+    $('#localScanBtn').disabled = false;
+    updateConnUI();
   }
 }
 
-function setConnectionMode(mode) {
-  S.connMode = mode === 'rest' ? 'rest' : 'ws';
-  save();
-  updateConnModeUI();
-  if (S.connMode === 'ws') {
-    startWebSocketSession(false);
-  } else {
-    stopLiveWebSockets();
-    const st = $('#scanStatus');
-    if (st) st.textContent = `⚡ MODE REST · Prêt (${K_EXEC ? K_EXEC.length + 'B' : 'cliquer Scanner'})`;
-    toast('Mode API REST classique activé (clique sur ⚡ Scanner REST pour rafraîchir)');
-  }
+/* --- GESTIONNAIRES D'INTERFACE --- */
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('#btnDark').classList.toggle('on', t === 'dark');
+  $('#btnLight').classList.toggle('on', t === 'light');
+  const mt = $('#metaThemeColor');
+  if (mt) mt.setAttribute('content', t === 'light' ? '#eef2f8' : '#0a0d14');
+  try { localStorage.setItem('tq_theme', t); } catch (e) {}
+  requestDraw();
 }
+setTheme(localStorage.getItem('tq_theme') || 'dark');
+$('#btnDark').onclick = () => setTheme('dark');
+$('#btnLight').onclick = () => setTheme('light');
 
-$('#modeWsBtn').onclick = () => { if (S.connMode !== 'ws') setConnectionMode('ws'); else startWebSocketSession(false); };
-$('#modeRestBtn').onclick = () => { if (S.connMode !== 'rest') setConnectionMode('rest'); };
-$('#localScanBtn').onclick = () => runLocalScan(false);
-
+function syncTfButtons() {
+  $$('.tf-btn').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
+}
+syncTfButtons();
+$$('.tf-btn').forEach(b => b.onclick = () => {
+  S.tf = b.dataset.tf; save(); syncTfButtons();
+  if (S.connMode === 'ws') startWebSocketSession();
+  else runLocalScan(false);
+});
+$('#modeWsBtn').onclick = () => setConnectionMode('ws', true);
+$('#modeRestBtn').onclick = () => setConnectionMode('rest', true);
 $('#clearBanBtn').onclick = () => {
   BAN_MAP = {};
   try { localStorage.removeItem(BAN_STORE_KEY); } catch (e) {}
   updateBanBannerUI();
-  toast('Verrou anti-ban réinitialisé — test REST en cours…');
-  runLocalScan(false);
-};
-
-$('#ksym').onchange = () => {
-  if (S.connMode === 'ws') startWebSocketSession(false);
+  toast('Verrou anti-ban réinitialisé — test de connexion…');
+  if (S.connMode === 'ws') startWebSocketSession(true);
   else runLocalScan(false);
 };
-
-$$('#tfPills .tf-btn').forEach(btn => {
-  btn.onclick = () => {
-    S.tf = btn.getAttribute('data-tf');
-    save(); renderHUD();
-    if (S.connMode === 'ws') startWebSocketSession(true);
-    else runLocalScan(true);
-  };
+$('#localScanBtn').onclick = () => runLocalScan(false);
+$('#ksym').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (S.connMode === 'ws') startWebSocketSession();
+    else runLocalScan(false);
+  }
 });
-$('#edgeToggle').onchange = () => { S.edge = $('#edgeToggle').checked; save(); if (lastRes) renderResult(lastRes); };
+$('#edgeToggle').checked = !!S.edge;
+$('#edgeToggle').onchange = e => { S.edge = e.target.checked; activeEdgeSide = null; save(); if (lastRes) renderResult(lastRes); };
 
-/* --- SECOURS JSON MANUEL --- */
-$('#openManualJsonBtn').onclick = () => $('#jsonModal').classList.add('open');
-$('#copyUrlBtn').onclick = async () => {
-  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase(), iv = S.tf || '15m';
-  const url = `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000&timeZone=${encodeURIComponent(getParisOffsetStr())}`;
-  try { await navigator.clipboard.writeText(url); toast('URL (limit=1000 · Paris FR) copiée !'); } catch (e) {}
-};
-$('#applyJsonBtn').onclick = () => {
-  const parsed = parseK($('#kd').value);
-  if (!parsed || parsed.length < 5) { toast('JSON invalide'); return; }
-  K_EXEC = parsed.slice(-1000); K_15M = null; K_30M = null; K_1D = null;
-  $('#jsonModal').classList.remove('open');
-  const res = buildLocalAnalysis(K_EXEC, null, null);
-  resetView(); renderResult(res);
-  toast(`${K_EXEC.length} bougies chargées ✅`);
-};
-
-/* --- MODE IA SECONDAIRE --- */
-async function shrinkImg(file) {
-  const u = URL.createObjectURL(file), img = new Image();
-  await new Promise((a, b) => { img.onload = a; img.onerror = b; img.src = u; });
-  const k = Math.min(1, 1500 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-  c.width = img.width * k; c.height = img.height * k;
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(u);
-  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+// Sélecteur de granularité et mode d'affichage du Radar Whales ±10 000 $
+function refreshWhaleModal() {
+  if (OB_RAW) {
+    OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep || 500);
+    renderMarketInfo();
+    requestDraw();
+  }
 }
-function drawPrevs() {
-  const p = $('#prevs'); p.innerHTML = '';
-  blobs.forEach((b, idx) => {
-    const im = new Image(); im.src = URL.createObjectURL(b);
-    im.style.cssText = 'width:74px;height:52px;object-fit:cover;border-radius:7px;border:1px solid var(--bd);cursor:pointer';
-    im.title = 'Cliquer pour retirer';
-    im.onclick = () => { blobs.splice(idx, 1); drawPrevs(); };
-    p.append(im);
-  });
-}
-$('#fileInput').onchange = async e => {
-  for (const fl of [...e.target.files]) if (fl.type.startsWith('image/') && blobs.length < 4) blobs.push(await shrinkImg(fl));
-  drawPrevs(); e.target.value = '';
-};
-document.addEventListener('paste', async e => {
-  const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.type.startsWith('image/'));
-  if (it) { blobs.push(await shrinkImg(it.getAsFile())); drawPrevs(); $('#aiModal').classList.add('open'); toast('Capture jointe 📸'); }
-});
-
-$('#runAiBtn').onclick = async () => {
-  const st = $('#aiStatus'), btn = $('#runAiBtn');
-  btn.disabled = true; st.textContent = '⏳ Analyse IA en cours…';
-  try {
-    if (typeof claude === 'undefined') throw { code: 'na' };
-    sample = sample || await claude.use('sample');
-    if (!sample) throw { code: 'na' };
-    const chosenTf = S.tf || '15m';
-    const locCtx = K_EXEC ? JSON.stringify(buildLocalAnalysis(K_EXEC, K_30M, K_1D)) : 'aucune';
-    const prompt = `Coach trading Session Strategy BTC concis (Paris FR). Règles strictes : 1A Entrée principale = FVG (prioritaire), 1B 2e option = OTE Fibo 70.5% (62%-79%, non prioritaire), confluence stricte >= 4/5 minimum, Session Asie fixe 00h00-08h00 FR, SMA 200 fixe 30m. Entrées LIMIT arrondies à 10 $ : entry_fvg (haut dernière FVG en LONG, bas en SHORT) et entry_ote (2e option Fibo 70.5%). SL et TP1 sur Swing Low et Swing High majeurs du timeframe ${chosenTf}. Contexte local : ${locCtx}. Note : ${$('#aiNote').value || 'aucune'}. Réponds UNIQUEMENT en JSON : {"pair":"BTCUSDT","tf":"${chosenTf}","direction":"LONG|SHORT","entry_fvg":0,"entry_ote":0,"sl":0,"tp1":0,"prix_actuel":0,"confidence":0,"votes":[{"key":"sma","cond":"1. SMA 200 (30m)","etat":"long|short|aucun","note":""},{"key":"tfo","cond":"2. Objectif Daily Bias","etat":"long|short|aucun","note":""},{"key":"paris","cond":"3. Jour de Paris (00h)","etat":"long|short|aucun","note":""},{"key":"asia","cond":"4. Sweep Asie (00h–08h)","etat":"long|short|aucun","note":""},{"key":"opr","cond":"5. Signal OPR (LDN 09h45→13h / NY 15h30→23h)","etat":"long|short|aucun","note":""}]}`;
-    const r = await sample(prompt, Object.assign({ modelTier: 'complex', cache: !blobs.length }, blobs.length ? { images: blobs } : {}));
-    const m = r.text.match(/\{[\s\S]*\}/);
-    if (!m) throw { code: 'parse' };
-    const parsed = JSON.parse(m[0]);
-    parsed.entry_fvg = roundEntry10(parsed.entry_fvg || parsed.entry);
-    parsed.entry_ote = roundEntry10(parsed.entry_ote || parsed.entry_fvg);
-    parsed.entry = parsed.entry_fvg;
-    parsed.has_fvg = true;
-    parsed.ote_valid = true;
-    S.entryMode = 'fvg';
-    parsed.source = 'ai';
-    renderResult(parsed);
-    $('#aiModal').classList.remove('open');
-    st.textContent = '';
-    toast('Analyse IA appliquée ✅');
-  } catch (x) {
-    st.textContent = x.code === 'na' ? 'ℹ️ L’IA nécessite claude.ai. Le Mode Local fonctionne déjà à 100% sans IA !' : '⚠️ Erreur IA, utilise le Mode Local.';
-  } finally {
-    btn.disabled = false;
-  }
-};
-
-
-/* ============================================================================
-   MOTEUR DE BACKTEST FVG STRICT ≥ 4/5 + PAGINATION JUSQU'À 30 000 BOUGIES + OPTIMISEUR
-   ============================================================================ */
-let BT_PREP = null; // Cache pré-calculé des indicateurs sur K_EXEC pour tester 10 variantes en < 20ms
-
-async function fetchExtendedHistory(sym, iv, totalBars = 5000, onProgress = null) {
-  const pages = Math.min(50, Math.max(1, Math.ceil(totalBars / 1000)));
-  let chunks = [];
-  let endTs = null;
-  let loaded = 0;
-  const tz = encodeURIComponent(getParisOffsetStr());
-
-  for (let page = 0; page < pages; page++) {
-    const need = Math.min(1000, totalBars - loaded);
-    if (need <= 0) break;
-    const endParam = endTs ? `&endTime=${endTs - 1}` : '';
-    let chunk = null;
-    for (const base of ['https://data-api.binance.vision', 'https://api.binance.com']) {
-      const j = await safeBinanceJson(`${base}/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(iv)}&limit=${need}&timeZone=${tz}${endParam}`);
-      if (j) {
-        chunk = parseK(j);
-        if (chunk && chunk.length) break;
-      }
-    }
-    if (!chunk || !chunk.length) break;
-    chunks.push(chunk);
-    loaded += chunk.length;
-    endTs = chunk[0].t;
-    if (onProgress) onProgress(loaded, totalBars);
-    if (chunk.length < Math.min(500, need)) break;
-  }
-  if (!chunks.length) return null;
-  chunks.reverse();
-  const merged = [].concat(...chunks);
-  // Déduplication éventuelle par timestamp croissant
-  const out = [];
-  for (let i = 0; i < merged.length; i++) {
-    if (!out.length || merged[i].t > out[out.length - 1].t) out.push(merged[i]);
-  }
-  return out.length > 20 ? out : null;
-}
-
-function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
-  if (!K || K.length < 110) return null;
-  const n = K.length;
-  const P = K.map(k => pp(k.t));
-
-  // 1. ATR(14) sans biais du futur
-  const ATR = new Float64Array(n);
-  let trSum = 0;
-  for (let i = 1; i < n; i++) {
-    const tr = Math.max(K[i].h - K[i].l, Math.abs(K[i].h - K[i - 1].c), Math.abs(K[i].l - K[i - 1].c));
-    trSum += tr;
-    if (i >= 15) trSum -= Math.max(K[i - 14].h - K[i - 14].l, Math.abs(K[i - 14].h - K[i - 15].c), Math.abs(K[i - 14].l - K[i - 15].c));
-    ATR[i] = i >= 14 ? trSum / 14 : K[i].c * 0.004;
-  }
-
-  // 2. SMA 200 (30m) continue sur 100% de l'historique
-  const smaPts = buildSma200Series30m(k30, K).pts;
-  let sPtr = 0;
-  const smaAt = new Array(n).fill(null);
-  for (let i = 0; i < n; i++) {
-    while (sPtr + 1 < smaPts.length && smaPts[sPtr + 1].t <= K[i].t) sPtr++;
-    if (smaPts[sPtr] && smaPts[sPtr].t <= K[i].t + 144e5) smaAt[i] = smaPts[sPtr].v;
-  }
-
-  // 3. Daily Bias (TFO) par date Paris (j-1 vs j-2 clos)
-  const dayStats = new Map();
-  if (k1d && k1d.length >= 3) {
-    k1d.forEach(d => {
-      const dp = pp(d.t).d;
-      dayStats.set(dp, { o: d.o, h: d.h, l: d.l, c: d.c });
-    });
-  }
-  const kDays = new Map();
-  for (let i = 0; i < n; i++) {
-    const d = P[i].d;
-    if (!kDays.has(d)) kDays.set(d, { o: K[i].o, h: K[i].h, l: K[i].l, c: K[i].c });
-    else {
-      const st = kDays.get(d);
-      if (K[i].h > st.h) st.h = K[i].h;
-      if (K[i].l < st.l) st.l = K[i].l;
-      st.c = K[i].c;
-    }
-  }
-  kDays.forEach((v, d) => { if (!dayStats.has(d)) dayStats.set(d, v); });
-  const sortedDays = [...dayStats.keys()].sort();
-  const dailyBiasByDay = new Map();
-  for (let di = 2; di < sortedDays.length; di++) {
-    const d1 = dayStats.get(sortedDays[di - 1]), d0 = dayStats.get(sortedDays[di - 2]);
-    let bias = 0; // 1 = long, -1 = short, 0 = neutre
-    if (d1.c > d0.h) bias = 1;
-    else if (d1.c < d0.l) bias = -1;
-    else if (d1.h > d0.h && d1.l < d0.l) bias = 0;
-    else if (d1.h > d0.h) bias = -1;
-    else if (d1.l < d0.l) bias = 1;
-    else bias = d0.c >= d0.o ? 1 : -1;
-    dailyBiasByDay.set(sortedDays[di], bias);
-  }
-
-  // 4. Pré-calcul O(n) exact de l'OPR London (09h45–10h00 → Reset 13h00) & OPR NY (15h30–15h45 → Reset 23h00) avec Scénarios A & B
-  const dt = n > 1 ? (K[1].t - K[0].t) : 900000;
-  const dtMin = Math.max(1, Math.round(dt / 60000));
-
-  const computeOprSeries = (arr, arrP, barMs) => {
-    const len = arr.length;
-    const voteArr = new Int8Array(len);   // 1 = long, -1 = short, 0 = neutre/reset
-    const scenArr = new Uint8Array(len);  // 0 = none, 1 = Scénario A (Breakout), 2 = Scénario B (Sweep)
-    const winArr = new Uint8Array(len);   // 1 = dans fenêtre active (10h00–13h00 ou 15h45–23h00)
-    const bMin = Math.max(1, Math.round(barMs / 60000));
-
-    let cDay = '';
-    let ldnH = -Infinity, ldnL = Infinity, ldnSwLo = -1, ldnSwHi = -1, ldnCnt = 0;
-    let nyH = -Infinity, nyL = Infinity, nySwLo = -1, nySwHi = -1, nyCnt = 0;
-
-    for (let i = 0; i < len; i++) {
-      const pd = arrP[i].d, pm = arrP[i].m, b = arr[i];
-      if (pd !== cDay) {
-        cDay = pd;
-        ldnH = -Infinity; ldnL = Infinity; ldnSwLo = -1; ldnSwHi = -1; ldnCnt = 0;
-        nyH = -Infinity; nyL = Infinity; nySwLo = -1; nySwHi = -1; nyCnt = 0;
-      }
-
-      // Formation & suivi OPR London (09h45–10h00, actif 10h00–13h00)
-      if (bMin <= 15 ? (pm >= 585 && pm < 600) : (pm < 600 && pm + bMin > 585)) {
-        if (b.h > ldnH) ldnH = b.h;
-        if (b.l < ldnL) ldnL = b.l;
-      } else if (pm >= 600 && pm < 780 && isFinite(ldnH) && isFinite(ldnL)) {
-        ldnCnt++;
-        if (b.l < ldnL) ldnSwLo = i;
-        if (b.h > ldnH) ldnSwHi = i;
-      }
-
-      // Formation & suivi OPR NY (15h30–15h45, actif 15h45–23h00)
-      if (bMin <= 15 ? (pm >= 930 && pm < 945) : (pm < 945 && pm + bMin > 930)) {
-        if (b.h > nyH) nyH = b.h;
-        if (b.l < nyL) nyL = b.l;
-      } else if (pm >= 945 && pm < 1380 && isFinite(nyH) && isFinite(nyL)) {
-        nyCnt++;
-        if (b.l < nyL) nySwLo = i;
-        if (b.h > nyH) nySwHi = i;
-      }
-
-      // Heure exacte de prise de décision à la clôture de la bougie i
-      const decP = pp(b.t + barMs);
-      const decM = decP.d !== pd ? 1440 : decP.m;
-
-      if (decM >= 600 && decM < 780) {
-        winArr[i] = 1;
-        if (ldnCnt > 0 && isFinite(ldnH) && isFinite(ldnL)) {
-          if (b.c > ldnH) { voteArr[i] = 1; scenArr[i] = 1; }
-          else if (b.c < ldnL) { voteArr[i] = -1; scenArr[i] = 1; }
-          else if (ldnSwLo >= 0 && ldnSwHi === ldnSwLo) {
-            const mid = (ldnH + ldnL) / 2;
-            if (b.c > mid) { voteArr[i] = 1; scenArr[i] = 2; }
-            else if (b.c < mid) { voteArr[i] = -1; scenArr[i] = 2; }
-          } else if (ldnSwLo >= 0 && ldnSwLo > ldnSwHi && b.c > ldnL) {
-            voteArr[i] = 1; scenArr[i] = 2;
-          } else if (ldnSwHi >= 0 && b.c < ldnH) {
-            voteArr[i] = -1; scenArr[i] = 2;
-          }
-        }
-      } else if (decM >= 945 && decM < 1380) {
-        winArr[i] = 1;
-        if (nyCnt > 0 && isFinite(nyH) && isFinite(nyL)) {
-          if (b.c > nyH) { voteArr[i] = 1; scenArr[i] = 1; }
-          else if (b.c < nyL) { voteArr[i] = -1; scenArr[i] = 1; }
-          else if (nySwLo >= 0 && nySwHi === nySwLo) {
-            const mid = (nyH + nyL) / 2;
-            if (b.c > mid) { voteArr[i] = 1; scenArr[i] = 2; }
-            else if (b.c < mid) { voteArr[i] = -1; scenArr[i] = 2; }
-          } else if (nySwLo >= 0 && nySwLo > nySwHi && b.c > nyL) {
-            voteArr[i] = 1; scenArr[i] = 2;
-          } else if (nySwHi >= 0 && b.c < nyH) {
-            voteArr[i] = -1; scenArr[i] = 2;
-          }
-        }
-      }
-      // À 13h00 (780 <= decM < 945) et à 23h00 (decM >= 1380), voteArr[i] = 0 & scenArr[i] = 0 (Reset automatique !)
-    }
-    return { voteArr, scenArr, winArr };
-  };
-
-  const baseOpr = computeOprSeries(K, P, dt);
-  let oprVote = baseOpr.voteArr;
-  let oprScen = baseOpr.scenArr;
-  let isOprArr = baseOpr.winArr;
-
-  // Si TF > 15m (30m, 1h, 4h) et que k15 est disponible, projette la série OPR 15m exacte sans aucun look-ahead
-  if (dtMin > 15 && Array.isArray(k15) && k15.length > 10) {
-    const P15 = k15.map(b => pp(b.t));
-    const exact15 = computeOprSeries(k15, P15, 900000);
-    oprVote = new Int8Array(n);
-    oprScen = new Uint8Array(n);
-    isOprArr = new Uint8Array(n);
-    let qPtr = 0;
-    for (let i = 0; i < n; i++) {
-      const decTs = K[i].t + dt;
-      const decP = pp(decTs);
-      const decM = decP.d !== P[i].d ? 1440 : decP.m;
-      if (decTs < k15[0].t + 900000) {
-        oprVote[i] = baseOpr.voteArr[i];
-        oprScen[i] = baseOpr.scenArr[i];
-        isOprArr[i] = baseOpr.winArr[i];
-        continue;
-      }
-      while (qPtr + 1 < k15.length && k15[qPtr + 1].t + 900000 <= decTs) qPtr++;
-      if ((decM >= 600 && decM < 780) || (decM >= 945 && decM < 1380)) {
-        isOprArr[i] = 1;
-        if (P15[qPtr].d === P[i].d) {
-          oprVote[i] = exact15.voteArr[qPtr];
-          oprScen[i] = exact15.scenArr[qPtr];
-        }
-      }
-    }
-  }
-
-  // 5. Pré-calcul des 5 votes barre par barre
-  const lVotes = new Uint8Array(n);
-  const sVotes = new Uint8Array(n);
-  const smaVote = new Int8Array(n);
-
-  let curDay = '', dayOpen = null;
-  let asiaHi = -Infinity, asiaLo = Infinity, prevAsiaHi = null, prevAsiaLo = null;
-  let postAsiaLo = Infinity, postAsiaHi = -Infinity;
-
-  for (let i = 0; i < n; i++) {
-    const pd = P[i].d, pm = P[i].m, k = K[i];
-    if (pd !== curDay) {
-      if (isFinite(asiaHi) && isFinite(asiaLo)) { prevAsiaHi = asiaHi; prevAsiaLo = asiaLo; }
-      curDay = pd; dayOpen = k.o;
-      asiaHi = -Infinity; asiaLo = Infinity;
-      postAsiaLo = Infinity; postAsiaHi = -Infinity;
-    }
-    if (pm < 480) {
-      if (k.h > asiaHi) asiaHi = k.h;
-      if (k.l < asiaLo) asiaLo = k.l;
-    } else {
-      if (k.l < postAsiaLo) postAsiaLo = k.l;
-      if (k.h > postAsiaHi) postAsiaHi = k.h;
-    }
-
-    const refAsiaH = pm >= 480 && isFinite(asiaHi) ? asiaHi : prevAsiaHi;
-    const refAsiaL = pm >= 480 && isFinite(asiaLo) ? asiaLo : prevAsiaLo;
-
-    const v1 = smaAt[i] == null ? 0 : (k.c > smaAt[i] ? 1 : -1);
-    const v2 = dailyBiasByDay.get(pd) || 0;
-    const v3 = dayOpen != null ? (k.c >= dayOpen ? 1 : -1) : 0;
-    let v4 = 0;
-    if (pm >= 480 && refAsiaL != null && refAsiaH != null) {
-      if (postAsiaLo < refAsiaL && k.c > refAsiaL) v4 = 1;
-      else if (postAsiaHi > refAsiaH && k.c < refAsiaH) v4 = -1;
-    }
-    const v5 = oprVote[i];
-
-    smaVote[i] = v1;
-    let lc = 0, sc = 0;
-    [v1, v2, v3, v4, v5].forEach(v => { if (v === 1) lc++; else if (v === -1) sc++; });
-    lVotes[i] = lc;
-    sVotes[i] = sc;
-  }
-
-  // Pré-calcul des pivots structurels locaux (4 à gauche, 3 à droite)
-  const pivHi = new Uint8Array(n);
-  const pivLo = new Uint8Array(n);
-  for (let s = 4; s < n - 3; s++) {
-    let ph = true, pl = true;
-    const hV = K[s].h, lV = K[s].l;
-    for (let q = s - 4; q <= s + 3; q++) {
-      if (q !== s) {
-        if (K[q].h > hV) ph = false;
-        if (K[q].l < lV) pl = false;
-      }
-    }
-    if (ph) pivHi[s] = 1;
-    if (pl) pivLo[s] = 1;
-  }
-
-  return { K, n, P, dt, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo };
-}
-
-function simulateFvgBacktest(prep, cfg = {}) {
-  if (!prep) return null;
-  const { K, n, P, dt, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo } = prep;
-  const minScore = Math.max(4, cfg.minScore || 4); // Toujours Strict >= 4/5 minimum !
-  const reqSma = !!cfg.reqSma;
-  const oprFilter = cfg.oprFilter || (cfg.oprOnly ? 'ACTIVE' : 'ALL');
-  const minRr = cfg.minRr || 1.3;
-  const beAt1R = !!cfg.beAt1R;
-  const maxWait = cfg.maxWait || 18;
-  const dirFilter = cfg.dirFilter || 'BOTH';
-
-  const trades = [];
-  let cooldownUntil = 85;
-
-  for (let i = 85; i < n - 2; i++) {
-    if (i < cooldownUntil) continue;
-
-    const lC = lVotes[i], sC = sVotes[i];
-    const bestScore = lC > sC ? lC : sC;
-    if (bestScore < minScore || lC === sC) continue;
-
-    const dir = lC > sC ? 'LONG' : 'SHORT';
-    if (dirFilter !== 'BOTH' && dir !== dirFilter) continue;
-    if (reqSma && ((dir === 'LONG' && smaVote[i] !== 1) || (dir === 'SHORT' && smaVote[i] !== -1))) continue;
-
-    const oprAligned = (dir === 'LONG' && oprVote[i] === 1) || (dir === 'SHORT' && oprVote[i] === -1);
-    if (oprFilter === 'ACTIVE' && !oprAligned) continue;
-    if (oprFilter === 'SCEN_A' && (!oprAligned || oprScen[i] !== 1)) continue;
-    if (oprFilter === 'SCEN_B' && (!oprAligned || oprScen[i] !== 2)) continue;
-
-    const k = K[i], px = k.c, atr = ATR[i] || px * 0.004;
-    const minD = px * 0.0006;
-    const wStart = Math.max(4, i - 160);
-
-    // Recherche rapide des Swings majeurs non cassés sur [wStart .. i-3]
-    let swHi = null, swHiIdx = -1, swLo = null, swLoIdx = -1;
-    for (let s = i - 3; s >= wStart; s--) {
-      if (swHi == null && pivHi[s] && K[s].h > px) {
-        let unb = true, minA = K[s].h;
-        for (let q = s + 1; q <= i; q++) { if (K[q].h > K[s].h) { unb = false; break; } if (K[q].l < minA) minA = K[q].l; }
-        if (unb && (K[s].h - minA) >= atr * 1.6) { swHi = K[s].h; swHiIdx = s; }
-      }
-      if (swLo == null && pivLo[s] && K[s].l < px) {
-        let unb = true, maxA = K[s].l;
-        for (let q = s + 1; q <= i; q++) { if (K[q].l < K[s].l) { unb = false; break; } if (K[q].h > maxA) maxA = K[q].h; }
-        if (unb && (maxA - K[s].l) >= atr * 1.6) { swLo = K[s].l; swLoIdx = s; }
-      }
-      if (swHi != null && swLo != null) break;
-    }
-    if (swHi == null || swLo == null) continue;
-
-    // Recherche d'entrée : 1A FVG prioritaire par défaut (entrySource: 'fvg' | 'fvg_ote' | 'ote')
-    const entrySource = cfg.entrySource || 'fvg';
-    const slBuf = atr * 0.12;
-    const minGap = Math.max(px * 0.00028, atr * 0.10);
-    const minBody = atr * 0.35;
-    let entry = 0, sl = 0, tp = 0, usedEntryType = 'FVG';
-
-    if (dir === 'LONG') {
-      sl = swLo - slBuf;
-      tp = swHi;
-      let fvgTop = null;
-      for (let q = Math.max(2, swLoIdx, i - 36); q <= i; q++) {
-        const bas = K[q - 2].h, haut = K[q].l;
-        if (haut - bas >= minGap && (K[q - 1].c - K[q - 1].o) >= minBody && haut < px) {
-          let minAfter = Infinity;
-          for (let m = q + 1; m <= i; m++) if (K[m].l < minAfter) minAfter = K[m].l;
-          if (minAfter >= haut * 0.9997) fvgTop = haut;
-        }
-      }
-      const candFvg = fvgTop ? roundEntry10(fvgTop) : 0;
-      const fvgOk = candFvg > sl + minD && candFvg < px;
-
-      let impHi = px;
-      for (let q = swLoIdx; q <= i; q++) if (K[q].h > impHi) impHi = K[q].h;
-      const leg = impHi - swLo;
-      const ote705 = impHi - leg * 0.705, ote79 = impHi - leg * 0.79;
-      const candOte = roundEntry10(px > ote705 + minD ? ote705 : ote79);
-      const oteOk = leg >= atr * 1.0 && px > ote79 + minD && candOte > sl + minD && candOte < px;
-
-      if (entrySource === 'fvg') {
-        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-      } else if (entrySource === 'fvg_ote') {
-        // Priorité stricte à la FVG ; OTE utilisée uniquement en 2e option si pas de FVG
-        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-        else if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
-      } else if (entrySource === 'ote') {
-        if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
-      }
-      if (!(entry > 0)) continue;
-    } else {
-      sl = swHi + slBuf;
-      tp = swLo;
-      let fvgBot = null;
-      for (let q = Math.max(2, swHiIdx, i - 36); q <= i; q++) {
-        const haut = K[q - 2].l, bas = K[q].h;
-        if (haut - bas >= minGap && (K[q - 1].o - K[q - 1].c) >= minBody && bas > px) {
-          let maxAfter = -Infinity;
-          for (let m = q + 1; m <= i; m++) if (K[m].h > maxAfter) maxAfter = K[m].h;
-          if (maxAfter <= bas * 1.0003) fvgBot = bas;
-        }
-      }
-      const candFvg = fvgBot ? roundEntry10(fvgBot) : 0;
-      const fvgOk = candFvg > px && candFvg < sl - minD;
-
-      let impLo = px;
-      for (let q = swHiIdx; q <= i; q++) if (K[q].l < impLo) impLo = K[q].l;
-      const leg = swHi - impLo;
-      const ote705 = impLo + leg * 0.705, ote79 = impLo + leg * 0.79;
-      const candOte = roundEntry10(px < ote705 - minD ? ote705 : ote79);
-      const oteOk = leg >= atr * 1.0 && px < ote79 - minD && candOte > px && candOte < sl - minD;
-
-      if (entrySource === 'fvg') {
-        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-      } else if (entrySource === 'fvg_ote') {
-        if (fvgOk) { entry = candFvg; usedEntryType = 'FVG'; }
-        else if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
-      } else if (entrySource === 'ote') {
-        if (oteOk) { entry = candOte; usedEntryType = 'OTE'; }
-      }
-      if (!(entry > 0)) continue;
-    }
-
-    const riskDist = Math.abs(entry - sl);
-    const rr = +(Math.abs(tp - entry) / Math.max(1e-9, riskDist)).toFixed(2);
-    if (rr < minRr || rr > 12) continue;
-
-    // Attente d'exécution de l'ordre Limit (annulé si SL/TP touché avant, après maxWait bougies, ou au Reset OPR 13h/23h si l'ordre dépendait de l'OPR)
-    const reliedOnOpr = oprFilter !== 'ALL' || (oprAligned && (bestScore - 1) < minScore);
-    const sigDecM = pp(K[i].t + (dt || 900000)).m;
-    const wasLdnOpr = oprAligned && sigDecM >= 600 && sigDecM < 780;
-    const wasNyOpr = oprAligned && sigDecM >= 945 && sigDecM < 1380;
-
-    let fillIdx = -1;
-    const waitEnd = Math.min(n - 2, i + maxWait);
-    for (let j = i + 1; j <= waitEnd; j++) {
-      if (reliedOnOpr) {
-        if (wasLdnOpr && (P[j].d !== P[i].d || P[j].m >= 780)) break; // Reset OPR London à 13h00
-        if (wasNyOpr && (P[j].d !== P[i].d || P[j].m >= 1380)) break; // Reset OPR NY à 23h00
-      }
-      if (dir === 'LONG') {
-        if (K[j].l <= sl || K[j].h >= tp) { cooldownUntil = j + 1; break; }
-        if (K[j].l <= entry) { fillIdx = j; break; }
-      } else {
-        if (K[j].h >= sl || K[j].l <= tp) { cooldownUntil = j + 1; break; }
-        if (K[j].h >= entry) { fillIdx = j; break; }
-      }
-    }
-    if (fillIdx < 0) {
-      cooldownUntil = Math.max(cooldownUntil, i + 3);
-      continue;
-    }
-
-    // Suivi du trade exécuté (avec gestion optionnelle Break-Even dès +1R atteint)
-    let res = 'OPEN', exitIdx = n - 1, rMult = 0, movedBe = false;
-    const oneRTarget = dir === 'LONG' ? (entry + riskDist) : (entry - riskDist);
-
-    for (let m = fillIdx; m < n; m++) {
-      const curSl = movedBe ? entry : sl;
-      if (dir === 'LONG') {
-        if (K[m].l <= curSl) {
-          res = movedBe ? 'BE' : 'LOSS';
-          exitIdx = m;
-          rMult = movedBe ? 0 : -1;
-          break;
-        }
-        if (m > fillIdx && K[m].h >= tp) {
-          res = 'WIN'; exitIdx = m; rMult = rr; break;
-        }
-        if (beAt1R && !movedBe && m > fillIdx && K[m].h >= oneRTarget) movedBe = true;
-      } else {
-        if (K[m].h >= curSl) {
-          res = movedBe ? 'BE' : 'LOSS';
-          exitIdx = m;
-          rMult = movedBe ? 0 : -1;
-          break;
-        }
-        if (m > fillIdx && K[m].l <= tp) {
-          res = 'WIN'; exitIdx = m; rMult = rr; break;
-        }
-        if (beAt1R && !movedBe && m > fillIdx && K[m].l <= oneRTarget) movedBe = true;
-      }
-    }
-
-    const oprTag = oprAligned ? (oprScen[i] === 1 ? 'OPR-A' : oprScen[i] === 2 ? 'OPR-B' : '') : '';
-    trades.push({
-      sigIdx: i, fillIdx, exitIdx, tFill: K[fillIdx].t,
-      dir, entryType: usedEntryType, oprTag, entry, sl, tp, rr, res, rMult,
-      score: bestScore, isOpr: !!isOprArr[i], smaOk: (dir === 'LONG' && smaVote[i] === 1) || (dir === 'SHORT' && smaVote[i] === -1)
-    });
-    cooldownUntil = exitIdx + 2;
-  }
-
-  const closed = trades.filter(t => t.res !== 'OPEN');
-  const wins = closed.filter(t => t.res === 'WIN');
-  const losses = closed.filter(t => t.res === 'LOSS');
-  const bes = closed.filter(t => t.res === 'BE');
-  const decided = wins.length + losses.length;
-
-  const grossWinR = wins.reduce((s, t) => s + t.rMult, 0);
-  const grossLossR = losses.length;
-  const netR = grossWinR - grossLossR;
-  // Winrate sur trades décisifs (hors BE) et global
-  const winrate = decided > 0 ? (wins.length / decided) * 100 : 0;
-  const pf = grossLossR > 0 ? grossWinR / grossLossR : (grossWinR > 0 ? 99 : 0);
-  const expectancyR = closed.length ? netR / closed.length : 0;
-  const avgWinRr = wins.length ? wins.reduce((s, t) => s + t.rr, 0) / wins.length : 0;
-
-  const riskUsd = S.cap * (S.risk / 100);
-  let eq = S.cap, peak = S.cap, maxDdPct = 0;
-  const eqCurve = [S.cap];
-  closed.forEach(t => {
-    eq += t.rMult * riskUsd;
-    eqCurve.push(eq);
-    if (eq > peak) peak = eq;
-    const dd = peak > 0 ? ((peak - eq) / peak) * 100 : 0;
-    if (dd > maxDdPct) maxDdPct = dd;
-  });
-
-  const subCalc = pred => {
-    const sub = closed.filter(pred);
-    const w = sub.filter(t => t.res === 'WIN');
-    const l = sub.filter(t => t.res === 'LOSS');
-    const wr = (w.length + l.length) > 0 ? Math.round((w.length / (w.length + l.length)) * 100) : 0;
-    const sumR = sub.reduce((s, t) => s + t.rMult, 0);
-    return { count: sub.length, wr, sumR };
-  };
-
-  return {
-    fromDate: P[0].dm, toDate: P[n - 1].dm, bars: n,
-    trades, closedCount: closed.length, winCount: wins.length, lossCount: losses.length, beCount: bes.length,
-    openCount: trades.length - closed.length,
-    winrate, netR, netUsd: eq - S.cap, pf, expectancyR, avgWinRr, maxDdPct,
-    eqCurve,
-    longStats: subCalc(t => t.dir === 'LONG'),
-    shortStats: subCalc(t => t.dir === 'SHORT'),
-    s4Stats: subCalc(t => t.score === 4),
-    s5Stats: subCalc(t => t.score === 5),
-    scenAStats: subCalc(t => t.oprTag === 'OPR-A'),
-    scenBStats: subCalc(t => t.oprTag === 'OPR-B')
-  };
-}
-
-function renderStrategyRulesBar() {
-  const bar = $('#btRulesBar');
-  if (!bar) return;
-  const st = S.strat || DEFAULT_STRAT;
-  bar.innerHTML = '';
-
-  const es = st.entrySource || 'fvg';
-  const esLbl = es === 'fvg' ? '🕳️ 1A FVG (Défaut)' : es === 'fvg_ote' ? '⚡ FVG + Opt.2 OTE' : '📐 Opt.2 OTE seule';
-  const pills = [
-    {
-      lbl: esLbl,
-      on: es !== 'fvg', locked: es === 'fvg',
-      tip: 'Par défaut : 1A FVG seule (prioritaire). Cliquer pour comparer avec FVG + secours OTE ou Option 2 OTE seule.',
-      click: () => { st.entrySource = es === 'fvg' ? 'fvg_ote' : es === 'fvg_ote' ? 'ote' : 'fvg'; }
-    },
-    {
-      lbl: st.minScore === 5 ? '🔒 Score 5/5 Max' : '🔒 Strict ≥ 4/5',
-      on: true, locked: st.minScore === 4,
-      tip: 'Cliquer pour basculer entre Strict ≥ 4/5 et Ultra-Strict 5/5',
-      click: () => { st.minScore = st.minScore === 4 ? 5 : 4; }
-    },
-    {
-      lbl: '📈 SMA200 Oblig.',
-      on: !!st.reqSma,
-      tip: 'Interdit de trader contre la SMA 200 (30m)',
-      click: () => { st.reqSma = !st.reqSma; }
-    },
-    {
-      lbl: (st.oprFilter || 'ALL') === 'ALL' ? '🟧 OPR: Libre (A+B)'
-         : st.oprFilter === 'ACTIVE' ? '🟧 OPR Oblig. (A+B)'
-         : st.oprFilter === 'SCEN_A' ? '🚀 OPR Scén. A seul'
-         : '🧲 OPR Scén. B seul',
-      on: (st.oprFilter || 'ALL') !== 'ALL',
-      tip: 'OPR London (09h45–10h → 13h) & NY (15h30–15h45 → 23h). Cliquer pour alterner : Libre / OPR Obligatoire (A+B) / Scénario A seul (Breakout) / Scénario B seul (Sweep).',
-      click: () => {
-        const curF = st.oprFilter || 'ALL';
-        st.oprFilter = curF === 'ALL' ? 'ACTIVE' : curF === 'ACTIVE' ? 'SCEN_A' : curF === 'SCEN_A' ? 'SCEN_B' : 'ALL';
-        st.oprOnly = st.oprFilter !== 'ALL';
-      }
-    },
-    {
-      lbl: `⚖️ RR ≥ ${st.minRr.toFixed(1)}`,
-      on: st.minRr >= 1.4,
-      tip: 'Cliquer pour alterner le ratio Gain/Risque minimum (1.2 / 1.4 / 1.7)',
-      click: () => { st.minRr = st.minRr < 1.35 ? 1.4 : st.minRr < 1.6 ? 1.7 : 1.2; }
-    },
-    {
-      lbl: '🛡️ BE à +1R',
-      on: !!st.beAt1R,
-      tip: 'Déplace automatiquement le Stop Loss au prix d’entrée dès +1R atteint',
-      click: () => { st.beAt1R = !st.beAt1R; }
-    },
-    {
-      lbl: `⏳ Exp. ${st.maxWait}b`,
-      on: st.maxWait <= 12,
-      tip: 'Durée de validité d’un ordre Limit FVG non touché (10 / 16 / 24 bougies)',
-      click: () => { st.maxWait = st.maxWait === 16 ? 10 : st.maxWait === 10 ? 24 : 16; }
-    },
-    {
-      lbl: st.dirFilter === 'BOTH' ? '↕️ L & S' : (st.dirFilter === 'LONG' ? '🟢 Long seul' : '🔴 Short seul'),
-      on: st.dirFilter !== 'BOTH',
-      tip: 'Filtrer le sens des trades autorisés',
-      click: () => { st.dirFilter = st.dirFilter === 'BOTH' ? 'LONG' : st.dirFilter === 'LONG' ? 'SHORT' : 'BOTH'; }
-    }
-  ];
-
-  pills.forEach(p => {
-    const sp = document.createElement('span');
-    sp.className = 'r-pill' + (p.locked ? ' locked' : p.on ? ' on' : '');
-    sp.textContent = p.lbl;
-    sp.title = p.tip;
-    sp.onclick = () => {
-      p.click();
-      S.strat = st; save();
-      BT_FOCUS = null;
-      if (K_EXEC) renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
-      runAndRenderBacktest();
-    };
-    bar.append(sp);
-  });
-}
-
-function buildBacktestSuggestions(prep, curBt) {
-  const cur = Object.assign({}, S.strat || DEFAULT_STRAT);
-  const candidates = [];
-
-  const tryVariant = (patch, title, explainFn) => {
-    const nextCfg = Object.assign({}, cur, patch);
-    // Ignore si identique
-    const same = Object.keys(patch).every(k => cur[k] === patch[k]);
-    if (same) return;
-    const sim = simulateFvgBacktest(prep, nextCfg);
-    if (!sim || sim.closedCount < 2) return;
-
-    const dNetR = sim.netR - curBt.netR;
-    const dWr = sim.winrate - curBt.winrate;
-    const dDd = curBt.maxDdPct - sim.maxDdPct; // positif = baisse du drawdown
-    const curPfCap = Math.min(10, curBt.pf), simPfCap = Math.min(10, sim.pf);
-    const dPf = simPfCap - curPfCap;
-
-    // Score composite : favorise +NetR, +Expectancy, +WR et réduction du Drawdown
-    const gainScore = dNetR * 1.35 + dWr * 0.14 + dPf * 2.2 + dDd * 0.8;
-    if (gainScore > 0.45 && (dNetR >= -0.2 || dWr >= 6 || dDd >= 1.2)) {
-      candidates.push({
-        patch, title, sim, dNetR, dWr, dDd, gainScore,
-        desc: explainFn(sim, dNetR, dWr, dDd)
-      });
-    }
-  };
-
-  if (!cur.beAt1R) {
-    tryVariant({ beAt1R: true }, 'Activer Break-Even à +1R', (sim, dR, dW, dDd) =>
-      `Transforme les retournements en 0R (${sim.beCount} BE) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b> · DD -${f(sim.maxDdPct, 1)}%`
-    );
-  }
-  if (!cur.reqSma) {
-    tryVariant({ reqSma: true }, 'Imposer SMA 200 (30m) alignée', (sim, dR, dW) =>
-      `Écarte les FVG à contre-tendance → Winrate <b>${Math.round(sim.winrate)}%</b> (${dW >= 0 ? '+' : ''}${Math.round(dW)} pts) · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
-    );
-  }
-  if (cur.minScore === 4) {
-    tryVariant({ minScore: 5 }, 'Passer en Ultra-Strict 5/5', (sim, dR, dW) =>
-      `Sélectionne l’élite (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  } else {
-    tryVariant({ minScore: 4 }, 'Revenir à Strict ≥ 4/5', (sim, dR) =>
-      `Plus d’opportunités FVG (${sim.closedCount} trades) → Gain net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  }
-  const curOprF = cur.oprFilter || 'ALL';
-  if (curOprF !== 'ACTIVE') {
-    tryVariant({ oprFilter: 'ACTIVE', oprOnly: true }, 'Exiger OPR London/NY validé (Scén. A+B)', (sim, dR, dW) =>
-      `Trade uniquement entre 10h–13h & 15h45–23h avec OPR validé → WR <b>${Math.round(sim.winrate)}%</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
-    );
-  }
-  if (curOprF !== 'SCEN_A') {
-    tryVariant({ oprFilter: 'SCEN_A', oprOnly: true }, 'Cibler OPR Scénario A (Breakout)', (sim, dR, dW) =>
-      `Cassures franches OPR London/NY (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  }
-  if (curOprF !== 'SCEN_B') {
-    tryVariant({ oprFilter: 'SCEN_B', oprOnly: true }, 'Cibler OPR Scénario B (Sweep + réintég.)', (sim, dR, dW) =>
-      `Chasses de liquidité OPR London/NY (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  }
-  if (curOprF !== 'ALL') {
-    tryVariant({ oprFilter: 'ALL', oprOnly: false }, 'Autoriser aussi les 4/5 hors OPR', (sim, dR) =>
-      `Ajoute les setups 4/4 hors OPR (${sim.closedCount} trades) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b>`
-    );
-  }
-  if (cur.minRr < 1.65) {
-    tryVariant({ minRr: 1.7 }, 'Exiger un Ratio RR ≥ 1.7', (sim, dR, dW) =>
-      `Ignore les FVG trop proches du sommet/creux → Espérance <b>${sim.expectancyR >= 0 ? '+' : ''}${f(sim.expectancyR, 2)}R/trade</b>`
-    );
-  }
-  if (cur.maxWait > 10) {
-    tryVariant({ maxWait: 10 }, 'Expiration FVG courte (10 bougies)', (sim, dR, dW) =>
-      `Annule les vieilles FVG essoufflées → WR <b>${Math.round(sim.winrate)}%</b> · DD -${f(sim.maxDdPct, 1)}%`
-    );
-  }
-  if (cur.dirFilter === 'BOTH') {
-    if (curBt.shortStats.sumR < -1.5 && curBt.longStats.sumR > 0) {
-      tryVariant({ dirFilter: 'LONG' }, 'Privilégier uniquement les LONG', (sim, dR) =>
-        `Les Shorts coûtent ${f(curBt.shortStats.sumR, 1)}R sur cette période → Long seul = <b>+${f(sim.netR, 1)}R</b>`
-      );
-    } else if (curBt.longStats.sumR < -1.5 && curBt.shortStats.sumR > 0) {
-      tryVariant({ dirFilter: 'SHORT' }, 'Privilégier uniquement les SHORT', (sim, dR) =>
-        `Les Longs coûtent ${f(curBt.longStats.sumR, 1)}R sur cette période → Short seul = <b>+${f(sim.netR, 1)}R</b>`
-      );
-    }
-  }
-  // Combo optimal (SMA200 + BE +1R + RR 1.5)
-  if (!cur.beAt1R || !cur.reqSma || cur.minRr < 1.5) {
-    tryVariant({ reqSma: true, beAt1R: true, minRr: 1.5 }, 'Pack Optimal (SMA200 + BE 1R + RR 1.5)', (sim, dR, dW) =>
-      `Combinaison haute précision → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
-    );
-  }
-
-  candidates.sort((a, b) => b.gainScore - a.gainScore);
-  return candidates.slice(0, 3);
-}
-
-function runAndRenderBacktest() {
-  if (!K_EXEC || K_EXEC.length < 110) return;
-  renderStrategyRulesBar();
-
-  BT_PREP = prepareBacktestData(K_EXEC, K_30M, K_1D);
-  const bt = simulateFvgBacktest(BT_PREP, S.strat || DEFAULT_STRAT);
-  BT_RES = bt;
-  if (!bt) return;
-
-  const tfLbl = S.tf || '15m';
-  const beNote = bt.beCount ? ` · ${bt.beCount} BE` : '';
-  $('#btPeriodLbl').innerHTML = `<b>${bt.fromDate} → ${bt.toDate}</b> (${f(bt.bars, 0)} bougies ${tfLbl}) · <b>${bt.closedCount}</b> trades FVG clos${beNote}`;
-
-  $('#btWinrate').textContent = (bt.winCount + bt.lossCount) ? `${Math.round(bt.winrate)} %` : '—';
-  $('#btWinrate').style.color = bt.winrate >= 50 ? 'var(--good)' : bt.winrate >= 38 ? 'var(--warn)' : 'var(--bad)';
-  $('#btWinSub').textContent = `${bt.winCount}G / ${bt.lossCount}P${bt.beCount ? ' / ' + bt.beCount + 'BE' : ''}`;
-
-  const sgn = bt.netUsd >= 0 ? '+' : '';
-  $('#btNetPnl').textContent = bt.closedCount ? `${sgn}${f(bt.netUsd, 0)} $` : '—';
-  $('#btNetPnl').style.color = bt.netUsd >= 0 ? 'var(--good)' : 'var(--bad)';
-  $('#btNetR').textContent = `${bt.netR >= 0 ? '+' : ''}${f(bt.netR, 2)} R (risque ${f(S.risk, 1)}%)`;
-
-  $('#btPf').textContent = bt.closedCount ? (bt.pf >= 90 ? '∞' : f(bt.pf, 2)) : '—';
-  $('#btPf').style.color = bt.pf >= 1.5 ? 'var(--good)' : bt.pf >= 1.05 ? 'var(--warn)' : 'var(--bad)';
-  $('#btExp').textContent = `Esp. ${bt.expectancyR >= 0 ? '+' : ''}${f(bt.expectancyR, 2)} R/trade`;
-
-  $('#btDd').textContent = bt.closedCount ? `-${f(bt.maxDdPct, 1)} %` : '0 %';
-  $('#btAvgRr').textContent = `RR gagnant moy 1:${f(bt.avgWinRr, 2)}`;
-
-  // Sous-statistiques Long/Short & 4/5 vs 5/5
-  const fmtS = (lbl, st) => `${lbl}: ${st.count}tr (${st.wr}% · ${st.sumR >= 0 ? '+' : ''}${f(st.sumR, 1)}R)`;
-  $('#btLsStats').innerHTML = `${fmtS('L', bt.longStats)}<br>${fmtS('S', bt.shortStats)}`;
-  $('#btScoreStats').innerHTML = `${fmtS('4/5', bt.s4Stats)} · ${fmtS('5/5', bt.s5Stats)}<br><span style="color:#fb923c">${fmtS('OPR A', bt.scenAStats)}</span><br><span style="color:#818cf8">${fmtS('OPR B', bt.scenBStats)}</span>`;
-
-  // Encart Suggestions d'optimisation
-  const sugBox = $('#btSuggestList'), sugTag = $('#btSugTag');
-  const sugs = buildBacktestSuggestions(BT_PREP, bt);
-  sugBox.innerHTML = '';
-  if (bt.bars < 2500) {
-    const tipHist = document.createElement('div');
-    tipHist.className = 'bt-sug-item';
-    tipHist.innerHTML = `
-      <div><b>📥 Étendre l'échantillon à 5 000+ bougies</b><br><span style="color:var(--mut)">Plus d'historique stabilise le Winrate et fiabilise l'optimisation FVG.</span></div>
-      <button type="button" class="sec sm mono">5000b</button>
-    `;
-    tipHist.querySelector('button').onclick = () => {
-      $('#btHistDepthSel').value = '5000';
-      $('#btLoadHistBtn').click();
-    };
-    sugBox.append(tipHist);
-  }
-  if (sugs.length) {
-    sugTag.textContent = `${sugs.length} piste${sugs.length > 1 ? 's' : ''}`;
-    sugTag.style.color = 'var(--good)';
-    sugs.forEach(sg => {
-      const item = document.createElement('div');
-      item.className = 'bt-sug-item';
-      item.innerHTML = `
-        <div><b>✨ ${sg.title}</b><br><span style="color:var(--mut)">${sg.desc}</span></div>
-        <button type="button" class="sm mono">Appliquer</button>
-      `;
-      item.querySelector('button').onclick = () => {
-        S.strat = Object.assign({}, S.strat || DEFAULT_STRAT, sg.patch);
-        save();
-        if (K_EXEC) renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
-        runAndRenderBacktest();
-        toast(`Réglage appliqué : ${sg.title} ✅`);
-      };
-      sugBox.append(item);
-    });
-  } else if (bt.closedCount >= 2) {
-    sugTag.textContent = 'Optimum ✓';
-    sugTag.style.color = 'var(--good)';
-    const okDiv = document.createElement('div');
-    okDiv.style.cssText = 'font-size:10.5px;color:var(--good);padding:3px 2px';
-    okDiv.innerHTML = `✅ <b>Paramètres actuels optimaux</b> sur ces ${f(bt.bars, 0)} bougies (aucune variante testée ne fait mieux).`;
-    sugBox.append(okDiv);
-  } else {
-    sugTag.textContent = 'Peu de trades';
-    const lowDiv = document.createElement('div');
-    lowDiv.style.cssText = 'font-size:10.5px;color:var(--mut);padding:3px 2px';
-    lowDiv.innerHTML = `ℹ️ Filtres très sélectifs (${bt.closedCount} trade) : charge <b>5 000 à 20 000 bougies</b> en haut pour obtenir un vrai bilan statistique.`;
-    sugBox.append(lowDiv);
-  }
-
-  // Courbe d'équité SVG
-  const eqBox = $('#btEquitySvg');
-  const eq = bt.eqCurve;
-  if (eq.length > 1) {
-    const W = 340, H = 60;
-    const mn = Math.min(...eq), mx = Math.max(...eq);
-    const pad = Math.max(1, (mx - mn) * 0.12);
-    const lo = mn - pad, hi = mx + pad;
-    const xOf = idx => ((idx / (eq.length - 1)) * (W - 8) + 4).toFixed(1);
-    const yOf = val => (H - ((val - lo) / (hi - lo)) * (H - 8) - 4).toFixed(1);
-    const yStart = yOf(S.cap);
-    const pts = eq.map((v, idx) => `${xOf(idx)},${yOf(v)}`).join(' ');
-    const lineCol = eq[eq.length - 1] >= S.cap ? 'var(--good)' : 'var(--bad)';
-    eqBox.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;display:block">
-        <line x1="0" x2="${W}" y1="${yStart}" y2="${yStart}" stroke="var(--mut)" stroke-opacity="0.4" stroke-dasharray="3 3"/>
-        <polyline fill="none" stroke="${lineCol}" stroke-width="2" points="${pts}"/>
-        <circle cx="${xOf(eq.length - 1)}" cy="${yOf(eq[eq.length - 1])}" r="3" fill="${lineCol}"/>
-      </svg>`;
-  } else {
-    eqBox.innerHTML = '<div style="font-size:10.5px;color:var(--mut);padding-top:18px;text-align:center">Charge plus de bougies pour tracer la courbe</div>';
-  }
-
-  // Liste interactive des trades FVG passés
-  const list = $('#btTradesList');
-  list.innerHTML = '';
-  if (!bt.trades.length) {
-    list.innerHTML = '<div style="color:var(--mut);text-align:center;padding:14px 6px">Aucun setup FVG ≥ 4/5 exécuté sur cette fenêtre. Clique sur « 📥 Charger » (5 000+ bougies).</div>';
-    return;
-  }
-  bt.trades.slice().reverse().slice(0, 80).forEach(t => {
-    const row = document.createElement('div');
-    const isFocused = BT_FOCUS && BT_FOCUS.fillIdx === t.fillIdx;
-    row.className = 'bt-item' + (isFocused ? ' on' : '');
-    const pt = pp(t.tFill);
-    const resHtml = t.res === 'WIN'
-      ? `<b style="color:var(--good)">+${f(t.rMult, 2)}R ✅</b>`
-      : t.res === 'BE'
-      ? `<b style="color:var(--tx-dim)">0.00R (BE) ➖</b>`
-      : t.res === 'LOSS'
-      ? `<b style="color:var(--bad)">-1.00R ❌</b>`
-      : `<b style="color:var(--cyan)">En cours</b>`;
-    row.innerHTML = `
-      <div>
-        <span style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'};font-weight:800">${t.dir}</span>
-        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.entryType} ${t.score}/5${t.oprTag ? ' · ' + t.oprTag : ''}]</span>
-        <span style="color:var(--mut)">${pt.dm} ${pt.hm}</span>
-        <div style="color:var(--tx-dim);font-size:9.8px">@ ${f(t.entry, 0)} $ · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
-      </div>
-      <div style="text-align:right">${resHtml}</div>
-    `;
-    row.onclick = () => {
-      BT_FOCUS = t;
-      $('#btClearFocusBtn').style.display = 'inline-flex';
-      const spanBars = Math.max(70, Math.min(180, (t.exitIdx - t.sigIdx) * 3));
-      VIEW.barCount = spanBars;
-      VIEW.endIdx = Math.min(K_EXEC.length - 1 + 15, Math.max(spanBars * 0.6, t.exitIdx + Math.round(spanBars * 0.25)));
-      VIEW.autoScale = true;
-      runAndRenderBacktest();
-      // Sur Smartphone ou Tablette Portrait, bascule automatiquement sur le Graphique avec un bouton de retour rapide
-      const isNarrowSinglePane = window.innerWidth <= 767 || (window.innerWidth <= 1023 && window.matchMedia('(orientation: portrait)').matches);
-      if (isNarrowSinglePane) {
-        if ($('#btReturnBanner')) $('#btReturnBanner').classList.add('show');
-        if (window.innerWidth <= 767) switchMobileView('chart');
-        else switchTabletPortraitView('desk');
-      }
-      requestDraw();
-      toast(`Graphique centré sur le trade ${t.entryType} ${t.dir} (${t.score}/5) du ${pt.dm} ${pt.hm} 🔍`);
-    };
-    list.append(row);
-  });
-}
-
-/* --- NAVIGATION ONGLETS, THÈME & MODALES --- */
-function switchRightTab(which) {
-  $('#tabVotesBtn').className = which === 'votes' ? 'on' : '';
-  $('#tabBacktestBtn').className = which === 'backtest' ? 'on' : '';
-  $('#tabJournalBtn').className = which === 'journal' ? 'on' : '';
-  $('#paneVotes').style.display = which === 'votes' ? 'flex' : 'none';
-  $('#paneBacktest').style.display = which === 'backtest' ? 'flex' : 'none';
-  $('#paneJournal').style.display = which === 'journal' ? 'flex' : 'none';
-  if (which === 'backtest') runAndRenderBacktest();
+$('#whaleStepSel').onchange = e => { S.whaleStep = +e.target.value || 500; save(); refreshWhaleModal(); };
+$('#whaleViewSel').onchange = e => { S.whaleView = e.target.value || 'all'; save(); refreshWhaleModal(); };
+$('#whaleSrcSel').onchange = e => { S.whaleSrc = e.target.value || 'deep'; save(); refreshWhaleModal(); };
+
+// Onglets Colonne Droite (Signaux / Backtest / Journal)
+function switchRightTab(tab) {
+  $('#tabVotesBtn').classList.toggle('on', tab === 'votes');
+  $('#tabBacktestBtn').classList.toggle('on', tab === 'backtest');
+  $('#tabJournalBtn').classList.toggle('on', tab === 'journal');
+  $('#paneVotes').style.display = tab === 'votes' ? 'flex' : 'none';
+  $('#paneBacktest').style.display = tab === 'backtest' ? 'flex' : 'none';
+  $('#paneJournal').style.display = tab === 'journal' ? 'flex' : 'none';
+  if (tab === 'backtest') renderBacktestUI();
 }
 $('#tabVotesBtn').onclick = () => switchRightTab('votes');
 $('#tabBacktestBtn').onclick = () => switchRightTab('backtest');
 $('#tabJournalBtn').onclick = () => switchRightTab('journal');
 
 $('#btResetRulesBtn').onclick = () => {
-  S.strat = Object.assign({}, DEFAULT_STRAT);
-  save();
-  BT_FOCUS = null;
-  $('#btClearFocusBtn').style.display = 'none';
-  if (K_EXEC) renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
-  runAndRenderBacktest();
-  toast('Paramètres FVG Strict 4/5 par défaut restaurés ↺');
+  S.strat = Object.assign({}, DEFAULT_STRAT); save();
+  if (K_EXEC && K_EXEC.length > 5) { renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M)); renderBacktestUI(); }
+  toast('Paramètres réinitialisés : FVG seul · Strict ≥ 4/5');
 };
-
 $('#btClearFocusBtn').onclick = () => {
   BT_FOCUS = null;
   $('#btClearFocusBtn').style.display = 'none';
-  if ($('#btReturnBanner')) $('#btReturnBanner').classList.remove('show');
   resetView();
-  runAndRenderBacktest();
+  renderBacktestUI();
 };
-
 $('#btLoadHistBtn').onclick = async () => {
+  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
+  const target = +($('#btHistDepthSel').value || 5000);
   const btn = $('#btLoadHistBtn');
-  const targetBars = +($('#btHistDepthSel').value || 5000);
-  btn.disabled = true;
-  btn.textContent = '⏳ 0%';
+  btn.disabled = true; btn.textContent = '⏳ 0%';
   try {
-    const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
-    const iv = S.tf || '15m';
-    // Calcule combien de bougies 30m sont utiles si iv = 1h ou 4h (pour 5m/15m, buildSma200Series30m ré-échantillonne automatiquement K_EXEC !)
-    const ivMin = iv === '5m' ? 5 : iv === '15m' ? 15 : iv === '30m' ? 30 : iv === '1h' ? 60 : 240;
-    const need30m = iv === '30m' ? 0 : (ivMin <= 15 ? 1000 : Math.min(15000, Math.ceil((targetBars * ivMin) / 30) + 250));
-    const need15m = ivMin <= 15 ? 0 : Math.min(12000, Math.ceil((targetBars * ivMin) / 15));
-
-    const [extExec, ext30, ext15] = await Promise.all([
-      fetchExtendedHistory(sym, iv, targetBars, (done, tot) => {
-        btn.textContent = `⏳ ${Math.min(99, Math.round((done / tot) * 100))}%`;
-      }),
-      need30m > 1000 ? fetchExtendedHistory(sym, '30m', need30m).catch(() => null) : Promise.resolve(K_30M),
-      need15m > 1000 ? fetchExtendedHistory(sym, '15m', need15m).catch(() => null) : Promise.resolve(K_15M)
-    ]);
-
-    if (extExec && extExec.length > 50) {
-      K_EXEC = extExec;
-      if (ivMin <= 15) K_15M = extExec;
-      else if (ext15 && ext15.length) K_15M = ext15;
-      if (iv === '30m') K_30M = extExec;
-      else if (ext30 && ext30.length) K_30M = ext30;
-      BT_FOCUS = null;
-      $('#btClearFocusBtn').style.display = 'none';
-      const res = buildLocalAnalysis(K_EXEC, K_30M, K_1D);
-      renderResult(res);
-      runAndRenderBacktest();
-      $('#scanStatus').textContent = `🟢 LIVE ${pp(Date.now()).hm} FR · ${f(K_EXEC.length, 0)}B`;
-      btn.textContent = `${f(K_EXEC.length, 0)}b ✓`;
-      toast(`${f(K_EXEC.length, 0)} bougies ${iv} chargées et backtestées ✅`);
-    } else {
-      btn.textContent = '📥 Charger';
-      toast('Historique supplémentaire indisponible');
-    }
-  } catch (e) {
-    btn.textContent = '📥 Charger';
-    toast('Erreur réseau lors de la pagination Binance');
-  } finally {
-    btn.disabled = false;
-  }
+    const arr = await fetchKlinesPaginated(sym, S.tf || '15m', target, (got, need) => {
+      btn.textContent = `⏳ ${Math.min(99, Math.round((got / need) * 100))}%`;
+    });
+    if (arr && arr.length > 100) {
+      K_EXEC = arr;
+      if (S.tf === '30m') K_30M = arr;
+      if (S.tf === '15m') K_15M = arr;
+      BT_FOCUS = null; $('#btClearFocusBtn').style.display = 'none';
+      renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+      renderBacktestUI();
+      resetView();
+      toast(`${arr.length.toLocaleString('fr-FR')} bougies ${sym} (${S.tf}) chargées ✅`);
+    } else toast('Historique indisponible sur ce réseau');
+  } catch (e) { toast('Erreur de pagination Binance'); }
+  finally { btn.disabled = false; btn.textContent = '📥 Charger'; }
 };
 
-function centerWhaleLadder() {
-  const sc = $('#whaleLadderScroll'), midEl = $('#whaleMidAnchor');
-  if (sc && midEl && $('#whaleModal').classList.contains('open')) {
-    sc.scrollTop = Math.max(0, midEl.offsetTop - sc.offsetTop - sc.clientHeight / 2 + midEl.clientHeight / 2);
-  }
+/* --- NAVIGATION ADAPTATIVE UNIFIÉE (SMARTPHONE BOTTOM NAV, TABLETTE TABS & FOCUS GRAPHE) --- */
+const isMobPortrait = () => window.innerWidth <= 767;
+const isTabPortrait = () => window.innerWidth >= 768 && window.innerWidth <= 1023 && window.matchMedia('(orientation: portrait)').matches;
+
+function syncMobileBadges() {
+  const cnt = (S.tr || []).length;
+  const jb = $('#mobJrBadge');
+  if (jb) jb.textContent = String(cnt);
 }
 
-$('#whaleStepSel').onchange = () => {
-  S.whaleStep = +$('#whaleStepSel').value || 500;
-  save();
-  if (OB_RAW) {
-    OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep);
-    renderMarketInfo();
-    requestDraw();
-  }
-};
-
-$('#whaleViewSel').onchange = () => {
-  S.whaleView = $('#whaleViewSel').value || 'all';
-  save();
-  renderMarketInfo();
-};
-
-$('#whaleSrcSel').onchange = () => {
-  S.whaleSrc = $('#whaleSrcSel').value || 'deep';
-  save();
-  if (OB_RAW) {
-    OB_DATA = computeOrderBookMetrics(OB_RAW, S.whaleStep);
-    renderMarketInfo();
-    requestDraw();
-  }
-};
-
-let CUR_MOB_VIEW = 'chart'; // 'chart' | 'ticket' | 'votes' | 'backtest' | 'journal'
-
-function switchMobileView(view) {
-  CUR_MOB_VIEW = view;
-  const colMain = $('#colMain'), colRight = $('#colRight');
+function applyMobileView(view) {
+  // view: 'chart' | 'ticket' | 'votes' | 'backtest' | 'journal'
+  const left = $('#colMain'), right = $('#colRight');
   const chartCard = $('.chart-card'), execCard = $('#execCard');
+  const hRes = $('#hResizer'), vRes = $('#vResizer');
+  const btBanner = $('#btReturnBanner');
 
-  $$('#mobBottomNav .mob-nav-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-mobview') === view));
+  $$('#mobBottomNav .mob-nav-btn').forEach(b => b.classList.toggle('on', b.dataset.mobview === view));
 
-  if (view === 'chart') {
-    colMain.classList.add('mob-on'); colRight.classList.remove('mob-on');
-    chartCard.classList.remove('mob-hide'); execCard.classList.add('mob-hide');
-  } else if (view === 'ticket') {
-    colMain.classList.add('mob-on'); colRight.classList.remove('mob-on');
-    chartCard.classList.add('mob-hide'); execCard.classList.remove('mob-hide');
+  // Synchronise les onglets Tablette Portrait en miroir
+  $$('#mobTabs button').forEach(b => {
+    const tMap = view === 'chart' || view === 'ticket' ? 'desk' : view;
+    const isOn = b.dataset.tabview === tMap;
+    b.classList.toggle('on', isOn);
+    b.classList.toggle('sec', !isOn);
+  });
+
+  if (view === 'chart' || view === 'ticket') {
+    left.classList.add('mob-on');
+    right.classList.remove('mob-on');
+    if (isMobPortrait()) {
+      chartCard.classList.toggle('mob-hide', view !== 'chart');
+      execCard.classList.toggle('mob-hide', view !== 'ticket');
+    } else {
+      chartCard.classList.remove('mob-hide');
+      execCard.classList.remove('mob-hide');
+    }
+    if (btBanner) btBanner.classList.toggle('show', view === 'chart' && !!BT_FOCUS);
+    requestDraw();
+    setTimeout(requestDraw, 120);
   } else {
-    colMain.classList.remove('mob-on'); colRight.classList.add('mob-on');
-    chartCard.classList.remove('mob-hide'); execCard.classList.remove('mob-hide');
+    left.classList.remove('mob-on');
+    right.classList.add('mob-on');
+    chartCard.classList.remove('mob-hide');
+    execCard.classList.remove('mob-hide');
+    if (btBanner) btBanner.classList.remove('show');
     switchRightTab(view);
   }
-  if ($('#mobTopDrawer')) $('#mobTopDrawer').classList.remove('open');
-  requestDraw();
 }
 
-function switchTabletPortraitView(tview) {
-  const colMain = $('#colMain'), colRight = $('#colRight');
-  const chartCard = $('.chart-card'), execCard = $('#execCard');
-  chartCard.classList.remove('mob-hide'); execCard.classList.remove('mob-hide');
-
-  $$('#mobTabs button').forEach(x => x.className = x.getAttribute('data-tabview') === tview ? 'on' : 'sec');
-  if (tview === 'desk') {
-    colMain.classList.add('mob-on'); colRight.classList.remove('mob-on');
-  } else {
-    colMain.classList.remove('mob-on'); colRight.classList.add('mob-on');
-    switchRightTab(tview);
-  }
-  requestDraw();
-}
-
-$$('#mobBottomNav .mob-nav-btn').forEach(b => {
-  b.onclick = () => switchMobileView(b.getAttribute('data-mobview'));
+// Boutons Barre de Navigation Basse (Smartphone)
+$$('#mobBottomNav .mob-nav-btn').forEach(btn => {
+  btn.onclick = () => applyMobileView(btn.dataset.mobview);
 });
 
-$$('#mobTabs button').forEach(b => {
-  b.onclick = () => switchTabletPortraitView(b.getAttribute('data-tabview'));
+// Bouton retour rapide au Backtest quand on inspecte un trade sur le graphe
+const btRetBtn = $('#btReturnBanner');
+if (btRetBtn) {
+  btRetBtn.onclick = () => applyMobileView('backtest');
+}
+
+// Onglets Tablette Portrait
+$$('#mobTabs button').forEach(b => b.onclick = () => {
+  const v = b.dataset.tabview;
+  if (v === 'desk') applyMobileView('chart');
+  else applyMobileView(v);
 });
 
-if ($('#btReturnBanner')) {
-  $('#btReturnBanner').onclick = () => {
-    $('#btReturnBanner').classList.remove('show');
-    if (window.innerWidth <= 767) switchMobileView('backtest');
-    else switchTabletPortraitView('backtest');
-  };
-}
-
-// Synchronisation automatique lors d'une rotation d'écran (Portrait <-> Paysage) ou redimensionnement fenêtre
-let lastBpMode = '';
-function syncViewportMode() {
-  const w = window.innerWidth, h = window.innerHeight;
-  const isPhonePortrait = w <= 767 && !(h <= 500 && w > h);
-  const isTabPortrait = w >= 768 && w <= 1023 && h > w;
-  const bp = isPhonePortrait ? 'phoneP' : isTabPortrait ? 'tabP' : 'multiPane';
-
-  if (bp !== lastBpMode) {
-    lastBpMode = bp;
-    if (bp === 'phoneP') {
-      switchMobileView(CUR_MOB_VIEW || 'chart');
-    } else if (bp === 'tabP') {
-      const tabTarget = (CUR_MOB_VIEW === 'votes' || CUR_MOB_VIEW === 'backtest' || CUR_MOB_VIEW === 'journal') ? CUR_MOB_VIEW : 'desk';
-      switchTabletPortraitView(tabTarget);
-    } else {
-      // Sur PC / Laptop / Tablette Paysage / Mobile Paysage Cinéma : réaffiche toutes les cartes
-      $('.chart-card').classList.remove('mob-hide');
-      $('#execCard').classList.remove('mob-hide');
-      $('#colMain').classList.add('mob-on');
-      if ($('#mobTopDrawer')) $('#mobTopDrawer').classList.remove('open');
-    }
-  }
-  requestDraw();
-}
-window.addEventListener('resize', syncViewportMode);
-window.addEventListener('orientationchange', () => setTimeout(syncViewportMode, 120));
-
-// Contrôles du tiroir rapide Mobile (#mobTopDrawer)
-if ($('#mobMenuBtn')) {
-  $('#mobMenuBtn').onclick = () => $('#mobTopDrawer').classList.toggle('open');
-}
-if ($('#openPlanBtnMob')) $('#openPlanBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#planModal').classList.add('open'); };
-if ($('#openGlossaryBtnMob')) $('#openGlossaryBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#glossaryModal').classList.add('open'); };
-if ($('#openMacroBtnMob')) $('#openMacroBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#macroModal').classList.add('open'); };
-if ($('#openAiModalBtnMob')) $('#openAiModalBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#aiModal').classList.add('open'); };
-if ($('#mobToggleConnBtn')) {
-  $('#mobToggleConnBtn').onclick = () => {
-    setConnectionMode(S.connMode === 'ws' ? 'rest' : 'ws');
-    $('#mobTopDrawer').classList.remove('open');
-  };
-}
-if ($('#mobThemeBtn')) {
+// Tiroir rapide mobile (☰)
+const mobMenuBtn = $('#mobMenuBtn'), mobDrawer = $('#mobTopDrawer');
+if (mobMenuBtn && mobDrawer) {
+  mobMenuBtn.onclick = () => mobDrawer.classList.toggle('open');
+  $('#openPlanBtnMob').onclick = () => { mobDrawer.classList.remove('open'); $('#openPlanBtn').click(); };
+  $('#openGlossaryBtnMob').onclick = () => { mobDrawer.classList.remove('open'); $('#openGlossaryBtn').click(); };
+  $('#openMacroBtnMob').onclick = () => { mobDrawer.classList.remove('open'); $('#openMacroBtn').click(); };
+  $('#openAiModalBtnMob').onclick = () => { mobDrawer.classList.remove('open'); $('#openAiModalBtn').click(); };
   $('#mobThemeBtn').onclick = () => {
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+  };
+  $('#mobToggleConnBtn').onclick = () => {
+    setConnectionMode(S.connMode === 'ws' ? 'rest' : 'ws', true);
   };
 }
 
-function applyTheme(t) {
-  document.documentElement.setAttribute('data-theme', t);
-  $('#btnDark').classList.toggle('on', t === 'dark');
-  $('#btnLight').classList.toggle('on', t === 'light');
-  const metaTc = $('#metaThemeColor');
-  if (metaTc) metaTc.setAttribute('content', t === 'light' ? '#eef2f8' : '#0a0d14');
-  try { localStorage.setItem('tq_theme', t); } catch (e) {}
-  requestDraw();
+// Mode Plein Écran Graphique (PC / Laptop / Tablette — bouton ⛶ ou touche F)
+function toggleChartFocus() {
+  const desk = $('.desk'), btn = $('#focusChartBtn');
+  if (!desk) return;
+  const on = desk.classList.toggle('chart-focus');
+  if (btn) {
+    btn.textContent = on ? '🗗' : '⛶';
+    btn.title = on ? 'Quitter le plein écran graphique (Touche F)' : 'Mode plein écran graphique (Touche F)';
+  }
+  setTimeout(requestDraw, 60);
+  toast(on ? 'Mode Graphique Plein Écran activé (Touche F pour quitter)' : 'Vue complète restaurée');
 }
-$('#btnDark').onclick = () => applyTheme('dark');
-$('#btnLight').onclick = () => applyTheme('light');
+const focusBtn = $('#focusChartBtn');
+if (focusBtn) focusBtn.onclick = toggleChartFocus;
 
-$('#openPlanBtn').onclick = () => $('#planModal').classList.add('open');
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === 'f' || e.key === 'F') {
+    toggleChartFocus();
+  } else if (e.key === 'Escape') {
+    $$('.modal-bg.open').forEach(m => m.classList.remove('open'));
+    if (mobDrawer) mobDrawer.classList.remove('open');
+    const desk = $('.desk');
+    if (desk && desk.classList.contains('chart-focus')) toggleChartFocus();
+  }
+});
+
+// Recalage propre lors de la rotation écran / redimensionnement fenêtre
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    if (!isMobPortrait()) {
+      $('.chart-card').classList.remove('mob-hide');
+      $('#execCard').classList.remove('mob-hide');
+    }
+    requestDraw();
+  }, 180);
+});
+
+// Modales
+function centerWhaleLadder() {
+  requestAnimationFrame(() => {
+    const sc = $('#whaleLadderScroll'), mid = $('#whaleMidAnchor');
+    if (sc && mid) sc.scrollTop = Math.max(0, mid.offsetTop - sc.clientHeight / 2 + mid.clientHeight / 2);
+  });
+}
+function openWhaleModal() {
+  renderMarketInfo();
+  $('#whaleModal').classList.add('open');
+  centerWhaleLadder();
+}
+$('#openPlanBtn').onclick = () => { $('#capInput').value = S.cap; $('#riskInput').value = S.risk; $('#levInput').value = S.lev; $('#profInput').value = S.prof; $('#planModal').classList.add('open'); };
 $('#openGlossaryBtn').onclick = () => $('#glossaryModal').classList.add('open');
-$('#openAiModalBtn').onclick = () => $('#aiModal').classList.add('open');
 $('#openMacroBtn').onclick = () => $('#macroModal').classList.add('open');
-$('#whaleBoxBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
-$$('[data-close]').forEach(b => b.onclick = () => $('#' + b.getAttribute('data-close')).classList.remove('open'));
-$$('.modal-bg').forEach(bg => bg.onclick = e => { if (e.target === bg) bg.classList.remove('open'); });
+$('#openAiModalBtn').onclick = () => $('#aiModal').classList.add('open');
+$('#openManualJsonBtn').onclick = () => $('#jsonModal').classList.add('open');
+$('#whaleBoxBtn').onclick = openWhaleModal;
+$$('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('open'));
+$$('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
 
+function syncTopPlan() {
+  const cTxt = f(S.cap, 0) + ' $';
+  const rTxt = String(S.risk).replace('.', ',') + '%';
+  $('#capTop').textContent = cTxt;
+  $('#riskTop').textContent = rTxt;
+  if ($('#capTopMob')) $('#capTopMob').textContent = cTxt;
+  if ($('#riskTopMob')) $('#riskTopMob').textContent = rTxt;
+}
+syncTopPlan();
 $('#savePlanBtn').onclick = () => {
-  const c = parseFloat($('#capInput').value), r = parseFloat($('#riskInput').value), l = parseFloat($('#levInput').value);
-  if (!(c > 0) || !(r > 0 && r <= 25)) { toast('Valeurs invalides'); return; }
-  S.cap = c; S.risk = r; S.lev = Math.max(1, l || 5); S.prof = $('#profInput').value;
-  save(); renderHUD();
+  S.cap = Math.max(10, +$('#capInput').value || 100000);
+  S.risk = Math.max(0.05, Math.min(10, +$('#riskInput').value || 0.5));
+  S.lev = Math.max(1, +$('#levInput').value || 5);
+  S.prof = $('#profInput').value;
+  save(); syncTopPlan(); $('#planModal').classList.remove('open');
   if (lastRes) renderResult(lastRes);
-  if (BT_RES) runAndRenderBacktest();
-  $('#planModal').classList.remove('open');
-  toast('Plan enregistré ✅');
+  if ($('#paneBacktest') && $('#paneBacktest').style.display !== 'none') renderBacktestUI();
+  toast('Plan capital enregistré ✅');
 };
 
-/* --- INITIALISATION (WEBSOCKET LIVE PAR DÉFAUT POUR ÉVITER TOUT BAN AU RECHARGEMENT) --- */
-(function init() {
-  MACRO_ITEMS.forEach(it => { const li = document.createElement('li'); li.textContent = it; $('#macroList').append(li); });
-  const saved = localStorage.getItem('tq_theme');
-  if (saved === 'light' || saved === 'dark') applyTheme(saved);
-  if (!S.connMode) S.connMode = 'ws';
-  updateConnModeUI();
+$('#macroList').innerHTML = MACRO_ITEMS.map(x => `<li>${x}</li>`).join('');
+
+// Journal
+function renderJournal() {
+  const list = $('#journalList'), arr = S.tr || [];
+  $('#jrCount').textContent = arr.length;
+  syncMobileBadges();
+  const w = arr.filter(t => t.res === 'W').length, l = arr.filter(t => t.res === 'L').length;
+  $('#winrateBadge').textContent = (w + l) ? `${Math.round(w / (w + l) * 100)}% (${w}G / ${l}P)` : 'Aucun trade clos';
+  if (!arr.length) {
+    list.innerHTML = `<div style="color:var(--mut);font-size:12px;text-align:center;padding:24px 10px">Aucun trade enregistré.<br>Clique sur <b>Valider l'ordre au journal</b> dans Signaux.</div>`;
+    return;
+  }
+  list.innerHTML = arr.slice().reverse().map(t => {
+    const p = pp(t.t);
+    const eType = t.etype ? ` [${t.etype}]` : '';
+    return `<div class="j-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>${t.pair} · ${t.dir}${eType} <span style="color:var(--mut);font-weight:400">(${t.tf})</span></b>
+        <span class="mono" style="font-size:10px;color:var(--mut)">${p.dm} ${p.hm}</span>
+      </div>
+      <div class="mono" style="font-size:10.5px;color:var(--tx-dim)">E ${f(t.e, 1)} · SL ${f(t.sl, 1)} · TP ${f(t.tp, 1)}</div>
+      <div style="display:flex;gap:5px;margin-top:2px">
+        ${t.res ? `<span class="pill-tag ${t.res === 'W' ? 'long' : 'short'}">${t.res === 'W' ? 'Gagné +' + f(t.pnl, 0) + '$' : t.res === 'L' ? 'Perdu ' + f(t.pnl, 0) + '$' : 'Break-Even'}</span>` : `
+          <button type="button" class="sm" style="background:var(--good);color:#04140e" data-res="W" data-id="${t.id}">✅ Gagné</button>
+          <button type="button" class="sm" style="background:var(--bad);color:#180604" data-res="L" data-id="${t.id}">❌ Perdu</button>
+          <button type="button" class="sec sm" data-res="B" data-id="${t.id}">➖ BE</button>
+        `}
+        <button type="button" class="ghost sm" style="margin-left:auto" data-del="${t.id}">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-res]').forEach(b => b.onclick = () => {
+    const tr = S.tr.find(x => x.id === +b.dataset.id); if (!tr) return;
+    tr.res = b.dataset.res;
+    tr.pnl = tr.res === 'W' ? tr.risk * tr.rr : tr.res === 'L' ? -tr.risk : 0;
+    S.cap += tr.pnl; syncTopPlan(); save(); renderJournal();
+    toast('Résultat enregistré ✅');
+  });
+  list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    S.tr = S.tr.filter(x => x.id !== +b.dataset.del); save(); renderJournal();
+  });
+}
+renderJournal();
+
+$('#disciplineCheck').onchange = () => { $('#saveTradeBtn').disabled = !$('#disciplineCheck').checked; };
+$('#saveTradeBtn').onclick = () => {
+  const act = getActivePlan(lastRes); if (!act) return;
+  const useOte = S.entryMode === 'ote' && +act.entry_ote > 0;
+  const chosenE = useOte ? +act.entry_ote : +(act.entry_fvg || act.entry);
+  const sz = calcSizing(chosenE, +act.sl, +act.tp1);
+  S.tr.push({ id: Date.now(), t: Date.now(), pair: act.pair, tf: act.tf, dir: act.direction, etype: useOte ? 'OTE' : 'FVG', e: chosenE, sl: +act.sl, tp: +act.tp1, rr: +sz.rr.toFixed(2), risk: +sz.riskUsd.toFixed(0), res: null });
+  save(); renderJournal(); $('#disciplineCheck').checked = false; $('#saveTradeBtn').disabled = true;
+  toast(`Ordre Limit ${useOte ? 'OTE' : 'FVG'} ajouté au journal ✅`);
+  switchRightTab('journal');
+};
+
+// Secours JSON
+$('#copyUrlBtn').onclick = async () => {
+  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
+  const tz = encodeURIComponent(getParisOffsetStr());
+  const u = `https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${S.tf}&limit=1000${S.tf === '1d' ? '&timeZone=' + tz : ''}`;
+  try { await navigator.clipboard.writeText(u); toast('URL copiée ✅'); } catch (e) {}
+};
+$('#applyJsonBtn').onclick = () => {
+  const k = parseK($('#kd').value);
+  if (!k) { toast('JSON invalide'); return; }
+  K_EXEC = k;
+  renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D, K_15M));
+  resetView(); $('#jsonModal').classList.remove('open'); toast('Bougies chargées ✅');
+};
+
+// Second avis IA (captures)
+function addFiles(fs) {
+  [...fs].filter(x => x.type.startsWith('image/')).slice(0, 3).forEach(x => {
+    blobs.push(x);
+    const im = document.createElement('img');
+    im.src = URL.createObjectURL(x); im.style.cssText = 'width:76px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--bd)';
+    $('#prevs').append(im);
+  });
+}
+$('#fileInput').onchange = e => addFiles(e.target.files);
+window.addEventListener('paste', e => {
+  const im = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (im.length) { addFiles(im); $('#aiModal').classList.add('open'); }
+});
+$('#runAiBtn').onclick = async () => {
+  if (!blobs.length) { toast('Ajoute une capture d’abord'); return; }
+  $('#aiStatus').textContent = 'Envoi à Claude…';
+  try {
+    if (!sample) { const m = await import('https://esm.sh/@anthropic-ai/sdk'); }
+    const content = [{ type: 'text', text: 'Analyse cette capture TradingView pour BTC en JSON {direction,entry,sl,tp1,rr,confidence}. Note: ' + $('#aiNote').value }];
+    for (const b of blobs) {
+      const data = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result.split(',')[1]); rd.readAsDataURL(b); });
+      content.push({ type: 'image', source: { type: 'base64', media_type: b.type, data } });
+    }
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 700, messages: [{ role: 'user', content }] }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    $('#aiStatus').textContent = 'Analyse reçue ✅';
+  } catch (e) {
+    $('#aiStatus').textContent = 'Mode IA disponible uniquement dans Claude.ai — utilise le Scan Local (actif).';
+  }
+};
+
+// Synchronisation temps réel légère :
+// - Mode WS Live : actualise UNIQUEMENT le carnet Whales ±10k$ toutes les 3 min (si non banni), les bougies & funding arrivent via WebSocket (0 weight)
+// - Mode REST : conserve l'actualisation toutes les 60 s si choisi manuellement par l'utilisateur
+setInterval(() => {
   updateBanBannerUI();
-  renderChartToolbar();
-  renderCompactRing([]);
-  renderHUD();
-  syncViewportMode();
-  if (S.connMode === 'ws') startWebSocketSession(true);
-  else runLocalScan(true);
-})();
+  if (document.hidden) return;
+  if (S.connMode === 'ws') {
+    const sym = WS_STATE.sym || 'BTCUSDT';
+    fetchOrderBook(sym).then(ob => {
+      if (ob) { OB_DATA = ob; if (OB_RAW) cacheSet(`ob_${sym}`, OB_RAW); renderMarketInfo(); requestDraw(); }
+    }).catch(() => {});
+  }
+}, 180000);
+setInterval(() => {
+  if (!document.hidden && S.connMode === 'rest' && !scanning && !getMaxActiveBan()) runLocalScan(true);
+}, 60000);
+
+// Démarrage immédiat : WebSocket Live par défaut (0 quota REST + Cache instantané)
+renderChartToolbar();
+updateBanBannerUI();
+updateConnUI();
+if (S.connMode === 'rest') runLocalScan(false);
+else startWebSocketSession();
 </script>
 </body>
 </html>
