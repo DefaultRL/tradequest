@@ -144,9 +144,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 /* BARRE SUPÉRIEURE STYLE CAPTAIN TRADING */
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; background: var(--panel); backdrop-filter: blur(12px);
-  border: 1px solid var(--bd); border-radius: 11px;
+  gap: 10px; background: var(--panel); backdrop-filter: blur(14px);
+  border: 1px solid var(--bd); border-radius: 12px;
   padding: 6px 12px; flex: none; flex-wrap: wrap;
+  box-shadow: 0 2px 16px rgba(0,0,0,.12);
 }
 .brand-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .brand-id {
@@ -286,9 +287,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* 1. CONTENEUR GRAPHIQUE PLEINE TAILLE */
 .chart-card {
-  background: var(--panel); backdrop-filter: blur(10px);
+  background: var(--panel); backdrop-filter: blur(12px);
   border: 1px solid var(--bd); border-radius: var(--radius);
   display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,.14);
 }
 .chart-bar {
   display: flex; align-items: center; justify-content: space-between;
@@ -326,10 +328,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* 2. CONTENEUR DOCK D'ORDRE & INFOS MARCHÉ (PROPORTIONS ÉQUILIBRÉES) */
 .exec-card {
-  background: var(--panel); backdrop-filter: blur(10px);
+  background: var(--panel); backdrop-filter: blur(12px);
   border: 1px solid var(--bd); border-radius: var(--radius);
   padding: 9px 12px; display: flex; flex-direction: column;
   justify-content: space-between; gap: 7px; min-height: 0; overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,.12);
 }
 .exec-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -350,11 +353,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .kpi {
   background: var(--panel-alt); border: 1px solid var(--bd);
-  border-radius: 9px; padding: 6px 9px; cursor: pointer;
+  border-radius: 10px; padding: 6px 9px; cursor: pointer;
   display: flex; flex-direction: column; justify-content: center;
-  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; min-width: 0;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .12s ease;
+  min-width: 0;
 }
-.kpi:hover { border-color: var(--ac); background: var(--panel-hover); }
+.kpi:hover {
+  border-color: var(--ac); background: var(--panel-hover);
+  box-shadow: 0 3px 12px rgba(0,0,0,.14);
+}
 .kpi.active-ent {
   border-color: var(--ac);
   box-shadow: inset 0 0 0 1px var(--ac);
@@ -519,10 +526,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* 3. COLONNE DROITE : PANNEAU CONFLUENCE (STYLE CAPTAIN TRADING) & JOURNAL */
 .right-pane {
-  background: var(--panel); backdrop-filter: blur(10px);
+  background: var(--panel); backdrop-filter: blur(12px);
   border: 1px solid var(--bd); border-radius: var(--radius);
   padding: 11px 13px; display: flex; flex-direction: column;
   gap: 9px; min-height: 0; overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,.14);
 }
 
 .seg-tabs {
@@ -539,11 +547,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 /* Résumé visuel façon Captain Trading : Titre condensé + Compteurs + Anneau 5 segments côte à côte */
 .sig-summary {
   display: grid; grid-template-columns: 1fr 104px; gap: 8px;
-  align-items: center; padding: 8px 10px; border-radius: 10px;
-  background: var(--panel-alt); border: 1px solid var(--bd); flex: none;
+  align-items: center; padding: 10px 12px; border-radius: 12px;
+  background: linear-gradient(145deg, var(--panel-alt) 0%, rgba(16, 21, 32, 0.55) 100%);
+  border: 1px solid var(--bd); flex: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
 }
-.sig-title { font-size: 24px; line-height: 0.98; margin: 2px 0 4px; }
-.sig-bar-accent { width: 18px; height: 2px; background: var(--cyan); margin-bottom: 6px; }
+.sig-title {
+  font-size: 26px; line-height: 0.98; margin: 2px 0 4px;
+  letter-spacing: -0.03em; transition: color .25s ease;
+}
+.sig-bar-accent {
+  width: 22px; height: 2.5px; border-radius: 2px;
+  background: var(--cyan); margin-bottom: 6px;
+  transition: background .25s ease, width .25s ease;
+}
 .sig-counts { display: flex; gap: 14px; }
 .sig-counts div b { display: block; font-size: 17px; line-height: 1.05; }
 .sig-counts div span { font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
@@ -555,10 +572,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .v-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 7px 9px; border-radius: 8px; background: var(--panel-alt);
-  border: 1px solid var(--bd); transition: border-color .15s ease;
+  padding: 8px 10px; border-radius: 9px; background: var(--panel-alt);
+  border: 1px solid var(--bd);
+  transition: border-color .18s ease, background .18s ease, transform .12s ease, box-shadow .18s ease;
 }
-.v-row:hover { border-color: var(--bd-strong); }
+.v-row:hover {
+  border-color: var(--bd-strong);
+  background: var(--panel-hover);
+  box-shadow: 0 2px 10px rgba(0,0,0,.12);
+}
 .v-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .v-left b { font-size: 11.5px; display: flex; align-items: center; gap: 6px; }
 .v-left span { font-size: 10.5px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -566,11 +588,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   display: inline-grid; place-items: center; width: 13px; height: 13px;
   border-radius: 50%; background: var(--bd); color: var(--tx-dim);
   font-size: 9px; font-style: normal; cursor: help; flex: none;
+  transition: background .15s ease, color .15s ease;
 }
+.v-row:hover .info-i { background: var(--bd-strong); color: var(--tx); }
 .pill-tag {
-  padding: 2.5px 8px; border-radius: 99px; font-size: 10px; font-weight: 800;
+  padding: 3px 9px; border-radius: 99px; font-size: 10px; font-weight: 800;
   letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
   background: var(--panel); border: 1px solid var(--bd); color: var(--mut);
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
 .pill-tag.long { background: var(--good-soft); color: var(--good); border-color: transparent; }
 .pill-tag.short { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
@@ -1224,7 +1249,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <div class="sig-summary">
           <div>
             <span class="micro-lbl" id="tfSwingBadge">SESSION · SWINGS 15M</span>
-            <div class="cond sig-title" id="sigHeroTitle">SIGNAUX</div>
+            <div class="cond sig-title" id="sigHeroTitle">Neutre</div>
             <div class="sig-bar-accent" id="sigHeroLine"></div>
             <div class="sig-counts mono">
               <div><b style="color:var(--good)" id="cntLong">0</b><span>Long</span></div>
@@ -3863,10 +3888,13 @@ function renderResult(res) {
   }
 
   // Colonne droite : Résumé Captain Trading + 5 conditions
+  // Titre résumé = majorité pure des 5 conditions (Long / Short / Neutre)
+  const biasTitle = lC > sC ? 'Long' : sC > lC ? 'Short' : 'Neutre';
+  const biasColor = lC > sC ? 'var(--good)' : sC > lC ? 'var(--bad)' : 'var(--mut)';
   $('#tfSwingBadge').textContent = `1A FVG PRIO · 1B OTE OPT.2 · ≥ ${minReq}/5 (${tfLbl.toUpperCase()})`;
-  $('#sigHeroTitle').textContent = setupReady ? (isLong ? (useOte ? 'LONG OTE' : 'LONG FVG') : (useOte ? 'SHORT OTE' : 'SHORT FVG')) : 'EN ATTENTE';
-  $('#sigHeroTitle').style.color = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
-  $('#sigHeroLine').style.background = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
+  $('#sigHeroTitle').textContent = biasTitle;
+  $('#sigHeroTitle').style.color = biasColor;
+  $('#sigHeroLine').style.background = biasColor;
 
 
   $('#cntLong').textContent = lC;
