@@ -1294,6 +1294,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
         <!-- Validation simple en 1 clic -->
         <div class="validate-box" id="takeBox" style="display:none">
+          <div class="rule-note" id="biasChg"></div>
           <div class="risk-meter mono" id="riskMeter"></div>
           <div class="micro-lbl" id="planWarn" style="letter-spacing:.04em;text-transform:none;font-size:10.5px"></div>
           <label class="chk-line">
@@ -3824,19 +3825,19 @@ function renderRiskMeter() {
   return r;
 }
 const NOTIF_SEEN = {};
-async function tqNotify(title, body, tag) {
+async function tqNotify(title, body, tag, quiet) {
   if (!S.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
   try {
     const reg = ('serviceWorker' in navigator) ? await navigator.serviceWorker.getRegistration() : null;
-    if (reg && reg.showNotification) await reg.showNotification(title, { body, tag, renotify: true });
-    else new Notification(title, { body, tag });
+    if (reg && reg.showNotification) await reg.showNotification(title, { body, tag, renotify: !quiet, silent: !!quiet });
+    else new Notification(title, { body, tag, silent: !!quiet });
   } catch (e) {}
 }
-function notifOnce(key, title, body, cooldownMs = 30 * 60 * 1000) {
+function notifOnce(key, title, body, cooldownMs = 30 * 60 * 1000, quiet = false) {
   const now = Date.now();
   if (NOTIF_SEEN[key] && now - NOTIF_SEEN[key] < cooldownMs) return;
   NOTIF_SEEN[key] = now;
-  tqNotify(title, body, key);
+  tqNotify(title, body, key, quiet);
 }
 function renderNotifBtn() {
   const on = !!S.notif && ('Notification' in window) && Notification.permission === 'granted';
@@ -3849,6 +3850,22 @@ async function toggleNotif() {
   S.notif = p === 'granted'; save(); renderNotifBtn();
   if (S.notif) { toast('🔔 Alertes activées (app ouverte)'); tqNotify('TradeQuest', 'Alertes activées. Elles arrivent tant que l\'app est ouverte.', 'tq-test'); }
   else toast('Permission refusée dans les réglages iOS');
+}
+let BIAS_PREV = null, BIAS_VOTES = null;
+function renderBiasLine() {
+  const el = document.getElementById('biasChg'); if (!el) return;
+  const b = S.biasLast;
+  el.textContent = b && b.d === pp(Date.now()).d ? `🧭 Dernier changement de biais : ${b.from} → ${b.to} à ${b.hm}` : '';
+}
+function biasWatch(title, votes, lC, sC) {
+  const ico = e => e === 'long' ? '▲' : e === 'short' ? '▼' : '•';
+  const m = {}; (votes || []).forEach(v => { m[(v.cond || v.key || '?').replace(/^\d+\.\s*/, '').replace(/\s*\(.*$/, '')] = v.etat; });
+  if (BIAS_PREV === null) { BIAS_PREV = title; BIAS_VOTES = m; return; }
+  if (title === BIAS_PREV) { BIAS_VOTES = m; return; }
+  const flips = Object.keys(m).filter(k => BIAS_VOTES && BIAS_VOTES[k] !== m[k]).map(k => `${k} ${ico(BIAS_VOTES[k])}→${ico(m[k])}`);
+  S.biasLast = { from: BIAS_PREV, to: title, hm: pp(Date.now()).hm, d: pp(Date.now()).d }; save();
+  notifOnce('bias|' + title, `🧭 Biais ${BIAS_PREV} → ${title}`, `${lC}▲ ${sC}▼${flips.length ? ' · ' + flips.join(' · ') : ''}`, 5 * 60 * 1000, true);
+  BIAS_PREV = title; BIAS_VOTES = m; renderBiasLine();
 }
 function alertCheck(a) {
   const rs = riskState();
@@ -3992,6 +4009,7 @@ function renderResult(res) {
   // Titre résumé = majorité pure des 5 conditions (Long / Short / Neutre)
   const biasTitle = lC > sC ? 'Long' : sC > lC ? 'Short' : 'Neutre';
   const biasColor = lC > sC ? 'var(--good)' : sC > lC ? 'var(--bad)' : 'var(--mut)';
+  biasWatch(biasTitle, votes, lC, sC);
   $('#tfSwingBadge').textContent = `1A FVG PRIO · 1B OTE OPT.2 · ≥ ${minReq}/5 (${tfLbl.toUpperCase()})`;
   $('#sigHeroTitle').textContent = biasTitle;
   $('#sigHeroTitle').style.color = biasColor;
@@ -4084,7 +4102,7 @@ function renderResult(res) {
 
 /* --- HUD & JOURNAL --- */
 function renderHUD() {
-  try { renderRiskMeter(); renderNotifBtn(); } catch (e) {}
+  try { renderRiskMeter(); renderNotifBtn(); renderBiasLine(); } catch (e) {}
   $('#capTop').textContent = f(S.cap, 0) + ' $';
   $('#riskTop').textContent = f(S.risk, 2) + '%';
   if ($('#capTopMob')) $('#capTopMob').textContent = f(S.cap, 0) + ' $';
