@@ -1114,7 +1114,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   <!-- ONGLETS TABLETTE PORTRAIT -->
   <nav class="mob-tabs" id="mobTabs">
     <button type="button" data-tabview="desk" class="on">📈 Graphe & Ordre</button>
-    <button type="button" data-tabview="votes" class="sec">🧭 Signaux (5)</button>
+    <button type="button" data-tabview="votes" class="sec">🧭 Biais (5)</button>
     <button type="button" data-tabview="backtest" class="sec">📊 Backtest</button>
     <button type="button" data-tabview="journal" class="sec">📓 Journal</button>
   </nav>
@@ -1252,17 +1252,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             <div class="kpi-sub" id="frText">Lecture funding…</div>
           </div>
         </div>
+
+      <!-- Validation simple en 1 clic -->
+      <div class="validate-box" id="takeBox" style="display:none">
+        <div class="risk-meter mono" id="riskMeter"></div>
+        <div class="micro-lbl" id="planWarn" style="letter-spacing:.04em;text-transform:none;font-size:10.5px"></div>
+        <label class="chk-line">
+          <input type="checkbox" id="disciplineCheck">
+          <span>Je pose un <b>Ordre Limit</b> (zéro FOMO) avec mon Stop Loss fixe.</span>
+        </label>
+        <button type="button" class="cta-pill" id="saveTradeBtn" disabled>
+          Valider l'ordre au journal ↵
+        </button>
+      </div>
       </section>
 
     </div>
 
     <!-- POIGNÉE VERTICALE POUR AJUSTER LA LARGEUR DU PANNEAU DROIT -->
-    <div class="v-resizer" id="vResizer" title="Glisser pour ajuster la largeur du panneau Signaux"></div>
+    <div class="v-resizer" id="vResizer" title="Glisser pour ajuster la largeur du panneau Biais"></div>
 
     <!-- COLONNE DROITE : SIGNAUX (ANNEAU + 5 CONDITIONS) & JOURNAL -->
     <aside class="right-pane" id="colRight">
       <div class="seg-tabs">
-        <button type="button" id="tabVotesBtn" class="on">Signaux (5)</button>
+        <button type="button" id="tabVotesBtn" class="on">Biais (5)</button>
         <button type="button" id="tabBacktestBtn">📊 Backtest</button>
         <button type="button" id="tabJournalBtn">Journal (<span id="jrCount">0</span>)</button>
       </div>
@@ -1290,21 +1303,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
 
         <!-- Les 5 conditions claires pour débutant -->
+        <div class="rule-note" id="biasChg" style="margin:0"></div>
         <div class="votes-list" id="votesList"></div>
-
-        <!-- Validation simple en 1 clic -->
-        <div class="validate-box" id="takeBox" style="display:none">
-          <div class="rule-note" id="biasChg"></div>
-          <div class="risk-meter mono" id="riskMeter"></div>
-          <div class="micro-lbl" id="planWarn" style="letter-spacing:.04em;text-transform:none;font-size:10.5px"></div>
-          <label class="chk-line">
-            <input type="checkbox" id="disciplineCheck">
-            <span>Je pose un <b>Ordre Limit</b> (zéro FOMO) avec mon Stop Loss fixe.</span>
-          </label>
-          <button type="button" class="cta-pill" id="saveTradeBtn" disabled>
-            Valider l'ordre au journal ↵
-          </button>
-        </div>
 
         <!-- Mode IA secondaire discret -->
         <div class="ai-foot">
@@ -1431,7 +1431,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </button>
     <button type="button" class="mob-nav-btn" data-mobview="votes">
       <span class="ico">🧭</span>
-      <span>Signaux</span>
+      <span>Biais</span>
       <span class="mob-nav-badge mono" id="mobSigBadge">0/5</span>
     </button>
     <button type="button" class="mob-nav-btn" data-mobview="backtest">
