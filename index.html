@@ -1029,8 +1029,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .mc-top{display:flex;justify-content:space-between;align-items:center}
 .mc-next{font-size:11.5px;padding:7px 9px;border:1px solid var(--bd-strong);border-radius:9px;background:var(--panel-alt);color:var(--tx)}
 .mc-next.soon{border-color:rgba(251,191,36,.55);color:var(--warn)}
-.mc-filters{display:flex;gap:6px}
-.mc-filters button.on{border-color:var(--ac);color:var(--ac)}
+.mc-tv{flex:none;height:380px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--panel-alt)}
 .mc-list{display:flex;flex-direction:column;gap:5px}
 .mc-row{display:grid;grid-template-columns:44px 40px 1fr;gap:7px;align-items:start;padding:7px 8px;border:1px solid var(--bd);border-radius:9px;background:var(--panel-alt);font-size:11.5px;line-height:1.35}
 .mc-row.past{opacity:.5}
@@ -1044,6 +1043,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .mc-row.news{grid-template-columns:44px 1fr}
 .mc-row.news a{color:var(--tx);text-decoration:none}
 .mc-fng{font-size:11.5px;padding:7px 9px;border:1px solid var(--bd);border-radius:9px;color:var(--tx-dim)}
+.mc-sum{font-size:12.5px;line-height:1.45;padding:9px 10px;border:1px solid var(--ac);border-radius:10px;background:var(--panel-alt)}
+.mc-sum small{display:block;margin-top:5px;font-size:10px;color:var(--mut)}
 .mc-empty,.mc-foot{font-size:10.5px;color:var(--mut)}
 .mc-memo{font-size:12px;color:var(--tx-dim)}
 .mc-memo ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
@@ -1406,15 +1407,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           <span class="micro-lbl" id="mcDate">Aujourd'hui</span>
           <button type="button" class="sec sm mono" id="mcRefresh" title="Actualiser">↻</button>
         </div>
-        <div class="mc-next mono" id="mcNext">Chargement…</div>
-        <div class="mc-filters">
-          <button type="button" class="sec sm mono" id="mcFMed">🟠 + Moyen</button>
-          <button type="button" class="sec sm mono" id="mcFUsd">🇺🇸 USD seul</button>
-        </div>
-        <div class="mc-list" id="mcCal"></div>
+        <div class="mc-sum" id="mcSum">Synthèse en attente des données…</div>
+        <div class="micro-lbl">Calendrier économique · annonces importantes</div>
+        <div class="mc-tv" id="mcTv"><div class="mc-empty">Chargement du calendrier…</div></div>
         <div class="mc-fng mono" id="mcFng"></div>
         <div class="micro-lbl" style="margin-top:2px">Titres crypto · dernières 24 h</div>
         <div class="mc-list" id="mcNews"></div>
+        <div class="micro-lbl" style="margin-top:2px">Monde & marchés · dernières 24 h</div>
+        <div class="mc-list" id="mcWorld"></div>
         <details class="mc-memo">
           <summary>📘 Mémo macro</summary>
           <ul id="macroList"></ul>
@@ -1447,7 +1447,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <button type="button" class="mob-nav-btn" data-mobview="macro">
       <span class="ico">📰</span>
       <span>Macro</span>
-      <span class="mob-nav-badge mono" id="mobMacroBadge">·</span>
+      
     </button>
   </nav>
 </div>
@@ -5947,118 +5947,98 @@ $$('[data-close]').forEach(b => b.onclick = () => $('#' + b.getAttribute('data-c
 $$('.modal-bg').forEach(bg => bg.onclick = e => { if (e.target === bg) bg.classList.remove('open'); });
 
 
-/* ============================ ONGLET MACRO ============================ */
-const MC = { cal: null, news: null, fng: null, ts: 0, err: {}, fMed: true, fUsd: false, loading: false };
-const MC_URLS = {
-  cal: 'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
-  news: 'https://min-api.cryptocompare.com/data/v2/news/?lang=EN',
-  fng: 'https://api.alternative.me/fng/?limit=2'
+/* ============================ ONGLET MACRO (100 % dans index.html) ============================ */
+/* Calendrier : widget TradingView (aucune clé, aucun serveur). Titres : flux RSS via rss2json (CORS ouvert). Fear & Greed : alternative.me. */
+const MC = { news: null, world: null, fng: null, ts: 0, err: false, loading: false, tv: false };
+const MC_TTL = 15 * 60 * 1000;
+const MC_FEEDS = {
+  news: [['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'], ['Cointelegraph', 'https://cointelegraph.com/rss']],
+  world: [['BBC World', 'https://feeds.bbci.co.uk/news/world/rss.xml'], ['Al Jazeera', 'https://www.aljazeera.com/xml/rss/all.xml']]
 };
-const MC_TTL = 30 * 60 * 1000;
-const MC_FLAG = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CNY: '🇨🇳', CAD: '🇨🇦', AUD: '🇦🇺', CHF: '🇨🇭', NZD: '🇳🇿' };
 const mcEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mcHM = ts => pp(ts).hm;
 async function mcFetchJson(url) {
-  const tries = [url, 'https://corsproxy.io/?' + encodeURIComponent(url)];
-  let last;
-  for (const u of tries) {
-    try {
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch(u, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(tm);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) { last = e; }
-  }
-  throw last;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 10000);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(tm); }
 }
-function mcHM(ts) { return pp(ts).hm; }
-function mcDayKey(ts) { return pp(ts).d; }
+async function mcRss(name, url) {
+  const d = await mcFetchJson('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url));
+  if (d.status !== 'ok' || !Array.isArray(d.items)) throw new Error('rss');
+  return d.items.map(i => ({ title: String(i.title || '').trim(), url: i.link, source: name, published_on: Math.floor(Date.parse(String(i.pubDate).replace(' ', 'T') + 'Z') / 1000) })).filter(i => i.title && isFinite(i.published_on));
+}
+function mcTvInit() {
+  if (MC.tv || !$('#mcTv')) return; MC.tv = true;
+  const box = $('#mcTv'); box.innerHTML = '';
+  const w = document.createElement('div'); w.className = 'tradingview-widget-container'; w.style.height = '100%';
+  const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%'; w.append(inner);
+  const sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true;
+  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
+  sc.text = JSON.stringify({ colorTheme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark', isTransparent: true, width: '100%', height: '100%', locale: 'fr', importanceFilter: '0,1', countryFilter: 'us,eu,gb,jp,cn,ca' });
+  sc.onerror = () => { box.innerHTML = '<div class="mc-empty" style="padding:10px">Calendrier indisponible (TradingView bloqué par ton navigateur ou ton réseau).</div>'; };
+  w.append(sc); box.append(w);
+}
 function mcLoad(force) {
-  try { const c = JSON.parse(localStorage.getItem('tq_macro') || 'null'); if (c && !MC.ts) { Object.assign(MC, { cal: c.cal, news: c.news, fng: c.fng, ts: c.ts }); } } catch (e) {}
-  const fresh = MC.ts && Date.now() - MC.ts < MC_TTL;
+  mcTvInit();
+  try { const c = JSON.parse(localStorage.getItem('tq_macro3') || 'null'); if (c && !MC.ts) Object.assign(MC, c); } catch (e) {}
   mcRender();
-  if (MC.loading || (!force && fresh)) return;
+  if (MC.loading || (!force && MC.ts && Date.now() - MC.ts < MC_TTL)) return;
   MC.loading = true; $('#mcFoot').textContent = 'Actualisation…';
-  Promise.allSettled([mcFetchJson(MC_URLS.cal), mcFetchJson(MC_URLS.news), mcFetchJson(MC_URLS.fng)]).then(r => {
-    MC.err = {};
-    if (r[0].status === 'fulfilled' && Array.isArray(r[0].value)) MC.cal = r[0].value; else MC.err.cal = 1;
-    if (r[1].status === 'fulfilled' && r[1].value && Array.isArray(r[1].value.Data)) MC.news = r[1].value.Data; else MC.err.news = 1;
-    if (r[2].status === 'fulfilled' && r[2].value && Array.isArray(r[2].value.data)) MC.fng = r[2].value.data; else MC.err.fng = 1;
-    if (r.some(x => x.status === 'fulfilled')) MC.ts = Date.now();
-    try { localStorage.setItem('tq_macro', JSON.stringify({ cal: MC.cal, news: MC.news ? MC.news.slice(0, 60) : null, fng: MC.fng, ts: MC.ts })); } catch (e) {}
+  const grp = k => Promise.allSettled(MC_FEEDS[k].map(([n, u]) => mcRss(n, u))).then(r => { const ok = r.filter(x => x.status === 'fulfilled'); return ok.length ? ok.flatMap(x => x.value).sort((a, b) => b.published_on - a.published_on) : null; });
+  Promise.all([grp('news'), grp('world'), mcFetchJson('https://api.alternative.me/fng/?limit=2').then(d => Array.isArray(d.data) ? d.data : null).catch(() => null)]).then(([n, w, f]) => {
+    if (n) MC.news = n; if (w) MC.world = w; if (f) MC.fng = f;
+    MC.err = !(n || w || f); if (n || w || f) MC.ts = Date.now();
+    try { localStorage.setItem('tq_macro3', JSON.stringify({ news: MC.news, world: MC.world, fng: MC.fng, ts: MC.ts })); } catch (e) {}
     MC.loading = false; mcRender();
   });
 }
-function mcEvents() {
-  const today = pp(Date.now()).d, out = [];
-  (MC.cal || []).forEach(ev => {
-    const t = Date.parse(ev.date); if (!isFinite(t) || mcDayKey(t) !== today) return;
-    const imp = String(ev.impact || '').toLowerCase();
-    if (imp !== 'high' && imp !== 'medium') return;
-    if (!MC.fMed && imp !== 'high') return;
-    if (MC.fUsd && ev.country !== 'USD') return;
-    out.push({ t, imp, cur: ev.country, title: ev.title, fc: ev.forecast, pv: ev.previous, act: ev.actual });
-  });
-  return out.sort((a, b) => a.t - b.t);
+/* Synthèse par règles (mots-clés dans les titres des dernières 24 h + Fear & Greed) */
+const MC_OFF = ['war', 'missile', 'strike', 'attack', 'invasion', 'escalat', 'sanction', 'tariff', 'military', 'troops', 'hack', 'exploit', 'lawsuit', 'crash', 'outflow', 'recession', 'shutdown', 'default', 'bankrupt', 'tension', 'drone'];
+const MC_ON = ['ceasefire', 'peace', 'truce', 'rate cut', 'inflow', 'approves', 'rally', 'record high', 'stimulus', 'easing'];
+function mcSummary() {
+  const since = Date.now() / 1000 - 86400, items = [].concat(MC.news || [], MC.world || []).filter(i => i.published_on >= since);
+  if (!items.length) return null;
+  const cnt = kws => { const h = {}; items.forEach(i => { const l = i.title.toLowerCase(); kws.forEach(k => { if (l.includes(k)) h[k] = (h[k] || 0) + 1; }); }); return h; };
+  const off = cnt(MC_OFF), on = cnt(MC_ON), o = Object.values(off).reduce((a, b) => a + b, 0), g = Object.values(on).reduce((a, b) => a + b, 0);
+  const top = h => Object.keys(h).sort((a, b) => h[b] - h[a]).slice(0, 3).join(', ');
+  const fg = MC.fng && MC.fng[0] ? +MC.fng[0].value : null;
+  let tone, geo;
+  if (o >= 3 && o > g * 1.5) { tone = 'Prudence'; geo = `tensions dominantes dans les titres (${top(off)})`; }
+  else if (g >= 3 && g > o * 1.5) { tone = 'Contexte plutôt favorable'; geo = `titres plutôt apaisants (${top(on)})`; }
+  else { tone = 'Neutre'; geo = 'pas de signal géopolitique dominant dans les titres'; }
+  const act = tone === 'Prudence' ? 'réduis la taille, exige 4/5 conditions et évite de laisser un ordre limit autour des annonces' : 'suis ton plan (4/5 conditions minimum) et vérifie le calendrier avant chaque annonce 🔴';
+  return `${tone} : ${geo}${fg != null ? ` · Fear & Greed ${fg}/100` : ''} → ${act}.`;
 }
 function mcRender() {
-  if (!$('#mcCal')) return;
+  if (!$('#mcNews')) return;
   const now = Date.now();
   $('#mcDate').textContent = new Date(now).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' · heure de Paris';
-  $('#mcFMed').classList.toggle('on', MC.fMed); $('#mcFUsd').classList.toggle('on', MC.fUsd);
-  // Calendrier
-  const evs = mcEvents(); const nextIdx = evs.findIndex(e => e.t > now);
-  const box = $('#mcCal'); box.innerHTML = '';
-  if (MC.cal == null) box.innerHTML = `<div class="mc-empty">${MC.err.cal ? 'Calendrier indisponible (réseau ou source bloquée). Réessaie avec ↻.' : 'Chargement…'}</div>`;
-  else if (!evs.length) box.innerHTML = '<div class="mc-empty">Aucune annonce importante aujourd\'hui avec ce filtre.</div>';
-  evs.forEach((e, i) => {
-    const row = document.createElement('div');
-    row.className = 'mc-row' + (e.t < now ? ' past' : '') + (i === nextIdx ? ' next' : '');
-    const nums = [e.fc ? 'Prév. ' + e.fc : '', e.pv ? 'Préc. ' + e.pv : '', e.act ? 'Réel ' + e.act : ''].filter(Boolean).join(' · ');
-    row.innerHTML = `<div class="mc-time mono">${mcHM(e.t)}</div><div class="mc-cur mono">${MC_FLAG[e.cur] || ''} ${mcEsc(e.cur)}</div><div><span class="mc-dot ${e.imp}"></span>${mcEsc(e.title)}${nums ? `<div class="mc-sub mono">${mcEsc(nums)}</div>` : ''}</div>`;
-    box.append(row);
-  });
-  // Prochaine annonce haute
-  const nx = $('#mcNext'), nh = evs.find(e => e.t > now && e.imp === 'high');
-  nx.classList.remove('soon');
-  if (nh) { const mn = Math.round((nh.t - now) / 60000); nx.textContent = `⏱ Prochaine annonce 🔴 : ${nh.cur} ${nh.title} à ${mcHM(nh.t)} (${mn >= 60 ? Math.floor(mn / 60) + ' h ' + (mn % 60) + ' min' : mn + ' min'})`; if (mn <= 30) nx.classList.add('soon'); }
-  else nx.textContent = MC.cal ? '✅ Plus d\'annonce majeure (🔴) aujourd\'hui.' : '…';
-  const badge = $('#mobMacroBadge'); if (badge) badge.textContent = nh ? mcHM(nh.t) : '·';
-  // Fear & Greed
   const fg = $('#mcFng');
   if (MC.fng && MC.fng[0]) { const a = MC.fng[0], b = MC.fng[1]; fg.textContent = `😱 Fear & Greed : ${a.value}/100 · ${a.value_classification}` + (b ? ` (hier ${b.value})` : ''); }
-  else fg.textContent = MC.err.fng ? 'Fear & Greed indisponible.' : 'Fear & Greed…';
-  // News 24h
-  const nb = $('#mcNews'); nb.innerHTML = '';
-  if (MC.news == null) nb.innerHTML = `<div class="mc-empty">${MC.err.news ? 'Titres indisponibles (source bloquée ou hors-ligne).' : 'Chargement…'}</div>`;
-  else {
-    const since = now / 1000 - 86400;
-    const items = MC.news.filter(n => n.published_on >= since).sort((a, b) => b.published_on - a.published_on).slice(0, 15);
+  else fg.textContent = MC.err ? 'Fear & Greed indisponible.' : 'Fear & Greed…';
+  const since = now / 1000 - 86400;
+  const fill = (sel, arr, n) => {
+    const nb = $(sel); nb.innerHTML = '';
+    if (arr == null) { nb.innerHTML = `<div class="mc-empty">${MC.err ? 'Indisponible (source bloquée ou hors-ligne). Réessaie avec ↻.' : 'Chargement…'}</div>`; return; }
+    const items = arr.filter(x => x.published_on >= since).slice(0, n);
     if (!items.length) nb.innerHTML = '<div class="mc-empty">Aucun titre sur les dernières 24 h.</div>';
-    items.forEach(n => {
+    items.forEach(x => {
       const row = document.createElement('div'); row.className = 'mc-row news';
-      row.innerHTML = `<div class="mc-time mono">${mcHM(n.published_on * 1000)}</div><div><a href="${mcEsc(n.url)}" target="_blank" rel="noopener noreferrer">${mcEsc(n.title)}</a><div class="mc-sub mono">${mcEsc(typeof n.source === 'string' ? n.source : (n.source_info && n.source_info.name) || '')}</div></div>`;
+      const u = /^https?:\/\//.test(x.url) ? x.url : '#';
+      row.innerHTML = `<div class="mc-time mono">${mcHM(x.published_on * 1000)}</div><div><a href="${mcEsc(u)}" target="_blank" rel="noopener noreferrer">${mcEsc(x.title)}</a><div class="mc-sub mono">${mcEsc(x.source)}</div></div>`;
       nb.append(row);
     });
-  }
-  $('#mcFoot').textContent = MC.ts ? `Mis à jour à ${mcHM(MC.ts)} · calendrier Forex Factory, titres CryptoCompare, indice alternative.me` : '';
-}
-function mcAlerts() {
-  if (!MC.cal) return;
-  const now = Date.now();
-  mcEvents().forEach(e => {
-    if (e.imp !== 'high' || e.cur !== 'USD') return;
-    const mn = (e.t - now) / 60000;
-    if (mn > 0 && mn <= 15) notifOnce('macro|' + e.t + e.title, `🔴 ${e.title} dans ${Math.round(mn)} min`, `${mcHM(e.t)} · ${e.fc ? 'Prév. ' + e.fc : ''} ${e.pv ? 'Préc. ' + e.pv : ''} · évite de laisser un ordre limit actif`, 60 * 60 * 1000);
-  });
+  };
+  fill('#mcNews', MC.news, 10); fill('#mcWorld', MC.world, 10);
+  const t = mcSummary(), sm = $('#mcSum');
+  sm.innerHTML = t ? `🧠 ${mcEsc(t)}<small>Synthèse automatique par règles (mots-clés des titres), pas une IA · indicatif, pas un conseil financier</small>` : (MC.err ? 'Synthèse indisponible (titres non chargés).' : 'Synthèse en attente des données…');
+  $('#mcFoot').textContent = MC.ts ? `Vérifié à ${mcHM(MC.ts)} · CoinDesk, Cointelegraph, BBC, Al Jazeera, alternative.me, calendrier TradingView` : '';
 }
 $('#mcRefresh').onclick = () => mcLoad(true);
-$('#mcFMed').onclick = () => { MC.fMed = !MC.fMed; mcRender(); };
-$('#mcFUsd').onclick = () => { MC.fUsd = !MC.fUsd; mcRender(); };
-setInterval(() => { try { if (!MC.ts || Date.now() - MC.ts > MC_TTL) mcLoad(false); else mcRender(); mcAlerts(); } catch (e) {} }, 60000);
+setInterval(() => { try { if (!MC.ts || Date.now() - MC.ts > MC_TTL) { if ($('#paneMacro').style.display !== 'none') mcLoad(false); } else mcRender(); } catch (e) {} }, 60000);
 
 /* --- INITIALISATION (WEBSOCKET LIVE PAR DÉFAUT POUR ÉVITER TOUT BAN AU RECHARGEMENT) --- */
 (function init() {
-  try { mcLoad(false); } catch (e) {}
   MACRO_ITEMS.forEach(it => { const li = document.createElement('li'); li.textContent = it; $('#macroList').append(li); });
   const saved = localStorage.getItem('tq_theme');
   if (saved === 'light' || saved === 'dark') applyTheme(saved);
