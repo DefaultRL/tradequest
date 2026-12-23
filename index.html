@@ -1024,6 +1024,29 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .risk-meter{margin-top:2px}
   body:has(#modeWsBtn.ws-on) #localScanBtn{display:none}
 }
+
+/* ===== v3 : onglet Macro ===== */
+.mc-top{display:flex;justify-content:space-between;align-items:center}
+.mc-next{font-size:11.5px;padding:7px 9px;border:1px solid var(--bd-strong);border-radius:9px;background:var(--panel-alt);color:var(--tx)}
+.mc-next.soon{border-color:rgba(251,191,36,.55);color:var(--warn)}
+.mc-filters{display:flex;gap:6px}
+.mc-filters button.on{border-color:var(--ac);color:var(--ac)}
+.mc-list{display:flex;flex-direction:column;gap:5px}
+.mc-row{display:grid;grid-template-columns:44px 40px 1fr;gap:7px;align-items:start;padding:7px 8px;border:1px solid var(--bd);border-radius:9px;background:var(--panel-alt);font-size:11.5px;line-height:1.35}
+.mc-row.past{opacity:.5}
+.mc-row.next{border-color:rgba(251,191,36,.55)}
+.mc-time{font-weight:700}
+.mc-cur{font-size:10px;padding:1px 5px;border-radius:5px;border:1px solid var(--bd-strong);text-align:center;color:var(--tx-dim)}
+.mc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.mc-dot.high{background:var(--bad)} .mc-dot.medium{background:var(--warn)} .mc-dot.low{background:var(--mut)}
+.mc-sub{font-size:10.5px;color:var(--mut)}
+.mc-news a{color:var(--tx);text-decoration:none}
+.mc-row.news{grid-template-columns:44px 1fr}
+.mc-row.news a{color:var(--tx);text-decoration:none}
+.mc-fng{font-size:11.5px;padding:7px 9px;border:1px solid var(--bd);border-radius:9px;color:var(--tx-dim)}
+.mc-empty,.mc-foot{font-size:10.5px;color:var(--mut)}
+.mc-memo{font-size:12px;color:var(--tx-dim)}
+.mc-memo ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 </style>
 </head>
 <body>
@@ -1071,11 +1094,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <button type="button" id="btnDark" class="on">SOMBRE</button>
         <button type="button" id="btnLight">CLAIR</button>
       </div>
-      <button type="button" class="cap-btn mono" id="openPlanBtn" title="Modifier mon capital, risque % et levier">
-        💼 <b id="capTop">100 000 $</b> · <span id="riskTop">0,5%</span>
-      </button>
+      <button type="button" class="sec sm mono" id="notifBtn" title="Alertes : setup, prix proche de l'entrée, changement de biais, annonces macro">🔔 Alertes : …</button>
       <button type="button" class="sec sm" id="openGlossaryBtn">❓ Guide</button>
-      <button type="button" class="sec sm" id="openMacroBtn">🌍 Macro</button>
     </div>
     <button type="button" class="mob-menu-btn mono" id="mobMenuBtn" aria-label="Menu outils & réglages" title="Ouvrir OPR, Capital, Mode WS/REST, Thème & Guide">☰</button>
   </header>
@@ -1089,9 +1109,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       </div>
     </div>
     <div class="mob-drawer-row">
-      <button type="button" class="cap-btn mono" id="openPlanBtnMob" style="flex:1;justify-content:center">
-        💼 <b id="capTopMob">100 000 $</b> · <span id="riskTopMob">0,5%</span>
-      </button>
       <button type="button" class="sec sm mono" id="mobToggleConnBtn">📡 WS / REST</button>
       <button type="button" class="sec sm mono" id="mobThemeBtn">🌗 Thème</button>
     </div>
@@ -1100,7 +1117,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </div>
     <div class="mob-drawer-row">
       <button type="button" class="sec sm" id="openGlossaryBtnMob" style="flex:1">❓ Guide</button>
-      <button type="button" class="sec sm" id="openMacroBtnMob" style="flex:1">🌍 Macro</button>
       <button type="button" class="sec sm" id="openAiModalBtnMob" style="flex:1">📸 Avis IA</button>
     </div>
   </div>
@@ -1116,7 +1132,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <button type="button" data-tabview="desk" class="on">📈 Graphe & Ordre</button>
     <button type="button" data-tabview="votes" class="sec">🧭 Biais (5)</button>
     <button type="button" data-tabview="backtest" class="sec">📊 Backtest</button>
-    <button type="button" data-tabview="journal" class="sec">📓 Journal</button>
+    <button type="button" data-tabview="macro" class="sec">📰 Macro</button>
   </nav>
 
   <!-- CORPS DU DESK (CONTENEURS PROPORTIONNÉS + REDIMENSIONNABLES) -->
@@ -1177,10 +1193,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             <span>Take Profit</span>
             <b id="mqTpVal" style="color:var(--good)">—</b>
           </div>
-          <div class="mq-pill" id="mqLotBtn" title="Copier la taille du Lot">
-            <span id="mqLotLbl">Lot</span>
-            <b id="mqLotVal">—</b>
-          </div>
           <div class="mq-pill" id="mqWhaleBtn" title="Ouvrir le Radar Whales ±10 000 $">
             <span>Whales</span>
             <b style="color:var(--cyan)">🐋 ±10k$</b>
@@ -1231,12 +1243,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             <div class="kpi-sub" id="subTp">Swing objectif</div>
           </div>
 
-          <div class="kpi lot" id="kpiLot" title="Cliquer pour copier la taille de lot calibrée sur l'entrée active (1A FVG par défaut, ou 1B OTE si sélectionnée)">
-            <div class="kpi-top"><span class="micro-lbl" id="lblLot">4. Lot BTC</span><span style="font-size:10px">📋</span></div>
-            <div class="kpi-val mono" id="valLot">—</div>
-            <div class="kpi-sub" id="subLot">Risque maîtrisé</div>
-          </div>
-
           <!-- INFO 1 : CARNET COMPLET & WHALES PALIERS (HORS VOTE) -->
           <div class="info-box" id="whaleBoxBtn" style="cursor:pointer" title="Cliquer pour ouvrir l'analyse complète des Ordres Whales élargie à ±10 000 $ de chaque côté">
             <div class="kpi-top"><span class="micro-lbl" id="whaleBoxTitle">🐋 Whales ±10k$</span><span class="micro-lbl" style="color:var(--ac)" id="obBiasLbl">Détails ↗</span></div>
@@ -1253,18 +1259,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           </div>
         </div>
 
-      <!-- Validation simple en 1 clic -->
-      <div class="validate-box" id="takeBox" style="display:none">
-        <div class="risk-meter mono" id="riskMeter"></div>
-        <div class="micro-lbl" id="planWarn" style="letter-spacing:.04em;text-transform:none;font-size:10.5px"></div>
-        <label class="chk-line">
-          <input type="checkbox" id="disciplineCheck">
-          <span>Je pose un <b>Ordre Limit</b> (zéro FOMO) avec mon Stop Loss fixe.</span>
-        </label>
-        <button type="button" class="cta-pill" id="saveTradeBtn" disabled>
-          Valider l'ordre au journal ↵
-        </button>
-      </div>
       </section>
 
     </div>
@@ -1277,7 +1271,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div class="seg-tabs">
         <button type="button" id="tabVotesBtn" class="on">Biais (5)</button>
         <button type="button" id="tabBacktestBtn">📊 Backtest</button>
-        <button type="button" id="tabJournalBtn">Journal (<span id="jrCount">0</span>)</button>
+        <button type="button" id="tabMacroBtn">📰 Macro</button>
       </div>
 
       <!-- VUE 1 : SIGNAUX & CONFLUENCE -->
@@ -1351,7 +1345,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
               <div class="bk-sub mono" id="btWinSub">0G / 0P</div>
             </div>
             <div class="bt-kpi">
-              <div class="micro-lbl">Gain Net Simulé</div>
+              <div class="micro-lbl">Résultat net (en R)</div>
               <div class="bk-val mono" id="btNetPnl">—</div>
               <div class="bk-sub mono" id="btNetR">0.0 R</div>
             </div>
@@ -1393,7 +1387,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           <!-- Courbe d'évolution du capital (Equity Curve) -->
           <div class="bt-eq-wrap">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-              <span class="micro-lbl">Courbe de capital simulée</span>
+              <span class="micro-lbl">Courbe d'équité simulée (en R)</span>
               <button type="button" class="ghost sm mono" id="btClearFocusBtn" style="display:none;padding:1px 6px;font-size:9.5px;color:var(--ac)">✕ Quitter aperçu</button>
             </div>
             <div id="btEquitySvg" style="height:62px;width:100%"></div>
@@ -1406,14 +1400,26 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
       </div>
 
-      <!-- VUE 3 : JOURNAL -->
-      <div id="paneJournal" style="display:none;flex-direction:column;gap:8px;flex:1;min-height:0">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="pill-tag long mono" id="winrateBadge">Aucun trade clos</span>
-          <span class="micro-lbl" id="syncStatus">💾 Local</span>
+      <!-- VUE 3 : MACRO (CALENDRIER + TITRES DU JOUR) -->
+      <div id="paneMacro" style="display:none;flex-direction:column;gap:8px;flex:1;min-height:0;overflow-y:auto">
+        <div class="mc-top">
+          <span class="micro-lbl" id="mcDate">Aujourd'hui</span>
+          <button type="button" class="sec sm mono" id="mcRefresh" title="Actualiser">↻</button>
         </div>
-        <div class="risk-meter mono" id="riskMeterJr" style="margin:0"></div>
-        <div id="journalList" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1"></div>
+        <div class="mc-next mono" id="mcNext">Chargement…</div>
+        <div class="mc-filters">
+          <button type="button" class="sec sm mono" id="mcFMed">🟠 + Moyen</button>
+          <button type="button" class="sec sm mono" id="mcFUsd">🇺🇸 USD seul</button>
+        </div>
+        <div class="mc-list" id="mcCal"></div>
+        <div class="mc-fng mono" id="mcFng"></div>
+        <div class="micro-lbl" style="margin-top:2px">Titres crypto · dernières 24 h</div>
+        <div class="mc-list" id="mcNews"></div>
+        <details class="mc-memo">
+          <summary>📘 Mémo macro</summary>
+          <ul id="macroList"></ul>
+        </details>
+        <div class="mc-foot" id="mcFoot"></div>
       </div>
     </aside>
 
@@ -1438,31 +1444,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <span class="ico">📊</span>
       <span>Backtest</span>
     </button>
-    <button type="button" class="mob-nav-btn" data-mobview="journal">
-      <span class="ico">📓</span>
-      <span>Journal</span>
-      <span class="mob-nav-badge mono" id="mobJrBadge">0</span>
+    <button type="button" class="mob-nav-btn" data-mobview="macro">
+      <span class="ico">📰</span>
+      <span>Macro</span>
+      <span class="mob-nav-badge mono" id="mobMacroBadge">·</span>
     </button>
   </nav>
-</div>
-
-<!-- MODALE 1 : CAPITAL & RISQUE -->
-<div class="modal-bg" id="planModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>⚙️ Capital & Gestion du risque</h3>
-      <button type="button" class="ghost sm" data-close="planModal">✕</button>
-    </div>
-    <div style="font-size:12px;color:var(--mut)">Calcule automatiquement ta quantité de BTC pour que la distance entre ton Entrée Limit et ton Stop Loss ne dépasse jamais ton risque.</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div><label class="micro-lbl">Capital ($ ou €)</label><input id="capInput" type="number" inputmode="decimal" value="100000"></div>
-      <div><label class="micro-lbl">Risque par trade (%)</label><input id="riskInput" type="number" inputmode="decimal" step="0.1" value="0.5"></div>
-      <div><label class="micro-lbl">Levier max (x)</label><input id="levInput" type="number" inputmode="decimal" min="1" value="5"></div>
-      <div><label class="micro-lbl">Profil</label><select id="profInput"><option value="pf">Propfirm (5 trades/j)</option><option value="pr">Compte propre</option></select></div>
-    </div>
-    <button type="button" class="sec sm mono" id="notifBtn" style="width:100%">🔔 Alertes : …</button>
-    <button type="button" class="cta-pill" id="savePlanBtn">Enregistrer mon plan</button>
-  </div>
 </div>
 
 <!-- MODALE 2 : GUIDE DÉBUTANT -->
@@ -1517,17 +1504,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   </div>
 </div>
 
-<!-- MODALE 5 : MÉMO MACRO -->
-<div class="modal-bg" id="macroModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>🌍 Mémo Macro-Économique</h3>
-      <button type="button" class="ghost sm" data-close="macroModal">✕</button>
-    </div>
-    <ul id="macroList" style="margin:0;padding-left:18px;font-size:12.5px;color:var(--tx-dim);display:flex;flex-direction:column;gap:7px"></ul>
-  </div>
-</div>
-
 <!-- MODALE 6 : ANALYSE APPROFONDIE DU CARNET D'ORDRES & WHALES (±10 000 $) -->
 <div class="modal-bg" id="whaleModal">
   <div class="modal ob-modal-wide">
@@ -1574,7 +1550,6 @@ try {
   }
 } catch (e) {}
 
-const PLAN = { pf: { n: 'Propfirm', trades: 5 }, pr: { n: 'Compte propre', trades: 6 } };
 const MACRO_ITEMS = [
   'Annonces US (14h30 & 16h00 Paris FR) : vérifie toujours le calendrier économique avant de laisser un ordre Limit actif.',
   'OPR London (09h45–10h00 → Reset 13h00) & OPR NY (15h30–15h45 → Reset 23h00) : attends la fin des 15 min de formation, puis valide une cassure clôturée (Scénario A) ou un Sweep + réintégration (Scénario B) avant de poser ton Limit.',
@@ -1601,7 +1576,6 @@ let CH = Object.assign(
 let VIEW = { barCount: 125, endIdx: null, autoScale: true, priceScale: 1.0, priceOffset: 0, hoverX: null, hoverY: null };
 
 const f = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d });
-const lvl = () => Math.floor(Math.sqrt((S.xp || 0) / 40)) + 1;
 
 let toastTmr;
 function toast(msg, duration = 1850) {
@@ -3790,40 +3764,7 @@ function toggleChartFocusMode() {
   });
 })();
 
-/* --- RÈGLES DE GESTION (sessions / jour / risque) + ALERTES --- */
-const RULES = { sessWins: 2, sessStops: 2, sessTrades: 3, dayTrades: 4, dayLossPct: 4, riskRefPct: 2, minSlPct: 0.5 };
-function sessOf(m) { return m < 480 ? 'ASIE' : m < 870 ? 'LONDRES' : 'NEW YORK'; } // coupures Paris : 08h00 / 14h30
-function riskState(now = Date.now()) {
-  const td = pp(now), ses = sessOf(td.m);
-  let sT = 0, sW = 0, sS = 0, dT = 0, dPnl = 0, openRisk = 0;
-  (S.tr || []).forEach(t => {
-    if (t.st === 'open') openRisk += t.risk || 0;
-    const q = pp(t.id);
-    if (q.d !== td.d) return;
-    dT++;
-    if (t.st === 'tp') dPnl += (t.risk || 0) * (t.rr || 0); else if (t.st === 'sl') dPnl -= (t.risk || 0);
-    if (sessOf(q.m) === ses) { sT++; if (t.st === 'tp') sW++; if (t.st === 'sl') sS++; }
-  });
-  const dayPct = dPnl / Math.max(1, S.cap - dPnl) * 100;
-  let reason = '';
-  if (dayPct <= -RULES.dayLossPct) reason = `Perte du jour ${dayPct.toFixed(1)} % : stop pour aujourd'hui.`;
-  else if (dT >= RULES.dayTrades) reason = `${dT}/${RULES.dayTrades} trades aujourd'hui : journée terminée.`;
-  else if (sW >= RULES.sessWins) reason = `${sW} gains en ${ses} : session terminée, prochaine session.`;
-  else if (sS >= RULES.sessStops) reason = `${sS} stops en ${ses} : session terminée, prochaine session.`;
-  else if (sT >= RULES.sessTrades) reason = `${sT}/${RULES.sessTrades} trades en ${ses} : session terminée.`;
-  return { ses, sT, sW, sS, dT, dayPct, openPct: openRisk / Math.max(1, S.cap) * 100, blocked: !!reason, reason, riskOver: (+S.risk || 0) > RULES.riskRefPct };
-}
-function renderRiskMeter() {
-  const r = riskState();
-  const pct = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' %';
-  const hit = r.blocked;
-  const html = `<div class="rule-note${hit ? ' hit' : ''}">📋 ${r.ses} ${r.sT}/${RULES.sessTrades} · ${r.sW}🟢 ${r.sS}🔴 · jour ${r.dT}/${RULES.dayTrades} ${pct(r.dayPct)}` +
-    `<span class="rn-rules"> — rappel : stop session après ${RULES.sessWins} gains / ${RULES.sessStops} stops / ${RULES.sessTrades} trades · ${RULES.dayTrades}/jour · -${RULES.dayLossPct} % jour · risque ≤ ${RULES.riskRefPct} % · SL ≥ ${String(RULES.minSlPct).replace('.', ',')} %</span>` +
-    (hit ? `<br><b>${r.reason}</b>` : '') +
-    (r.riskOver ? `<br>Risque/trade ${String(S.risk).replace('.', ',')} % : au-dessus de ${RULES.riskRefPct} %.` : '') + `</div>`;
-  ['riskMeter', 'riskMeterJr'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
-  return r;
-}
+/* --- ALERTES (notifications locales) --- */
 const NOTIF_SEEN = {};
 async function tqNotify(title, body, tag, quiet) {
   if (!S.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -3868,19 +3809,13 @@ function biasWatch(title, votes, lC, sC) {
   BIAS_PREV = title; BIAS_VOTES = m; renderBiasLine();
 }
 function alertCheck(a) {
-  const rs = riskState();
-  if (rs.blocked) { notifOnce('blk|' + pp(Date.now()).d + '|' + rs.reason, '📋 TradeQuest : rappel de tes règles', rs.reason, 6 * 3600 * 1000); return; }
   if (!a.setupReady) return;
   const dir = a.isLong ? 'LONG' : 'SHORT', k = dir + '|' + Math.round(a.e / 20);
-  notifOnce('setup|' + k, `${a.isLong ? '🟢' : '🔴'} Setup ${dir} validé ${a.cnt}/5`, `Limit ${Math.round(a.e)} · SL ${Math.round(a.sl)} · TP ${Math.round(a.tp)} · RR ${a.rr.toFixed(2)} · lot ${a.qty.toFixed(4)}`);
+  notifOnce('setup|' + k, `${a.isLong ? '🟢' : '🔴'} Setup ${dir} validé ${a.cnt}/5`, `Limit ${Math.round(a.e)} · SL ${Math.round(a.sl)} · TP ${Math.round(a.tp)} · RR ${a.rr.toFixed(2)}`);
   if (a.px > 0 && Math.abs(a.px - a.e) / a.e <= 0.0015) notifOnce('near|' + k, `📍 Prix proche de l'entrée ${dir}`, `Prix ${Math.round(a.px)} → limit ${Math.round(a.e)} (SL ${Math.round(a.sl)})`, 20 * 60 * 1000);
 }
 
 /* --- AFFICHAGE DU TICKET D'ORDRE & DES 5 SIGNAUX --- */
-function effRisk(r0, e, s) {
-  return Math.min(r0, (S.cap * (S.lev || 5) / e) * Math.abs(e - s));
-}
-
 function renderResult(res) {
   lastRes = res;
   const sideObj = getActivePlan(res);
@@ -3890,18 +3825,12 @@ function renderResult(res) {
   const eOte = +(sideObj.entry_ote || eFvg);
   const useOte = S.entryMode === 'ote' && eOte > 0; // FVG est TOUJOURS prioritaire par défaut ('fvg')
   const e = useOte ? eOte : eFvg;
-  const slRaw = +sideObj.sl, tp = +sideObj.tp1, px = +sideObj.prix_actuel || e;
-  const minSlDist = e * RULES.minSlPct / 100;
-  const slWidened = Math.abs(e - slRaw) < minSlDist;
-  const sl = slWidened ? (isLong ? e - minSlDist : e + minSlDist) : slRaw; // SL jamais plus serré que 0,5 % du prix
+  const sl = +sideObj.sl, tp = +sideObj.tp1, px = +sideObj.prix_actuel || e;
 
   const dist = Math.abs(e - sl), rr = dist > 0 ? Math.abs(tp - e) / dist : 0;
   const rrFvg = Math.abs(eFvg - sl) > 0 ? Math.abs(tp - eFvg) / Math.abs(eFvg - sl) : 0;
   const rrOte = Math.abs(eOte - sl) > 0 ? Math.abs(tp - eOte) / Math.abs(eOte - sl) : 0;
 
-  const realRisk = effRisk(S.cap * S.risk / 100, e, sl);
-  const qty = dist > 0 ? realRisk / dist : 0;
-  const gainEst = realRisk * rr;
   const unit = (res.pair || 'BTCUSDT').replace(/USDT|USD|EUR$/, '') || 'BTC';
 
   const votes = Array.isArray(res.votes) ? res.votes : [];
@@ -3981,20 +3910,15 @@ function renderResult(res) {
   };
 
   $('#valSl').textContent = f(sl, 0) + ' $';
-  $('#subSl').textContent = slWidened ? `Élargi à ${String(RULES.minSlPct).replace('.', ',')} % mini du prix` : `${isLong ? 'Swing Low ' : 'Swing High '}${tfLbl} (+coussin)`;
+  $('#subSl').textContent = `${isLong ? 'Swing Low ' : 'Swing High '}${tfLbl} (+coussin)`;
   bindCopy('#kpiSl', 'SL', sl, '#mqSlBtn');
 
   $('#valTp').textContent = f(tp, 0) + ' $';
-  $('#subTp').textContent = `${isLong ? 'Swing High ' : 'Swing Low '}${tfLbl} (+${f(gainEst, 0)} $)`;
+  $('#subTp').textContent = `${isLong ? 'Swing High ' : 'Swing Low '}${tfLbl} · RR 1:${f(rr, 2)}`;
   bindCopy('#kpiTp', 'TP', tp, '#mqTpBtn');
 
-  $('#lblLot').textContent = `4. Lot ${unit} (${useOte ? 'Opt.2 OTE' : '1A FVG'})`;
-  $('#valLot').textContent = f(qty, 4);
-  $('#subLot').textContent = `Perte max -${f(realRisk, 0)} $ (x${S.lev || 5})`;
-  bindCopy('#kpiLot', `Lot ${unit}`, qty.toFixed(4), '#mqLotBtn');
-
   if (setupReady) {
-    $('#actionHint').innerHTML = `✅ <b>Entrée active : ${useOte ? '1B Option OTE' : '1A FVG (Prioritaire)'} à ${f(e, 0)} $</b> (${f(qty, 4)} ${unit}) · 2e choix dispo : <b>${useOte ? '1A FVG ' + f(eFvg, 0) : '1B OTE ' + f(eOte, 0)} $</b>.`;
+    $('#actionHint').innerHTML = `✅ <b>Entrée active : ${useOte ? '1B Option OTE' : '1A FVG (Prioritaire)'} à ${f(e, 0)} $</b> · 2e choix dispo : <b>${useOte ? '1A FVG ' + f(eFvg, 0) : '1B OTE ' + f(eOte, 0)} $</b>.`;
   } else {
     const reasons = [];
     if (!scoreOk) reasons.push(`Confluence ${alignedCnt}/5 (strict ≥ ${minReq}/5 requis)`);
@@ -4039,22 +3963,6 @@ function renderResult(res) {
     vList.append(row);
   });
 
-  const tkBox = $('#takeBox');
-  tkBox.style.display = 'flex';
-  const todayTrades = S.tr.filter(t => pp(t.id).d === pp(Date.now()).d);
-  const P = PLAN[S.prof || 'pf'];
-  const warnEl = $('#planWarn');
-  if (todayTrades.length >= P.trades) {
-    warnEl.textContent = `⚠️ Limite journalière atteinte (${todayTrades.length}/${P.trades} trades).`;
-    warnEl.style.color = 'var(--bad)';
-  } else if (!setupReady) {
-    warnEl.textContent = `⏸️ Conditions strictes non réunies (${alignedCnt}/5) — patience recommandée.`;
-    warnEl.style.color = 'var(--warn)';
-  } else {
-    warnEl.textContent = `✅ Setup Strict ${alignedCnt}/5 validé · FVG arrondie à 10 $ · Risque ${f(realRisk / S.cap * 100, 2)}%.`;
-    warnEl.style.color = 'var(--good)';
-  }
-
   // Mise à jour du Mini-Ticket rapide (Mobile & Mode Focus) + Badge Signaux barre basse
   if ($('#mqSigVal')) {
     const mqSig = $('#mqSigVal');
@@ -4064,15 +3972,12 @@ function renderResult(res) {
     $('#mqOteVal').textContent = f(eOte, 0) + '$';
     $('#mqSlVal').textContent = f(sl, 0) + '$';
     $('#mqTpVal').textContent = f(tp, 0) + '$';
-    $('#mqLotLbl').textContent = `Lot ${unit}`;
-    $('#mqLotVal').textContent = f(qty, 4);
 
     $('#mqSigBtn').onclick = () => switchMobileView('votes');
     $('#mqFvgBtn').onclick = () => $('#kpiEntFvg').click();
     $('#mqOteBtn').onclick = () => $('#kpiEntOte').click();
     $('#mqSlBtn').onclick = () => $('#kpiSl').click();
     $('#mqTpBtn').onclick = () => $('#kpiTp').click();
-    $('#mqLotBtn').onclick = () => $('#kpiLot').click();
     $('#mqWhaleBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
   }
   const mBadge = $('#mobSigBadge');
@@ -4081,82 +3986,16 @@ function renderResult(res) {
     mBadge.classList.toggle('ready', setupReady);
   }
 
-  const rsNow = renderRiskMeter();
-  if (slWidened && setupReady) { warnEl.textContent += ` · SL élargi à ${RULES.minSlPct} % mini.`; }
-  alertCheck({ setupReady, isLong, cnt: alignedCnt, e, sl, tp, px, rr, qty });
-  const chk = $('#disciplineCheck'), saveBtn = $('#saveTradeBtn');
-  chk.checked = false; saveBtn.disabled = true;
-  chk.onchange = () => { saveBtn.disabled = !chk.checked; };
-  saveBtn.onclick = () => {
-    S.tr.push({ id: Date.now(), dir: sideObj.direction, pair: res.pair || 'BTCUSDT', tf: tfLbl, e, sl, tp, risk: realRisk, rr, st: 'open' });
-    S.xp = (S.xp || 0) + 25;
-    chk.checked = false; saveBtn.disabled = true;
-    save(); renderHUD();
-    toast('Ordre enregistré dans le Journal ✅');
-    if (window.innerWidth <= 767) switchMobileView('journal');
-    else switchRightTab('journal');
-  };
+  alertCheck({ setupReady, isLong, cnt: alignedCnt, e, sl, tp, px, rr });
 
   requestDraw();
 }
 
-/* --- HUD & JOURNAL --- */
+/* --- HUD --- */
 function renderHUD() {
-  try { renderRiskMeter(); renderNotifBtn(); renderBiasLine(); } catch (e) {}
-  $('#capTop').textContent = f(S.cap, 0) + ' $';
-  $('#riskTop').textContent = f(S.risk, 2) + '%';
-  if ($('#capTopMob')) $('#capTopMob').textContent = f(S.cap, 0) + ' $';
-  if ($('#riskTopMob')) $('#riskTopMob').textContent = f(S.risk, 2) + '%';
+  try { renderNotifBtn(); renderBiasLine(); } catch (e) {}
   $('#edgeToggle').checked = !!S.edge;
   $$('#tfPills .tf-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-tf') === (S.tf || '15m')));
-
-  $('#capInput').value = S.cap;
-  $('#riskInput').value = S.risk;
-  $('#levInput').value = S.lev || 5;
-  $('#profInput').value = S.prof || 'pf';
-
-  $('#jrCount').textContent = S.tr.length;
-  if ($('#mobJrBadge')) $('#mobJrBadge').textContent = S.tr.length;
-  const closed = S.tr.filter(t => t.st !== 'open');
-  const wins = closed.filter(t => t.st === 'tp').length;
-  $('#winrateBadge').textContent = closed.length ? `Winrate ${Math.round(wins / closed.length * 100)}% (${wins}/${closed.length})` : 'Aucun trade clos';
-
-  const jList = $('#journalList');
-  jList.innerHTML = '';
-  if (!S.tr.length) {
-    jList.innerHTML = '<div style="color:var(--mut);text-align:center;padding:22px 8px;font-size:12px">Aucun ordre enregistré pour le moment.</div>';
-    return;
-  }
-  S.tr.slice().reverse().forEach(t => {
-    const d = document.createElement('div');
-    d.className = 'j-card';
-    const stMap = { open: ['En cours', ''], tp: ['✅ TP', 'long'], sl: ['❌ SL', 'short'], be: ['➖ BE', ''] }[t.st] || ['En cours', ''];
-    d.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'}">${t.dir} ${t.pair || ''} (${t.tf || '15m'})</b>
-        <span class="pill-tag ${stMap[1]} mono">${stMap[0]}</span>
-      </div>
-      <div class="mono" style="font-size:11px;color:var(--mut)">Limit ${f(t.e, 0)} · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
-    `;
-    if (t.st === 'open') {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:5px;margin-top:3px';
-      [['tp', '✅ TP'], ['sl', '❌ SL'], ['be', '➖ BE']].forEach(([k, lbl]) => {
-        const b = document.createElement('button');
-        b.className = 'sec sm mono'; b.style.flex = '1'; b.textContent = lbl;
-        b.onclick = () => {
-          t.st = k;
-          if (k === 'tp') S.cap += t.risk * t.rr;
-          else if (k === 'sl') S.cap -= t.risk;
-          save(); renderHUD();
-          toast('Résultat mis à jour ✅');
-        };
-        row.append(b);
-      });
-      d.append(row);
-    }
-    jList.append(d);
-  });
 }
 
 /* ============================================================================
@@ -5497,14 +5336,13 @@ function simulateFvgBacktest(prep, cfg = {}) {
   const expectancyR = closed.length ? netR / closed.length : 0;
   const avgWinRr = wins.length ? wins.reduce((s, t) => s + t.rr, 0) / wins.length : 0;
 
-  const riskUsd = S.cap * (S.risk / 100);
-  let eq = S.cap, peak = S.cap, maxDdPct = 0;
-  const eqCurve = [S.cap];
+  let eq = 0, peak = 0, maxDdPct = 0; // en R (1R = risque d'un trade) : indépendant du capital
+  const eqCurve = [0];
   closed.forEach(t => {
-    eq += t.rMult * riskUsd;
+    eq += t.rMult;
     eqCurve.push(eq);
     if (eq > peak) peak = eq;
-    const dd = peak > 0 ? ((peak - eq) / peak) * 100 : 0;
+    const dd = peak - eq;
     if (dd > maxDdPct) maxDdPct = dd;
   });
 
@@ -5521,7 +5359,7 @@ function simulateFvgBacktest(prep, cfg = {}) {
     fromDate: P[0].dm, toDate: P[n - 1].dm, bars: n,
     trades, closedCount: closed.length, winCount: wins.length, lossCount: losses.length, beCount: bes.length,
     openCount: trades.length - closed.length,
-    winrate, netR, netUsd: eq - S.cap, pf, expectancyR, avgWinRr, maxDdPct,
+    winrate, netR, netUsd: eq, pf, expectancyR, avgWinRr, maxDdPct,
     eqCurve,
     longStats: subCalc(t => t.dir === 'LONG'),
     shortStats: subCalc(t => t.dir === 'SHORT'),
@@ -5644,7 +5482,7 @@ function buildBacktestSuggestions(prep, curBt) {
 
   if (!cur.beAt1R) {
     tryVariant({ beAt1R: true }, 'Activer Break-Even à +1R', (sim, dR, dW, dDd) =>
-      `Transforme les retournements en 0R (${sim.beCount} BE) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b> · DD -${f(sim.maxDdPct, 1)}%`
+      `Transforme les retournements en 0R (${sim.beCount} BE) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b> · DD -${f(sim.maxDdPct, 1)} R`
     );
   }
   if (!cur.reqSma) {
@@ -5689,7 +5527,7 @@ function buildBacktestSuggestions(prep, curBt) {
   }
   if (cur.maxWait > 10) {
     tryVariant({ maxWait: 10 }, 'Expiration FVG courte (10 bougies)', (sim, dR, dW) =>
-      `Annule les vieilles FVG essoufflées → WR <b>${Math.round(sim.winrate)}%</b> · DD -${f(sim.maxDdPct, 1)}%`
+      `Annule les vieilles FVG essoufflées → WR <b>${Math.round(sim.winrate)}%</b> · DD -${f(sim.maxDdPct, 1)} R`
     );
   }
   if (cur.dirFilter === 'BOTH') {
@@ -5731,16 +5569,16 @@ function runAndRenderBacktest() {
   $('#btWinrate').style.color = bt.winrate >= 50 ? 'var(--good)' : bt.winrate >= 38 ? 'var(--warn)' : 'var(--bad)';
   $('#btWinSub').textContent = `${bt.winCount}G / ${bt.lossCount}P${bt.beCount ? ' / ' + bt.beCount + 'BE' : ''}`;
 
-  const sgn = bt.netUsd >= 0 ? '+' : '';
-  $('#btNetPnl').textContent = bt.closedCount ? `${sgn}${f(bt.netUsd, 0)} $` : '—';
-  $('#btNetPnl').style.color = bt.netUsd >= 0 ? 'var(--good)' : 'var(--bad)';
-  $('#btNetR').textContent = `${bt.netR >= 0 ? '+' : ''}${f(bt.netR, 2)} R (risque ${f(S.risk, 1)}%)`;
+  const sgn = bt.netR >= 0 ? '+' : '';
+  $('#btNetPnl').textContent = bt.closedCount ? `${sgn}${f(bt.netR, 1)} R` : '—';
+  $('#btNetPnl').style.color = bt.netR >= 0 ? 'var(--good)' : 'var(--bad)';
+  $('#btNetR').textContent = `${bt.closedCount} trades clos`;
 
   $('#btPf').textContent = bt.closedCount ? (bt.pf >= 90 ? '∞' : f(bt.pf, 2)) : '—';
   $('#btPf').style.color = bt.pf >= 1.5 ? 'var(--good)' : bt.pf >= 1.05 ? 'var(--warn)' : 'var(--bad)';
   $('#btExp').textContent = `Esp. ${bt.expectancyR >= 0 ? '+' : ''}${f(bt.expectancyR, 2)} R/trade`;
 
-  $('#btDd').textContent = bt.closedCount ? `-${f(bt.maxDdPct, 1)} %` : '0 %';
+  $('#btDd').textContent = bt.closedCount ? `-${f(bt.maxDdPct, 1)} R` : '0 R';
   $('#btAvgRr').textContent = `RR gagnant moy 1:${f(bt.avgWinRr, 2)}`;
 
   // Sous-statistiques Long/Short & 4/5 vs 5/5
@@ -5809,9 +5647,9 @@ function runAndRenderBacktest() {
     const lo = mn - pad, hi = mx + pad;
     const xOf = idx => ((idx / (eq.length - 1)) * (W - 8) + 4).toFixed(1);
     const yOf = val => (H - ((val - lo) / (hi - lo)) * (H - 8) - 4).toFixed(1);
-    const yStart = yOf(S.cap);
+    const yStart = yOf(0);
     const pts = eq.map((v, idx) => `${xOf(idx)},${yOf(v)}`).join(' ');
-    const lineCol = eq[eq.length - 1] >= S.cap ? 'var(--good)' : 'var(--bad)';
+    const lineCol = eq[eq.length - 1] >= 0 ? 'var(--good)' : 'var(--bad)';
     eqBox.innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;display:block">
         <line x1="0" x2="${W}" y1="${yStart}" y2="${yStart}" stroke="var(--mut)" stroke-opacity="0.4" stroke-dasharray="3 3"/>
@@ -5876,15 +5714,16 @@ function runAndRenderBacktest() {
 function switchRightTab(which) {
   $('#tabVotesBtn').className = which === 'votes' ? 'on' : '';
   $('#tabBacktestBtn').className = which === 'backtest' ? 'on' : '';
-  $('#tabJournalBtn').className = which === 'journal' ? 'on' : '';
+  $('#tabMacroBtn').className = which === 'macro' ? 'on' : '';
   $('#paneVotes').style.display = which === 'votes' ? 'flex' : 'none';
   $('#paneBacktest').style.display = which === 'backtest' ? 'flex' : 'none';
-  $('#paneJournal').style.display = which === 'journal' ? 'flex' : 'none';
+  $('#paneMacro').style.display = which === 'macro' ? 'flex' : 'none';
   if (which === 'backtest') runAndRenderBacktest();
+  if (which === 'macro') mcLoad(false);
 }
 $('#tabVotesBtn').onclick = () => switchRightTab('votes');
 $('#tabBacktestBtn').onclick = () => switchRightTab('backtest');
-$('#tabJournalBtn').onclick = () => switchRightTab('journal');
+$('#tabMacroBtn').onclick = () => switchRightTab('macro');
 
 $('#btResetRulesBtn').onclick = () => {
   S.strat = Object.assign({}, DEFAULT_STRAT);
@@ -5984,7 +5823,7 @@ $('#whaleSrcSel').onchange = () => {
   }
 };
 
-let CUR_MOB_VIEW = 'chart'; // 'chart' | 'ticket' | 'votes' | 'backtest' | 'journal'
+let CUR_MOB_VIEW = 'chart'; // 'chart' | 'ticket' | 'votes' | 'backtest' | 'macro'
 
 function switchMobileView(view) {
   CUR_MOB_VIEW = view;
@@ -6052,7 +5891,7 @@ function syncViewportMode() {
     if (bp === 'phoneP') {
       switchMobileView(CUR_MOB_VIEW || 'chart');
     } else if (bp === 'tabP') {
-      const tabTarget = (CUR_MOB_VIEW === 'votes' || CUR_MOB_VIEW === 'backtest' || CUR_MOB_VIEW === 'journal') ? CUR_MOB_VIEW : 'desk';
+      const tabTarget = (CUR_MOB_VIEW === 'votes' || CUR_MOB_VIEW === 'backtest' || CUR_MOB_VIEW === 'macro') ? CUR_MOB_VIEW : 'desk';
       switchTabletPortraitView(tabTarget);
     } else {
       // Sur PC / Laptop / Tablette Paysage / Mobile Paysage Cinéma : réaffiche toutes les cartes
@@ -6074,9 +5913,7 @@ if ($('#mobMenuBtn')) {
 if ($('#notifBtn')) $('#notifBtn').onclick = toggleNotif;
 if ($('#notifBtnMob')) $('#notifBtnMob').onclick = toggleNotif;
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
-if ($('#openPlanBtnMob')) $('#openPlanBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#planModal').classList.add('open'); };
 if ($('#openGlossaryBtnMob')) $('#openGlossaryBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#glossaryModal').classList.add('open'); };
-if ($('#openMacroBtnMob')) $('#openMacroBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#macroModal').classList.add('open'); };
 if ($('#openAiModalBtnMob')) $('#openAiModalBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#aiModal').classList.add('open'); };
 if ($('#mobToggleConnBtn')) {
   $('#mobToggleConnBtn').onclick = () => {
@@ -6103,27 +5940,125 @@ function applyTheme(t) {
 $('#btnDark').onclick = () => applyTheme('dark');
 $('#btnLight').onclick = () => applyTheme('light');
 
-$('#openPlanBtn').onclick = () => $('#planModal').classList.add('open');
 $('#openGlossaryBtn').onclick = () => $('#glossaryModal').classList.add('open');
 $('#openAiModalBtn').onclick = () => $('#aiModal').classList.add('open');
-$('#openMacroBtn').onclick = () => $('#macroModal').classList.add('open');
 $('#whaleBoxBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
 $$('[data-close]').forEach(b => b.onclick = () => $('#' + b.getAttribute('data-close')).classList.remove('open'));
 $$('.modal-bg').forEach(bg => bg.onclick = e => { if (e.target === bg) bg.classList.remove('open'); });
 
-$('#savePlanBtn').onclick = () => {
-  const c = parseFloat($('#capInput').value), r = parseFloat($('#riskInput').value), l = parseFloat($('#levInput').value);
-  if (!(c > 0) || !(r > 0 && r <= 25)) { toast('Valeurs invalides'); return; }
-  S.cap = c; S.risk = r; S.lev = Math.max(1, l || 5); S.prof = $('#profInput').value;
-  save(); renderHUD();
-  if (lastRes) renderResult(lastRes);
-  if (BT_RES) runAndRenderBacktest();
-  $('#planModal').classList.remove('open');
-  toast('Plan enregistré ✅');
+
+/* ============================ ONGLET MACRO ============================ */
+const MC = { cal: null, news: null, fng: null, ts: 0, err: {}, fMed: true, fUsd: false, loading: false };
+const MC_URLS = {
+  cal: 'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
+  news: 'https://min-api.cryptocompare.com/data/v2/news/?lang=EN',
+  fng: 'https://api.alternative.me/fng/?limit=2'
 };
+const MC_TTL = 30 * 60 * 1000;
+const MC_FLAG = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CNY: '🇨🇳', CAD: '🇨🇦', AUD: '🇦🇺', CHF: '🇨🇭', NZD: '🇳🇿' };
+const mcEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function mcFetchJson(url) {
+  const tries = [url, 'https://corsproxy.io/?' + encodeURIComponent(url)];
+  let last;
+  for (const u of tries) {
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(u, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(tm);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+function mcHM(ts) { return pp(ts).hm; }
+function mcDayKey(ts) { return pp(ts).d; }
+function mcLoad(force) {
+  try { const c = JSON.parse(localStorage.getItem('tq_macro') || 'null'); if (c && !MC.ts) { Object.assign(MC, { cal: c.cal, news: c.news, fng: c.fng, ts: c.ts }); } } catch (e) {}
+  const fresh = MC.ts && Date.now() - MC.ts < MC_TTL;
+  mcRender();
+  if (MC.loading || (!force && fresh)) return;
+  MC.loading = true; $('#mcFoot').textContent = 'Actualisation…';
+  Promise.allSettled([mcFetchJson(MC_URLS.cal), mcFetchJson(MC_URLS.news), mcFetchJson(MC_URLS.fng)]).then(r => {
+    MC.err = {};
+    if (r[0].status === 'fulfilled' && Array.isArray(r[0].value)) MC.cal = r[0].value; else MC.err.cal = 1;
+    if (r[1].status === 'fulfilled' && r[1].value && Array.isArray(r[1].value.Data)) MC.news = r[1].value.Data; else MC.err.news = 1;
+    if (r[2].status === 'fulfilled' && r[2].value && Array.isArray(r[2].value.data)) MC.fng = r[2].value.data; else MC.err.fng = 1;
+    if (r.some(x => x.status === 'fulfilled')) MC.ts = Date.now();
+    try { localStorage.setItem('tq_macro', JSON.stringify({ cal: MC.cal, news: MC.news ? MC.news.slice(0, 60) : null, fng: MC.fng, ts: MC.ts })); } catch (e) {}
+    MC.loading = false; mcRender();
+  });
+}
+function mcEvents() {
+  const today = pp(Date.now()).d, out = [];
+  (MC.cal || []).forEach(ev => {
+    const t = Date.parse(ev.date); if (!isFinite(t) || mcDayKey(t) !== today) return;
+    const imp = String(ev.impact || '').toLowerCase();
+    if (imp !== 'high' && imp !== 'medium') return;
+    if (!MC.fMed && imp !== 'high') return;
+    if (MC.fUsd && ev.country !== 'USD') return;
+    out.push({ t, imp, cur: ev.country, title: ev.title, fc: ev.forecast, pv: ev.previous, act: ev.actual });
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+function mcRender() {
+  if (!$('#mcCal')) return;
+  const now = Date.now();
+  $('#mcDate').textContent = new Date(now).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' · heure de Paris';
+  $('#mcFMed').classList.toggle('on', MC.fMed); $('#mcFUsd').classList.toggle('on', MC.fUsd);
+  // Calendrier
+  const evs = mcEvents(); const nextIdx = evs.findIndex(e => e.t > now);
+  const box = $('#mcCal'); box.innerHTML = '';
+  if (MC.cal == null) box.innerHTML = `<div class="mc-empty">${MC.err.cal ? 'Calendrier indisponible (réseau ou source bloquée). Réessaie avec ↻.' : 'Chargement…'}</div>`;
+  else if (!evs.length) box.innerHTML = '<div class="mc-empty">Aucune annonce importante aujourd\'hui avec ce filtre.</div>';
+  evs.forEach((e, i) => {
+    const row = document.createElement('div');
+    row.className = 'mc-row' + (e.t < now ? ' past' : '') + (i === nextIdx ? ' next' : '');
+    const nums = [e.fc ? 'Prév. ' + e.fc : '', e.pv ? 'Préc. ' + e.pv : '', e.act ? 'Réel ' + e.act : ''].filter(Boolean).join(' · ');
+    row.innerHTML = `<div class="mc-time mono">${mcHM(e.t)}</div><div class="mc-cur mono">${MC_FLAG[e.cur] || ''} ${mcEsc(e.cur)}</div><div><span class="mc-dot ${e.imp}"></span>${mcEsc(e.title)}${nums ? `<div class="mc-sub mono">${mcEsc(nums)}</div>` : ''}</div>`;
+    box.append(row);
+  });
+  // Prochaine annonce haute
+  const nx = $('#mcNext'), nh = evs.find(e => e.t > now && e.imp === 'high');
+  nx.classList.remove('soon');
+  if (nh) { const mn = Math.round((nh.t - now) / 60000); nx.textContent = `⏱ Prochaine annonce 🔴 : ${nh.cur} ${nh.title} à ${mcHM(nh.t)} (${mn >= 60 ? Math.floor(mn / 60) + ' h ' + (mn % 60) + ' min' : mn + ' min'})`; if (mn <= 30) nx.classList.add('soon'); }
+  else nx.textContent = MC.cal ? '✅ Plus d\'annonce majeure (🔴) aujourd\'hui.' : '…';
+  const badge = $('#mobMacroBadge'); if (badge) badge.textContent = nh ? mcHM(nh.t) : '·';
+  // Fear & Greed
+  const fg = $('#mcFng');
+  if (MC.fng && MC.fng[0]) { const a = MC.fng[0], b = MC.fng[1]; fg.textContent = `😱 Fear & Greed : ${a.value}/100 · ${a.value_classification}` + (b ? ` (hier ${b.value})` : ''); }
+  else fg.textContent = MC.err.fng ? 'Fear & Greed indisponible.' : 'Fear & Greed…';
+  // News 24h
+  const nb = $('#mcNews'); nb.innerHTML = '';
+  if (MC.news == null) nb.innerHTML = `<div class="mc-empty">${MC.err.news ? 'Titres indisponibles (source bloquée ou hors-ligne).' : 'Chargement…'}</div>`;
+  else {
+    const since = now / 1000 - 86400;
+    const items = MC.news.filter(n => n.published_on >= since).sort((a, b) => b.published_on - a.published_on).slice(0, 15);
+    if (!items.length) nb.innerHTML = '<div class="mc-empty">Aucun titre sur les dernières 24 h.</div>';
+    items.forEach(n => {
+      const row = document.createElement('div'); row.className = 'mc-row news';
+      row.innerHTML = `<div class="mc-time mono">${mcHM(n.published_on * 1000)}</div><div><a href="${mcEsc(n.url)}" target="_blank" rel="noopener noreferrer">${mcEsc(n.title)}</a><div class="mc-sub mono">${mcEsc(typeof n.source === 'string' ? n.source : (n.source_info && n.source_info.name) || '')}</div></div>`;
+      nb.append(row);
+    });
+  }
+  $('#mcFoot').textContent = MC.ts ? `Mis à jour à ${mcHM(MC.ts)} · calendrier Forex Factory, titres CryptoCompare, indice alternative.me` : '';
+}
+function mcAlerts() {
+  if (!MC.cal) return;
+  const now = Date.now();
+  mcEvents().forEach(e => {
+    if (e.imp !== 'high' || e.cur !== 'USD') return;
+    const mn = (e.t - now) / 60000;
+    if (mn > 0 && mn <= 15) notifOnce('macro|' + e.t + e.title, `🔴 ${e.title} dans ${Math.round(mn)} min`, `${mcHM(e.t)} · ${e.fc ? 'Prév. ' + e.fc : ''} ${e.pv ? 'Préc. ' + e.pv : ''} · évite de laisser un ordre limit actif`, 60 * 60 * 1000);
+  });
+}
+$('#mcRefresh').onclick = () => mcLoad(true);
+$('#mcFMed').onclick = () => { MC.fMed = !MC.fMed; mcRender(); };
+$('#mcFUsd').onclick = () => { MC.fUsd = !MC.fUsd; mcRender(); };
+setInterval(() => { try { if (!MC.ts || Date.now() - MC.ts > MC_TTL) mcLoad(false); else mcRender(); mcAlerts(); } catch (e) {} }, 60000);
 
 /* --- INITIALISATION (WEBSOCKET LIVE PAR DÉFAUT POUR ÉVITER TOUT BAN AU RECHARGEMENT) --- */
 (function init() {
+  try { mcLoad(false); } catch (e) {}
   MACRO_ITEMS.forEach(it => { const li = document.createElement('li'); li.textContent = it; $('#macroList').append(li); });
   const saved = localStorage.getItem('tq_theme');
   if (saved === 'light' || saved === 'dark') applyTheme(saved);
