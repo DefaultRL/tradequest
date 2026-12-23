@@ -1029,7 +1029,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .mc-top{display:flex;justify-content:space-between;align-items:center}
 .mc-next{font-size:11.5px;padding:7px 9px;border:1px solid var(--bd-strong);border-radius:9px;background:var(--panel-alt);color:var(--tx)}
 .mc-next.soon{border-color:rgba(251,191,36,.55);color:var(--warn)}
-.mc-tv{flex:none;height:380px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--panel-alt)}
+.mc-tv{flex:none;height:380px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:#131722;color-scheme:dark}
+.mc-der{display:flex;flex-direction:column;gap:5px}
+.mc-der .mc-row{grid-template-columns:1fr auto}
+.mc-chip{font-size:10.5px;padding:1px 6px;border-radius:6px;border:1px solid var(--bd-strong);white-space:nowrap}
+.mc-chip.up{color:var(--good);border-color:var(--good)}.mc-chip.dn{color:var(--bad);border-color:var(--bad)}
 .mc-list{display:flex;flex-direction:column;gap:5px}
 .mc-row{display:grid;grid-template-columns:44px 40px 1fr;gap:7px;align-items:start;padding:7px 8px;border:1px solid var(--bd);border-radius:9px;background:var(--panel-alt);font-size:11.5px;line-height:1.35}
 .mc-row.past{opacity:.5}
@@ -1411,6 +1415,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         <div class="micro-lbl">Calendrier économique · annonces importantes</div>
         <div class="mc-tv" id="mcTv"><div class="mc-empty">Chargement du calendrier…</div></div>
         <div class="mc-fng mono" id="mcFng"></div>
+        <div class="micro-lbl" style="margin-top:2px">Dérivés BTC</div>
+        <div class="mc-der" id="mcDeriv"><div class="mc-empty">Chargement…</div></div>
+        <div class="micro-lbl" style="margin-top:2px">ETF BTC spot US · flux cités dans les titres</div>
+        <div class="mc-list" id="mcEtf"></div>
+        <div class="mc-foot">Chiffres extraits des titres (indicatif). Données officielles : <a href="https://farside.co.uk/btc/" target="_blank" rel="noopener noreferrer" style="color:var(--ac)">Farside</a> · <a href="https://sosovalue.com/assets/etf/us-btc-spot" target="_blank" rel="noopener noreferrer" style="color:var(--ac)">SoSoValue</a></div>
         <div class="micro-lbl" style="margin-top:2px">Titres crypto · dernières 24 h</div>
         <div class="mc-list" id="mcNews"></div>
         <div class="micro-lbl" style="margin-top:2px">Monde & marchés · dernières 24 h</div>
@@ -2226,8 +2235,18 @@ async function fetchFundingRate(sym) {
   const s = (sym || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
   const d = await safeBinanceJson(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${encodeURIComponent(s)}`);
   if (d && d.lastFundingRate != null) return { ratePct: parseFloat(d.lastFundingRate) * 100, nextTime: +d.nextFundingTime || 0 };
+  return await fundingFallback(s);
+}
+/* Secours quand Binance Futures est injoignable : OKX puis Hyperliquid */
+async function fundingFallback(s) {
+  const base = String(s || 'BTCUSDT').replace(/(USDT|USDC|USD|BUSD)$/, '') || 'BTC';
+  try { const r = await fetch(`https://www.okx.com/api/v5/public/funding-rate?instId=${base}-USDT-SWAP`); const d = await r.json(); const x = d.data && d.data[0]; if (x) return { ratePct: parseFloat(x.fundingRate) * 100, nextTime: +x.nextFundingTime || +x.fundingTime || 0, src: 'OKX' }; } catch (e) {}
+  try { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'metaAndAssetCtxs' }) }); const d = await r.json(); const i = d[0].universe.findIndex(u => u.name === base); if (i >= 0) return { ratePct: parseFloat(d[1][i].funding) * 8 * 100, nextTime: 0, src: 'Hyperliquid' }; } catch (e) {}
   return null;
 }
+let FR_WS_TS = 0;
+setInterval(async () => { try { if (FR_DATA && !FR_DATA.src && !(FR_WS_TS && Date.now() - FR_WS_TS > 60000)) return; const sym = ($('#ksym') && $('#ksym').value) || 'BTCUSDT'; const fr = await fundingFallback(sym.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')); if (fr) { FR_DATA = fr; renderMarketInfo(); } } catch (e) {} }, 60000);
+setTimeout(async () => { try { if (!FR_DATA) { const fr = await fundingFallback((($('#ksym') && $('#ksym').value) || 'BTCUSDT').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')); if (fr) { FR_DATA = fr; renderMarketInfo(); } } } catch (e) {} }, 6000);
 
 function renderMarketInfo() {
   const mini = $('#whaleMiniRows'), modalBody = $('#whaleModalBody');
@@ -2417,7 +2436,7 @@ function renderMarketInfo() {
   if (FR_DATA) {
     const r = FR_DATA.ratePct, sgn = r >= 0 ? '+' : '';
     const nextHm = FR_DATA.nextTime ? pp(FR_DATA.nextTime).hm : '';
-    frVal.textContent = `${sgn}${f(r, 4)}%` + (nextHm ? ` · ${nextHm}` : '');
+    frVal.textContent = `${sgn}${f(r, 4)}%` + (nextHm ? ` · ${nextHm}` : '') + (FR_DATA.src ? ` · ${FR_DATA.src}` : '');
     if (r > 0.03) {
       frVal.style.color = 'var(--warn)'; frBadge.textContent = 'Euphorie L';
       frTxt.textContent = 'Beaucoup de Longs levier';
@@ -2430,7 +2449,7 @@ function renderMarketInfo() {
     }
   } else {
     frVal.textContent = '—'; frVal.style.color = 'var(--mut)';
-    frBadge.textContent = 'Info'; frTxt.textContent = 'API Futures indisponible';
+    frBadge.textContent = 'Info'; frTxt.textContent = 'Funding indisponible (Binance, OKX, Hyperliquid)';
   }
 }
 
@@ -4456,7 +4475,7 @@ function connectFuturesWebSocket(sym) {
       if (!d) return;
 
       if (d.e === 'markPriceUpdate' && d.r != null) {
-        FR_DATA = { ratePct: parseFloat(d.r) * 100, nextTime: +d.T || 0, markPx: +d.p || 0 };
+        FR_WS_TS = Date.now(); FR_DATA = { ratePct: parseFloat(d.r) * 100, nextTime: +d.T || 0, markPx: +d.p || 0 };
         cacheSet(`fr_${sym}`, FR_DATA);
         WS_STATE.dirtyBook = true;
         scheduleWsUiFlush(false);
@@ -5949,10 +5968,10 @@ $$('.modal-bg').forEach(bg => bg.onclick = e => { if (e.target === bg) bg.classL
 
 /* ============================ ONGLET MACRO (100 % dans index.html) ============================ */
 /* Calendrier : widget TradingView (aucune clé, aucun serveur). Titres : flux RSS via rss2json (CORS ouvert). Fear & Greed : alternative.me. */
-const MC = { news: null, world: null, fng: null, ts: 0, err: false, loading: false, tv: false };
+const MC = { der: null, news: null, world: null, fng: null, ts: 0, err: false, loading: false, tv: false };
 const MC_TTL = 15 * 60 * 1000;
 const MC_FEEDS = {
-  news: [['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'], ['Cointelegraph', 'https://cointelegraph.com/rss']],
+  news: [['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'], ['Cointelegraph', 'https://cointelegraph.com/rss'], ['Decrypt', 'https://decrypt.co/feed'], ['CryptoSlate', 'https://cryptoslate.com/feed/']],
   world: [['BBC World', 'https://feeds.bbci.co.uk/news/world/rss.xml'], ['Al Jazeera', 'https://www.aljazeera.com/xml/rss/all.xml']]
 };
 const mcEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -5967,16 +5986,64 @@ async function mcRss(name, url) {
   if (d.status !== 'ok' || !Array.isArray(d.items)) throw new Error('rss');
   return d.items.map(i => ({ title: String(i.title || '').trim(), url: i.link, source: name, published_on: Math.floor(Date.parse(String(i.pubDate).replace(' ', 'T') + 'Z') / 1000) })).filter(i => i.title && isFinite(i.published_on));
 }
-function mcTvInit() {
-  if (MC.tv || !$('#mcTv')) return; MC.tv = true;
+function mcTvInit(force) {
+  if ((MC.tv && !force) || !$('#mcTv')) return; MC.tv = true;
   const box = $('#mcTv'); box.innerHTML = '';
   const w = document.createElement('div'); w.className = 'tradingview-widget-container'; w.style.height = '100%';
   const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%'; w.append(inner);
   const sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true;
   sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
-  sc.text = JSON.stringify({ colorTheme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark', isTransparent: true, width: '100%', height: '100%', locale: 'fr', importanceFilter: '0,1', countryFilter: 'us,eu,gb,jp,cn,ca' });
+  sc.text = JSON.stringify({ colorTheme: 'dark', isTransparent: false, backgroundColor: '#131722', width: '100%', height: '100%', locale: 'fr', importanceFilter: '0,1', countryFilter: 'us,eu,gb,jp,cn,ca' });
   sc.onerror = () => { box.innerHTML = '<div class="mc-empty" style="padding:10px">Calendrier indisponible (TradingView bloqué par ton navigateur ou ton réseau).</div>'; };
   w.append(sc); box.append(w);
+}
+
+/* Dérivés : funding (OKX + Hyperliquid, CORS ouvert), OI, long/short (Binance Futures uniquement : seule source ouverte au navigateur) */
+async function mcDerivFetch() {
+  const out = { okx: null, hl: null, ls: null, top: null };
+  const jobs = [
+    mcFetchJson('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP').then(d => { const x = d.data && d.data[0]; if (x) out.okx = { r: parseFloat(x.fundingRate) * 100, next: +x.nextFundingTime || +x.fundingTime || 0 }; }).catch(() => {}),
+    fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'metaAndAssetCtxs' }) }).then(r => r.json()).then(d => { const i = d[0].universe.findIndex(u => u.name === 'BTC'), c = d[1][i]; out.hl = { r8: parseFloat(c.funding) * 8 * 100, oiUsd: parseFloat(c.openInterest) * parseFloat(c.markPx), prem: parseFloat(c.premium) * 100 }; }).catch(() => {}),
+    safeBinanceJson('https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=5').then(d => { if (Array.isArray(d) && d.length) out.ls = d; }).catch(() => {}),
+    safeBinanceJson('https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=BTCUSDT&period=1h&limit=5').then(d => { if (Array.isArray(d) && d.length) out.top = d; }).catch(() => {})
+  ];
+  await Promise.all(jobs); return out;
+}
+function mcDerivRender() {
+  const box = $('#mcDeriv'); if (!box) return;
+  const D = MC.der; if (!D) { box.innerHTML = '<div class="mc-empty">Chargement…</div>'; return; }
+  const rows = [], row = (l, v, sub, cls) => rows.push(`<div class="mc-row"><div>${l}${sub ? `<div class="mc-sub mono">${sub}</div>` : ''}</div><span class="mc-chip mono ${cls || ''}">${v}</span></div>`);
+  const fmtR = r => (r >= 0 ? '+' : '') + f(r, 4) + '%';
+  const fr = D.okx ? D.okx.r : D.hl ? D.hl.r8 : null;
+  if (fr != null) {
+    const rd = fr > 0.03 ? 'longs surchargés' : fr < -0.005 ? 'shorts dominants' : 'neutre';
+    row('💸 Funding 8h', fmtR(fr), `${D.okx ? 'OKX ' + fmtR(D.okx.r) : ''}${D.okx && D.hl ? ' · ' : ''}${D.hl ? 'Hyperliquid ' + fmtR(D.hl.r8) + ' (éq. 8h)' : ''} · ${rd}`, fr > 0.03 ? 'dn' : fr < -0.005 ? 'up' : '');
+  } else row('💸 Funding 8h', '—', 'OKX et Hyperliquid injoignables');
+  if (D.hl) row('📊 Open interest (Hyperliquid)', '$' + f(D.hl.oiUsd / 1e9, 2) + ' Md', 'Prime perp/oracle ' + fmtR(D.hl.prem));
+  const lsRow = (arr, lbl, key) => {
+    if (!arr) { row(lbl, '—', 'Binance Futures non joignable sur ce réseau'); return; }
+    const a = arr[arr.length - 1], b = arr[0], r = parseFloat(a.longShortRatio), r0 = parseFloat(b.longShortRatio);
+    const lg = key === 'acc' ? parseFloat(a.longAccount) * 100 : parseFloat(a.longAccount) * 100, sh = 100 - lg;
+    const rd = r > 2 ? 'foule très long (risque de squeeze baissier)' : r < 0.8 ? 'foule short (risque de squeeze haussier)' : 'équilibré';
+    row(lbl, `${f(r, 2)}  ${r >= r0 ? '↗' : '↘'}`, `${f(lg, 0)}% long / ${f(sh, 0)}% short · il y a ${arr.length - 1} h : ${f(r0, 2)} · ${rd}`, r > 2 ? 'dn' : r < 0.8 ? 'up' : '');
+  };
+  lsRow(D.ls, '⚖️ Ratio Long/Short (comptes)', 'acc'); lsRow(D.top, '🐳 Ratio Long/Short (top traders, positions)', 'top');
+  box.innerHTML = rows.join('');
+}
+function mcEtfRender() {
+  const box = $('#mcEtf'); if (!box) return; box.innerHTML = '';
+  const since = Date.now() / 1000 - 72 * 3600, seen = new Set();
+  const items = [].concat(MC.news || []).filter(i => i.published_on >= since && /\betfs?\b/i.test(i.title) && /(inflow|outflow|flows?|redemption)/i.test(i.title)).sort((a, b) => b.published_on - a.published_on).filter(i => { const k = i.title.toLowerCase().slice(0, 40); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+  if (!items.length) { box.innerHTML = '<div class="mc-empty">Aucun titre récent sur les flux ETF (72 h). Consulte Farside / SoSoValue ci-dessous.</div>'; return; }
+  items.forEach(i => {
+    const m = i.title.match(/\$\s?([\d.,]+)\s?(million|billion|m|b|bn)\b/i), out = /outflow|redemption/i.test(i.title), inn = /inflow/i.test(i.title);
+    const amt = m ? '$' + m[1] + (/^b/i.test(m[2]) ? ' Md' : ' M') : '';
+    const chip = amt ? `<span class="mc-chip mono ${out ? 'dn' : inn ? 'up' : ''}">${out ? '−' : inn ? '+' : ''}${amt}</span>` : '';
+    const row = document.createElement('div'); row.className = 'mc-row news'; row.style.gridTemplateColumns = '44px 1fr';
+    const u = /^https?:\/\//.test(i.url) ? i.url : '#';
+    row.innerHTML = `<div class="mc-time mono">${mcHM(i.published_on * 1000)}</div><div><a href="${mcEsc(u)}" target="_blank" rel="noopener noreferrer">${mcEsc(i.title)}</a><div class="mc-sub mono">${mcEsc(i.source)} ${chip}</div></div>`;
+    box.append(row);
+  });
 }
 function mcLoad(force) {
   mcTvInit();
@@ -5985,8 +6052,8 @@ function mcLoad(force) {
   if (MC.loading || (!force && MC.ts && Date.now() - MC.ts < MC_TTL)) return;
   MC.loading = true; $('#mcFoot').textContent = 'Actualisation…';
   const grp = k => Promise.allSettled(MC_FEEDS[k].map(([n, u]) => mcRss(n, u))).then(r => { const ok = r.filter(x => x.status === 'fulfilled'); return ok.length ? ok.flatMap(x => x.value).sort((a, b) => b.published_on - a.published_on) : null; });
-  Promise.all([grp('news'), grp('world'), mcFetchJson('https://api.alternative.me/fng/?limit=2').then(d => Array.isArray(d.data) ? d.data : null).catch(() => null)]).then(([n, w, f]) => {
-    if (n) MC.news = n; if (w) MC.world = w; if (f) MC.fng = f;
+  Promise.all([grp('news'), grp('world'), mcFetchJson('https://api.alternative.me/fng/?limit=2').then(d => Array.isArray(d.data) ? d.data : null).catch(() => null), mcDerivFetch()]).then(([n, w, f, dv]) => {
+    MC.der = dv; if (n) MC.news = n; if (w) MC.world = w; if (f) MC.fng = f;
     MC.err = !(n || w || f); if (n || w || f) MC.ts = Date.now();
     try { localStorage.setItem('tq_macro3', JSON.stringify({ news: MC.news, world: MC.world, fng: MC.fng, ts: MC.ts })); } catch (e) {}
     MC.loading = false; mcRender();
@@ -6006,8 +6073,11 @@ function mcSummary() {
   if (o >= 3 && o > g * 1.5) { tone = 'Prudence'; geo = `tensions dominantes dans les titres (${top(off)})`; }
   else if (g >= 3 && g > o * 1.5) { tone = 'Contexte plutôt favorable'; geo = `titres plutôt apaisants (${top(on)})`; }
   else { tone = 'Neutre'; geo = 'pas de signal géopolitique dominant dans les titres'; }
-  const act = tone === 'Prudence' ? 'réduis la taille, exige 4/5 conditions et évite de laisser un ordre limit autour des annonces' : 'suis ton plan (4/5 conditions minimum) et vérifie le calendrier avant chaque annonce 🔴';
-  return `${tone} : ${geo}${fg != null ? ` · Fear & Greed ${fg}/100` : ''} → ${act}.`;
+  const D = MC.der, fr = D && (D.okx ? D.okx.r : D.hl ? D.hl.r8 : null), lsr = D && D.ls ? parseFloat(D.ls[D.ls.length - 1].longShortRatio) : null;
+  const extra = [fr != null && fr > 0.03 ? 'funding élevé (longs surchargés)' : fr != null && fr < -0.005 ? 'funding négatif' : '', lsr != null && lsr > 2 ? 'foule très long' : lsr != null && lsr < 0.8 ? 'foule short' : ''].filter(Boolean);
+  if (extra.length && tone === 'Neutre') tone = 'Vigilance';
+  const act = tone === 'Prudence' || tone === 'Vigilance' ? 'réduis la taille, exige 4/5 conditions et évite de laisser un ordre limit autour des annonces' : 'suis ton plan (4/5 conditions minimum) et vérifie le calendrier avant chaque annonce 🔴';
+  return `${tone} : ${geo}${fg != null ? ` · Fear & Greed ${fg}/100` : ''}${extra.length ? ' · ' + extra.join(', ') : ''} → ${act}.`;
 }
 function mcRender() {
   if (!$('#mcNews')) return;
@@ -6029,7 +6099,7 @@ function mcRender() {
       nb.append(row);
     });
   };
-  fill('#mcNews', MC.news, 10); fill('#mcWorld', MC.world, 10);
+  fill('#mcNews', MC.news, 10); fill('#mcWorld', MC.world, 10); mcDerivRender(); mcEtfRender();
   const t = mcSummary(), sm = $('#mcSum');
   sm.innerHTML = t ? `🧠 ${mcEsc(t)}<small>Synthèse automatique par règles (mots-clés des titres), pas une IA · indicatif, pas un conseil financier</small>` : (MC.err ? 'Synthèse indisponible (titres non chargés).' : 'Synthèse en attente des données…');
   $('#mcFoot').textContent = MC.ts ? `Vérifié à ${mcHM(MC.ts)} · CoinDesk, Cointelegraph, BBC, Al Jazeera, alternative.me, calendrier TradingView` : '';
