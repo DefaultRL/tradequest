@@ -26,6 +26,14 @@ Il automatise la lecture de confluence institutionnelle (**Session Strategy** ca
 
 * **Backtest Walk-Forward & Auto-Optimiseur :** simulation chronologique sans biais de lecture du futur jusqu'à 30 000 bougies avec encart de suggestions automatiques applicables en un clic.
 
+## 🆕 Nouveautés v2.1 (23/12/2026)
+
+* **Affichage mobile retravaillé :** barre du haut compacte (paire, unités de temps, `WS`), texte d'aide qui ne déborde plus, bouton `Scanner REST` masqué en mode `WS Live`.
+* **Rappel discret des règles de gestion** (sessions, jour, risque) dans les onglets **Signaux** et **Journal**, sans aucun blocage.
+* **Stop Loss minimum de 0,5 %** du prix d'entrée (le lot est recalculé).
+* **Alertes (notifications)** : setup validé, prix proche de l'entrée, rappel des règles et **changement de biais**.
+* **Installable sur l'écran d'accueil** (PWA) tout en restant **un seul fichier `index.html`** : manifeste et icône sont intégrés au fichier.
+
 ## 🧠 Règles de la Stratégie (Session Strategy · Fuseau `Europe/Paris`)
 
 Toutes les heures et clôtures journalières sont verrouillées sur le fuseau horaire français (`Europe/Paris`, gestion automatique heure d'hiver `UTC+1` / heure d'été `UTC+2`).
@@ -102,6 +110,24 @@ $$
 
 * Chaque carte du ticket (`1A`, `1B`, `SL`, `TP`, `Lot`) copie sa valeur exacte dans le presse-papiers en un clic.
 
+* **Stop Loss minimum de 0,5 % :** si le Stop Loss structurel est plus serré que 0,5 % du prix d'entrée, il est automatiquement élargi à 0,5 % et le lot est recalculé en conséquence. La carte `SL` l'indique (`Élargi à 0,5 % mini du prix`). Le tracé du graphique reste celui du swing d'origine.
+
+## 🛡️ Règles de Gestion : rappel discret (sans blocage)
+
+Un petit encart gris, sous les 5 conditions et en haut du Journal, rappelle tes règles et affiche où tu en es. **Il ne bloque jamais** la validation d'un ordre : la décision reste la tienne. Quand une limite est atteinte, la ligne passe en orange avec le motif.
+
+| Règle | Valeur |
+| :--- | :--- |
+| Fin de session après | **2 gains**, ou **2 stops**, ou **3 trades** |
+| Trades max par jour | **4** |
+| Perte max du jour | **-4 %** du capital de début de journée |
+| Risque par trade (référence) | **≤ 2 %** (l'encart le signale au-dessus, sans changer ta valeur) |
+| Stop Loss minimum | **0,5 %** du prix d'entrée |
+
+* **Découpage des sessions (heure de Paris) :** Asie avant `08h00`, Londres de `08h00` à `14h30`, New York à partir de `14h30`.
+* **Comptage :** il s'appuie sur ton Journal. Un trade compte dès qu'il est enregistré ; marque-le `TP`, `SL` ou `BE` pour qu'il compte comme gain, stop ou neutre. Le `BE` ne compte ni comme gain ni comme stop.
+* **Valeur du risque par trade :** elle reste celle que tu as saisie dans `💼 Capital & Gestion du risque` ; l'application ne la modifie pas.
+
 ## 🐋 Microstructure : Radar Whales ($\pm$ 10 000 USD) & Funding
 
 Ces deux modules sont **strictement informatifs** : ils n'influencent jamais le score des 5 conditions.
@@ -151,6 +177,31 @@ Pour éviter les blocages temporaires d'IP par Binance (`HTTP 418 / 429`, code `
 
 En cas de détection d'un code `-1003`, un bouclier met automatiquement en pause les requêtes REST vers l'hôte concerné jusqu'à l'expiration exacte du ban, affiche un bandeau d'information avec l'heure de reprise et bascule sur le flux WebSocket ainsi que sur des bougies publiques de secours (`Bybit` / `Bitfinex`) ou l'import manuel `JSON`.
 
+## 🔔 Alertes (notifications)
+
+Active-les dans **☰ → `Alertes`** (ou dans la fenêtre `💼 Capital & Gestion du risque`). Le navigateur demande l'autorisation une seule fois.
+
+| Alerte | Déclenchement |
+| :--- | :--- |
+| **Setup validé** | Score atteint, entrée valide et RR suffisant : message avec `Limit`, `SL`, `TP`, `RR` et lot. Une seule fois par niveau d'entrée (pause de 30 min). |
+| **Prix proche de l'entrée** | Le prix est à moins de 0,15 % du `Limit` d'un setup validé. |
+| **Changement de biais** | Le biais (Long / Short / Neutre, selon la majorité des 5 conditions) change. Notification **silencieuse** qui détaille les conditions qui ont basculé (ex. `SMA 200 ▲→▼`). Pause de 5 min par biais pour éviter les rafales. Le dernier changement du jour est aussi noté dans l'onglet Signaux. |
+| **Rappel de règles** | Une limite de session ou de jour est atteinte (simple rappel, rien n'est bloqué). |
+
+**Limites à connaître**
+
+* Les alertes sont **locales** : elles ne partent que **tant que l'application est ouverte**. iOS suspend les pages web en arrière-plan, donc rien n'arrive app fermée.
+* Sur **iPhone**, les notifications web ne sont proposées que si l'app est **installée sur l'écran d'accueil** (voir ci-dessous), sous iOS 16.4 ou plus récent.
+* Selon le navigateur, il peut être nécessaire d'ajouter le fichier optionnel **`sw.js`** à la racine du dépôt (voir Installation). Sans lui, l'app fonctionne normalement mais les notifications peuvent ne pas s'afficher sur iOS.
+* Des alertes **app fermée** demanderaient un petit serveur d'envoi (non inclus).
+
+## 📱 Mobile & Installation sur l'écran d'accueil (PWA)
+
+* **Navigation du bas à 5 vues :** `Graphe`, `Ordre`, `Signaux`, `Backtest`, `Journal`. Une barre rapide sous le graphique affiche signal, `1A`, `1B`, `SL`, `TP` et lot ; un appui copie la valeur.
+* **Paysage :** passage automatique en mode graphique plein écran avec ticket compact.
+* **Installer l'application sur iPhone :** ouvre `https://defaultrl.github.io/tradequest/` dans **Safari**, puis `Partager` → `Sur l'écran d'accueil`. Ouvre ensuite l'app depuis son icône : elle s'affiche en plein écran, sans barre Safari.
+* **Mise à jour :** remplace `index.html` dans le dépôt ; le navigateur récupère la nouvelle version au prochain chargement.
+
 ## 🖱️ Raccourcis & Contrôles du Graphique
 
 * **Molette souris / Pincement tactile :** zoomer et dézoomer exactement à l'emplacement du curseur.
@@ -169,6 +220,16 @@ En cas de détection d'un code `-1003`, un bouclier met automatiquement en pause
 
 Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requise.
 
+### Fichiers du dépôt
+
+| Fichier | Rôle | Obligatoire ? |
+| :--- | :--- | :--- |
+| `index.html` | **Toute l'application** (code, style, manifeste et icône intégrés) | **Oui** |
+| `README.md` | Cette documentation | Non |
+| `sw.js` | *Service worker* : cache hors-ligne et clic sur notification (peut être requis pour les notifications sur iOS) | Non |
+
+L'application fonctionne **avec le seul `index.html`**, y compris sur GitHub Pages.
+
 ### Utilisation locale
 
 1. Télécharge le fichier HTML principal (`TradeQuest-Desk-Simple-2026-v8.html`).
@@ -181,7 +242,7 @@ Aucune compilation ni installation de paquets (`npm`, `Python`, etc.) n'est requ
 
 2. Crée un nouveau dépôt **Public** sur GitHub (ex. `tradequest`).
 
-3. Dépose **`index.html`** et ce fichier **`README.md`** à la racine du dépôt puis valide via **Commit changes**.
+3. Dépose **`index.html`** (et, si tu veux les notifications sur iOS, `sw.js`) ainsi que ce fichier **`README.md`** à la racine du dépôt puis valide via **Commit changes**.
 
 4. Ouvre **Settings > Pages**, sélectionne la branche **`main`** (`/ (root)`) sous *Build and deployment*, puis clique sur **Save**.
 
