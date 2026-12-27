@@ -1382,7 +1382,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
         <select id="btStratSel" class="mono bt-strat" title="Stratégie testée">
           <option value="FVG">🕳️ FVG ≥ 4/5 (ta stratégie)</option>
-          <option value="A">🅰️ Biais simple · TP/SL 1 %</option>
           <option value="B">🅱️ Biais simple · SL ATR, RR 2</option>
           <option value="C">©️ Biais simple · SL ATR, RR 2, BE +1,5R</option>
         </select>
@@ -1544,7 +1543,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie FVG.</span></div>
       <div class="j-card"><b>🎯 Position affichée : stratégie B</b><span style="color:var(--mut)">• <b>Entrée :</b> à l'ouverture de la bougie 15m qui suit le signal, quand les 2 biais sont d'accord.<br>• <b>SL :</b> à 2 × ATR 14 (15m). <b>TP :</b> deux fois plus loin (RR 2). Ils ne bougent plus après l'entrée.<br>• <b>Boîte pleine :</b> position en cours. <b>Boîte en pointillés :</b> simple aperçu, sans position.<br>• <b>Ligne SL ATR :</b> où serait le SL pour une entrée à chaque clôture 15m.<br>• C'est une position théorique : TradeQuest n'envoie aucun ordre.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
-      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 4 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions A, B, C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
+      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 3 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions B et C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
     </div>
@@ -4023,7 +4022,7 @@ function renderPositionB(res) {
 }
 
 /* --- BIAIS PRINCIPAL : SMA 200 (30m) + JOUR DE PARIS ---
-   Même règle que les versions A, B et C du backtest : décision à chaque clôture 15m, bougies clôturées seulement. */
+   Même règle que les versions B et C du backtest : décision à chaque clôture 15m, bougies clôturées seulement. */
 let CORE_CACHE = { key: '', v: null };
 function coreClosedBias() {
   const K = K_15M, k30 = K_30M, now = Date.now();
@@ -5573,9 +5572,9 @@ function renderStrategyRulesBar() {
       click: () => { st.maxLoss2 = !st.maxLoss2; }
     }
   ];
-  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des versions A, B et C', click: null });
+  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des versions B et C', click: null });
   const c0 = BT_STRATS[btStrat()];
-  const shown = (simple ? ['📈 SMA200 30m + Jour Paris', c0.mult ? 'SL 2×ATR 15m' : 'SL 1 %', c0.mult ? 'TP 2R' : 'TP 1 %'].concat(c0.be ? ['🛡️ BE à +1,5R'] : [], ['🕗 8h–22h semaine', '🛑 Stop à 2 pertes', '🚪 Fermé à 22h']).map(fixe) : pills).concat(costPill);
+  const shown = (simple ? ['📈 SMA200 30m + Jour Paris', 'SL 2×ATR 15m', 'TP 2R'].concat(c0.be ? ['🛡️ BE à +1,5R'] : [], ['🕗 8h–22h semaine', '🛑 Stop à 2 pertes', '🚪 Fermé à 22h']).map(fixe) : pills).concat(costPill);
 
   shown.forEach(p => {
     const sp = document.createElement('span');
@@ -5597,13 +5596,12 @@ function renderStrategyRulesBar() {
 /* ---- FRAIS, FIABILITÉ ET STATISTIQUES COMMUNES À TOUTES LES STRATÉGIES ---- */
 const BT_STRATS = {
   FVG: { nom: 'FVG 4/5', long: '🕳️ FVG ≥ 4/5 (ta stratégie)' },
-  A: { nom: 'A · 1 %/1 %', long: '🅰️ Biais simple · TP/SL 1 %', mult: 0, rr: 1, be: 0 },
   B: { nom: 'B · ATR RR2', long: '🅱️ Biais simple · SL 2×ATR, RR 2', mult: 2, rr: 2, be: 0 },
   C: { nom: 'C · ATR + BE', long: '🅲 Biais simple · SL 2×ATR, RR 2, BE à +1,5R', mult: 2, rr: 2, be: 1.5 }
 };
 const BT_COSTS = [0.005, 0.02, 0]; // % par ordre
 const btCost = () => (typeof S.btCost === 'number' ? S.btCost : 0.005);
-const btStrat = () => (BT_STRATS[S.btStrat] ? S.btStrat : 'FVG');
+const btStrat = () => (S.btStrat === 'A' ? 'B' : BT_STRATS[S.btStrat] ? S.btStrat : 'FVG'); // la version A a été retirée
 const btSgn = v => (v >= 0 ? '+' : '');
 let BT_HIST = null;      // Historique long réservé au backtest (le graphique garde 30 000 bougies max)
 let BT_RUN_KEY = '', BT_SUG_TIMER = 0;
@@ -5671,7 +5669,7 @@ function btVerdict(bt) {
   return { lbl: 'Non prouvé', col: 'var(--warn)', txt: `Le gain peut encore venir du hasard (${pos} périodes sur 4 positives).` };
 }
 
-/* ---- MOTEUR BIAIS SIMPLE (A / B / C) : SMA 200 30m + Jour de Paris, décisions à chaque clôture 15m ----
+/* ---- MOTEUR BIAIS SIMPLE (B / C) : SMA 200 30m + Jour de Paris, décisions à chaque clôture 15m ----
    Entrée à l'ouverture suivante, 8h–22h Paris du lundi au vendredi, une position à la fois,
    arrêt après 2 pertes dans la journée, tout fermé à 22h. SL vérifié avant TP ; BE actif dès la bougie suivante. */
 function prepareSimpleData(K, P, dt) {
@@ -5733,7 +5731,7 @@ function simulateSimpleBacktest(prep, id, costPct, from = 0) {
   return finalizeBacktest(trades, prep, costPct, from);
 }
 
-/* ---- HISTORIQUE 15m PROPRE AUX VERSIONS A, B ET C ----
+/* ---- HISTORIQUE 15m PROPRE AUX VERSIONS B ET C ----
    Chargé tout seul, quelle que soit l'unité de temps du graphique. */
 const BT15_WARM = 800; // Bougies de préchauffage (SMA 200 en 30m = 400 bougies 15m) : aucun trade compté dessus
 let BT15 = null, BT15_REQ = 10000, BT15_JOB = null, BT15_PREP = null;
@@ -5805,7 +5803,7 @@ function buildBacktestSuggestions(prep, curBt) {
 function renderBtSuggestions(prep, bt) {
   const box = $('#btSuggestList'), tag = $('#btSugTag'); box.innerHTML = '';
   const note = h => { const d = document.createElement('div'); d.style.cssText = 'font-size:10.5px;color:var(--mut);padding:2px;line-height:1.4'; d.innerHTML = h; box.append(d); };
-  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les versions A, B et C sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
+  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les versions B et C sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
   if (bt.closedCount < 60) { tag.textContent = 'Peu de trades'; tag.style.color = 'var(--warn)'; note(`${bt.closedCount} trades : charge plus d’historique avant de comparer des réglages.`); return; }
   const { list, tested } = buildBacktestSuggestions(prep, bt);
   tag.textContent = list.length ? `${list.length} piste${list.length > 1 ? 's' : ''} / ${tested}` : `0 / ${tested}`;
@@ -5823,7 +5821,7 @@ function renderBtSuggestions(prep, bt) {
   note(list.length ? `Mieux que tes réglages dans <b>chaque moitié</b> de l’historique. Avec ${tested} variantes essayées, l’une peut encore gagner par chance : vérifie sur une autre période.` : `Aucune des ${tested} variantes ne fait mieux dans <b>les deux moitiés</b> de l’historique. Cela ne prouve pas que tes réglages sont les meilleurs.`);
 }
 
-// Compare les 4 stratégies sur la même période ; A, B et C utilisent toujours leurs bougies 15m
+// Compare les 3 stratégies sur la même période ; B et C utilisent toujours leurs bougies 15m
 function renderBtCompare(view) {
   const cur = btStrat(), box = $('#btCompare'), simple = cur !== 'FVG', t0 = view.K[view.from].t;
   const v15 = simple ? view : getBt15View(t0);
@@ -6059,7 +6057,7 @@ $('#btLoadHistBtn').onclick = async () => {
     const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
     const iv = S.tf || '15m';
     // Calcule combien de bougies 30m sont utiles si iv = 1h ou 4h (pour 5m/15m, buildSma200Series30m ré-échantillonne automatiquement K_EXEC !)
-    if (btStrat() !== 'FVG') { // A, B et C : leurs propres bougies 15m, le graphique ne change pas
+    if (btStrat() !== 'FVG') { // B et C : leurs propres bougies 15m, le graphique ne change pas
       BT15_REQ = targetBars;
       const ok = await ensureBt15(targetBars, (d, t) => { btn.textContent = `⏳ ${Math.min(99, Math.round(d / t * 100))}%`; });
       BT_FOCUS = null; $('#btClearFocusBtn').style.display = 'none';
