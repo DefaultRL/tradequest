@@ -578,6 +578,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .sig-counts div b { display: block; font-size: 17px; line-height: 1.05; }
 .sig-counts div span { font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
 
+#actionHint { white-space: normal !important; overflow: visible; text-overflow: clip; line-height: 1.45; display: block !important; width: 100%; max-width: 100%; min-width: 0; flex: 1 1 100%; }
+.exec-head { flex-wrap: wrap !important; min-width: 0; max-width: 100%; }
+#actionHint .mono { white-space: normal !important; }
+
 /* Biais principal : 2 cartes clés mises en avant */
 .bias-scroll { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .core-hero { border-width: 1.5px; transition: border-color .25s ease; }
@@ -1198,7 +1202,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           <div class="chips">
             <span class="micro-lbl" id="scanStatus" style="letter-spacing:.06em">Initialisation…</span>
             <span style="color:var(--bd-strong)">|</span>
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--tx-dim);cursor:pointer">
+            <label style="display:none">
               <input type="checkbox" id="edgeToggle" style="width:13px;height:13px;accent-color:var(--ac)">
               <span>Comparer Long/Short</span>
             </label>
@@ -1221,16 +1225,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
         <!-- BANDEAU MINI-TICKET TACTILE (VISIBLE SOUS LE GRAPHIQUE SUR MOBILE & EN MODE FOCUS) -->
         <div class="mob-quick-ticket mono" id="mobQuickTicket">
-          <div class="mq-pill" id="mqSigBtn" title="Voir le détail des 5 signaux">
-            <span>Signal</span>
+          <div class="mq-pill" id="mqSigBtn" title="Voir la position de la stratégie B">
+            <span>Stratégie B</span>
             <b id="mqSigVal">…</b>
           </div>
-          <div class="mq-pill" id="mqFvgBtn" title="Copier 1A. Entrée FVG">
-            <span style="color:var(--ac)">1A FVG ★</span>
+          <div class="mq-pill" id="mqFvgBtn" title="Copier l'entrée">
+            <span style="color:var(--ac)">Entrée</span>
             <b id="mqFvgVal" style="color:var(--ac)">—</b>
           </div>
-          <div class="mq-pill" id="mqOteBtn" title="Copier 1B. Option OTE">
-            <span style="color:var(--ote)">1B OTE</span>
+          <div class="mq-pill" id="mqOteBtn" title="Copier la distance du SL">
+            <span style="color:var(--ote)">2×ATR</span>
             <b id="mqOteVal" style="color:var(--ote)">—</b>
           </div>
           <div class="mq-pill" id="mqSlBtn" title="Copier Stop Loss">
@@ -1267,28 +1271,28 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
 
         <div class="kpi-row">
-          <div class="kpi ent active-ent" id="kpiEntFvg" title="Entrée principale par défaut · Cliquer pour sélectionner et copier l'entrée Limit FVG (arrondie à 10 $)">
-            <div class="kpi-top"><span class="micro-lbl" style="color:var(--ac)">1A. Entrée FVG</span><span id="fvgQualTag" class="prio-star">★ Prio</span></div>
+          <div class="kpi ent active-ent" id="kpiEntFvg" title="Copier le prix d\'entrée de la stratégie B">
+            <div class="kpi-top"><span class="micro-lbl" style="color:var(--ac)">1. Entrée</span><span style="font-size:10px">📋</span></div>
             <div class="kpi-val mono" id="valEnt">—</div>
-            <div class="kpi-sub" id="subEnt">Zone FVG (Principale)</div>
+            <div class="kpi-sub" id="subEnt">Stratégie B</div>
           </div>
 
-          <div class="kpi ote" id="kpiEntOte" title="2e option d'entrée (non prioritaire) · Cliquer pour basculer sur l'entrée OTE Fibo 70.5% (62%–79%) et copier son prix">
-            <div class="kpi-top"><span class="micro-lbl" style="color:var(--ote)">1B. Option OTE</span><span id="oteOptTag" class="opt2-tag">Opt. 2</span></div>
+          <div class="kpi ote" id="kpiEntOte" title="Distance entre l\'entrée et le SL : 2 × ATR 14 en 15m">
+            <div class="kpi-top"><span class="micro-lbl" style="color:var(--ote)">Distance du SL</span><span style="font-size:10px">📋</span></div>
             <div class="kpi-val mono" id="valOte">—</div>
-            <div class="kpi-sub" id="subOte">Fibo 70.5% (2e option)</div>
+            <div class="kpi-sub" id="subOte">2 × ATR 15m</div>
           </div>
 
           <div class="kpi sl" id="kpiSl" title="Cliquer pour copier le Stop Loss">
             <div class="kpi-top"><span class="micro-lbl">2. Stop Loss</span><span style="font-size:10px">📋</span></div>
             <div class="kpi-val mono" id="valSl">—</div>
-            <div class="kpi-sub" id="subSl">Swing sécurité</div>
+            <div class="kpi-sub" id="subSl">2 × ATR 14 (15m)</div>
           </div>
 
           <div class="kpi tp" id="kpiTp" title="Cliquer pour copier le Take Profit">
             <div class="kpi-top"><span class="micro-lbl">3. Take Profit</span><span style="font-size:10px">📋</span></div>
             <div class="kpi-val mono" id="valTp">—</div>
-            <div class="kpi-sub" id="subTp">Swing objectif</div>
+            <div class="kpi-sub" id="subTp">RR 1:2</div>
           </div>
 
           <!-- INFO 1 : CARNET COMPLET & WHALES PALIERS (HORS VOTE) -->
@@ -1347,7 +1351,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             <span class="mono" id="ctxScore">—</span>
           </div>
           <div class="votes-list ctx" id="votesList"></div>
-          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie FVG (onglet Ordre). Il ne change pas le biais principal.</div>
+          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie FVG du Backtest. Il ne change ni le biais principal, ni la position affichée.</div>
         </div>
 
         <!-- Mode IA secondaire discret -->
@@ -1538,10 +1542,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div class="j-card"><b>🖱️ Manipuler le graphique comme sur TradingView</b><span style="color:var(--mut)">• <b>Molette :</b> zoomer / dézoomer sous le curseur (jusqu'à 1000 bougies).<br>• <b>Clic-glisser :</b> naviguer dans le passé · <b>Axe droit :</b> étirer les prix.<br>• <b>Barres entre les blocs :</b> glisse-les pour agrandir le graphique ou les signaux.</span></div>
       <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie FVG.</span></div>
-      <div class="j-card"><b>🧲 1A. Entrée FVG (Prioritaire) + 1B. Option OTE (2e choix)</b><span style="color:var(--mut)">Par défaut, le plan sélectionne toujours <b>1A. Entrée FVG</b> (bord de la dernière FVG d'impulsion, arrondi à 10 $) dès qu'au moins <b>4 conditions sur 5</b> sont réunies. La zone <b>1B. OTE Fibo (62%–79%, opt. 70,5 %)</b> est proposée uniquement en <b>2e option d'entrée</b> (repli plus profond) : clique dessus si tu souhaites l'utiliser.</span></div>
+      <div class="j-card"><b>🎯 Position affichée : stratégie B</b><span style="color:var(--mut)">• <b>Entrée :</b> à l'ouverture de la bougie 15m qui suit le signal, quand les 2 biais sont d'accord.<br>• <b>SL :</b> à 2 × ATR 14 (15m). <b>TP :</b> deux fois plus loin (RR 2). Ils ne bougent plus après l'entrée.<br>• <b>Boîte pleine :</b> position en cours. <b>Boîte en pointillés :</b> simple aperçu, sans position.<br>• <b>Ligne SL ATR :</b> où serait le SL pour une entrée à chaque clôture 15m.<br>• C'est une position théorique : TradeQuest n'envoie aucun ordre.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
       <div class="j-card"><b>📊 Backtest : frais, fiabilité et 4 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions A, B, C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
-      <div class="j-card"><b>🛑 Stop Loss & ✅ Take Profit automatiques</b><span style="color:var(--mut)">Placés sur le dernier grand creux (Swing Low) et grand sommet (Swing High) de l'unité de temps choisie en haut (`5m`, `15m`, `30m`, `1h`, `4h`).</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
     </div>
@@ -1647,7 +1650,7 @@ let BT_RES = null, BT_FOCUS = null;
 let blobs = [], lastRes = null, activeEdgeSide = null, sample = null;
 
 let CH = Object.assign(
-  { pos: true, fvg: true, ote: true, opr: true, swings: true, pdhl: false, asia: true, sma200: true, walls: true, labels: true },
+  { pos: true, fvg: true, ote: true, opr: true, atr: true, pdhl: false, asia: true, sma200: true, walls: true, labels: true },
   (S.ch && typeof S.ch === 'object') ? S.ch : {}
 );
 let VIEW = { barCount: 125, endIdx: null, autoScale: true, priceScale: 1.0, priceOffset: 0, hoverX: null, hoverY: null };
@@ -2366,13 +2369,12 @@ function renderMarketInfo() {
     }
 
     // --- MODALE CARNET D'ORDRES APPROFONDIE (±10 000 $) ---
-    const actPlan = getActivePlan(lastRes);
+    const actPlan = currentPosition(lastRes);
     const checkConfluence = px => {
-      if (!actPlan) return '';
+      if (!actPlan || !(actPlan.entry > 0)) return '';
       const tol = OB_DATA.step * 0.65;
-      if ((actPlan.entry_fvg || actPlan.entry) && Math.abs(px - (actPlan.entry_fvg || actPlan.entry)) <= tol) return ' <span class="prio-star" style="color:var(--ac)">🕳️ FVG</span>';
-      if (actPlan.entry_ote && Math.abs(px - actPlan.entry_ote) <= tol) return ' <span class="opt2-tag">📐 OTE (Opt.2)</span>';
-      if (actPlan.tp1 && Math.abs(px - actPlan.tp1) <= tol) return ' <span class="prio-star" style="color:var(--good)">🎯 TP</span>';
+      if (Math.abs(px - actPlan.entry) <= tol) return ' <span class="prio-star" style="color:var(--ac)">🎯 Entrée</span>';
+      if (Math.abs(px - actPlan.tp) <= tol) return ' <span class="prio-star" style="color:var(--good)">🎯 TP</span>';
       if (actPlan.sl && Math.abs(px - actPlan.sl) <= tol) return ' <span class="prio-star" style="color:var(--bad)">🛡️ SL</span>';
       return '';
     };
@@ -3172,10 +3174,10 @@ function renderChartToolbar() {
   const bar = $('#chartBtns');
   bar.innerHTML = '';
   const items = [
-    ['pos', '🎯 Position', 'Boîte TP/SL et lignes d’entrée Limit'],
-    ['fvg', '🕳️ FVG', 'Zone Fair Value Gap (Entrée principale 1A)'],
-    ['ote', '📐 OTE (Opt.2)', 'Zone Fibonacci OTE 61.8%–79% et ligne 70.5% (2e option d’entrée 1B)'],
-    ['swings', '〰️ Swings', 'Lignes Swing High / Swing Low majeurs du timeframe'],
+    ['pos', '🎯 Position B', 'Position de la stratégie B : entrée, SL à 2 × ATR, TP à 2R'],
+    ['fvg', '🕳️ FVG', 'Zone Fair Value Gap (repère visuel)'],
+    ['ote', '📐 OTE', 'Zone Fibonacci OTE 61.8%–79% et ligne 70.5% (repère visuel)'],
+    ['atr', '🛑 SL ATR', 'Niveau du SL de la stratégie B à chaque clôture 15m : 2 × ATR 14 (15m), du côté opposé au biais'],
     ['pdhl', '📅 PDH/PDL', 'Plus haut et plus bas de la veille'],
     ['asia', '🟦 Asie', 'Session Asie 00h00–08h00 Paris FR'],
     ['opr', '🟧 OPR', 'OPR London (09h45–10h → Reset 13h) & OPR NY (15h30–15h45 → Reset 23h)'],
@@ -3263,6 +3265,7 @@ function drawTvChart() {
   const goodCol = isDark ? '#2ee59d' : '#0ca678';
   const badCol = isDark ? '#ff785a' : '#e0523c';
   const acCol = isDark ? '#8ab4f8' : '#3b66d4';
+  const atrCol = isDark ? '#f472b6' : '#be185d';
 
   ctx.fillStyle = bgCol;
   ctx.fillRect(0, 0, W, H);
@@ -3294,8 +3297,9 @@ function drawTvChart() {
     if (K[i].l < rawLo) rawLo = K[i].l;
   }
   if (!isFinite(rawHi)) { rawHi = c.L.h; rawLo = c.L.l; }
-  if (VIEW.autoScale && CH.pos && activeTrade && visLast >= n - 5) {
-    [+(activeTrade.entry_fvg || activeTrade.entry), +(CH.ote && activeTrade.entry_ote ? activeTrade.entry_ote : 0), +activeTrade.sl, +activeTrade.tp1].forEach(v => {
+  const posB = !BT_FOCUS && CH.pos ? currentPosition(lastRes) : null;
+  if (VIEW.autoScale && posB && posB.entry > 0 && visLast >= n - 5) {
+    [posB.entry, posB.sl, posB.tp].forEach(v => {
       if (v > 0 && isFinite(v)) { rawHi = Math.max(rawHi, v); rawLo = Math.min(rawLo, v); }
     });
   }
@@ -3455,7 +3459,7 @@ function drawTvChart() {
       if (CH.labels) {
         ctx.fillStyle = oteCol;
         ctx.font = '700 9px ui-monospace, monospace';
-        ctx.fillText('OTE 62%–79% (Option 2)', x0 + 5, yTop + 10);
+        ctx.fillText('OTE 62%–79%', x0 + 5, yTop + 10);
       }
     }
   }
@@ -3478,25 +3482,33 @@ function drawTvChart() {
     }
   }
 
-  // Lignes Swings Majeurs du Timeframe (CH.swings)
-  if (CH.swings && SW_CACHE) {
-    [[SW_CACHE.swHi, SW_CACHE.swHiIdx, goodCol, `SWING HIGH (${c.iv})`], [SW_CACHE.swLo, SW_CACHE.swLoIdx, badCol, `SWING LOW (${c.iv})`]].forEach(([val, sIdx, col, lbl]) => {
-      if (val != null && val > lo && val < hi) {
-        const ys = yOf(val);
-        const xs = Math.max(0, idxToX(sIdx != null ? sIdx : visFirst));
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = col + 'aa';
-        ctx.lineWidth = 1.15;
-        ctx.beginPath(); ctx.moveTo(xs, ys); ctx.lineTo(plotW, ys); ctx.stroke();
-        if (CH.labels) {
-          ctx.fillStyle = col;
-          ctx.font = '700 9px ui-monospace, monospace';
-          ctx.fillText(`${lbl} ${f(val, 0)}`, Math.min(plotW - 125, xs + 6), ys - 4);
-        }
-        ctx.restore();
+  // SL ATR de la stratégie B : clôture 15m ∓ 2 × ATR(14), seulement quand les 2 biais sont d'accord
+  if (CH.atr && LIVE_B && LIVE_B.line.length) {
+    const L = LIVE_B.line, dtC = n > 1 ? K[1].t - K[0].t : 9e5;
+    let p = -1, prev = null;
+    ctx.save(); ctx.lineWidth = 1.7; ctx.strokeStyle = atrCol; ctx.beginPath();
+    let q0 = 0, q1 = L.length - 1; const tV = K[visFirst].t + dtC;
+    while (q0 <= q1) { const m = (q0 + q1) >> 1; if (L[m].t <= tV) { p = m; q0 = m + 1; } else q1 = m - 1; }
+    for (let i = visFirst; i <= visLast; i++) {
+      const end = K[i].t + dtC;
+      while (p + 1 < L.length && L[p + 1].t <= end) p++;
+      const a = p >= 0 && end - L[p].t < Math.max(9e5, dtC) ? L[p] : null;
+      if (!a || !a.dir) { prev = null; continue; }
+      const xa = idxToX(i), ya = yOf(a.v);
+      if (prev && prev.dir === a.dir) { ctx.lineTo(xa, prev.y); ctx.lineTo(xa, ya); } else { ctx.moveTo(xa - bw / 2, ya); ctx.lineTo(xa, ya); }
+      prev = { dir: a.dir, y: ya };
+    }
+    ctx.stroke();
+    const z = L[L.length - 1];
+    if (z.dir && visLast >= n - 2 && !BT_FOCUS) {
+      const yz = yOf(z.v), xz = idxToX(n - 1);
+      ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(xz, yz); ctx.lineTo(plotW, yz); ctx.stroke();
+      if (CH.labels) {
+        ctx.fillStyle = atrCol; ctx.font = '700 9px ui-monospace, monospace';
+        const tx = `SL ATR ${f(z.v, 0)}`; ctx.fillText(tx, Math.max(6, xz - ctx.measureText(tx).width - 8), yz + (z.dir > 0 ? 11 : -5));
       }
-    });
+    }
+    ctx.restore();
   }
 
   // Plus Haut / Plus Bas de la veille PDH / PDL (CH.pdhl)
@@ -3580,51 +3592,29 @@ function drawTvChart() {
   ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#38bdf8';
   ctx.beginPath(); ctx.moveTo(0, yCur); ctx.lineTo(plotW, yCur); ctx.stroke(); ctx.restore();
 
-  const useOte = S.entryMode === 'ote' && activeTrade && +activeTrade.entry_ote > 0;
-  const eFvgVal = activeTrade ? +(activeTrade.entry_fvg || activeTrade.entry) : 0;
-  const eOteVal = activeTrade ? +(activeTrade.entry_ote || 0) : 0;
-  const primEntry = useOte ? eOteVal : eFvgVal;
-  const secEntry = useOte ? eFvgVal : eOteVal;
-
-  // Boîte Position Visuelle : FVG prioritaire par défaut (ligne pleine), 2e option OTE en pointillés
-  if (CH.pos && activeTrade && primEntry > 0) {
-    const e = primEntry, sl = +activeTrade.sl, tp = +activeTrade.tp1;
-    const yE = yOf(e), ySL = yOf(sl), yTP = yOf(tp);
-    const xS = Math.max(0, Math.min(plotW - 55, idxToX(n - 1) + bw * 0.8));
+  // Position de la stratégie B : boîte pleine = position en cours, pointillés = aperçu si on entrait maintenant
+  if (posB && posB.entry > 0 && visLast >= n - 5) {
+    const open = posB.kind !== 'preview', yE = yOf(posB.entry), ySL = yOf(posB.sl), yTP = yOf(posB.tp);
+    let xS = Math.min(plotW - 55, idxToX(n - 1) + bw * 0.8);
+    if (posB.tFill) { let a = 0, b = n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (K[m].t <= posB.tFill) a = m; else b = m - 1; } xS = Math.min(xS, idxToX(a) - bw * 0.5); }
+    xS = Math.max(0, xS);
     const bxW = Math.max(50, plotW - xS - 4);
-    const isVal = activeTrade.strict_valid !== false;
-
-    const tpTop = Math.min(yE, yTP), tpH = Math.max(2, Math.abs(yTP - yE));
-    ctx.fillStyle = isVal ? 'rgba(46, 229, 157, 0.17)' : 'rgba(46, 229, 157, 0.08)';
-    ctx.fillRect(xS, tpTop, bxW, tpH);
-    ctx.strokeStyle = goodCol; ctx.strokeRect(xS, tpTop, bxW, tpH);
-
-    const slTop = Math.min(yE, ySL), slH = Math.max(2, Math.abs(ySL - yE));
-    ctx.fillStyle = isVal ? 'rgba(255, 120, 90, 0.17)' : 'rgba(255, 120, 90, 0.08)';
-    ctx.fillRect(xS, slTop, bxW, slH);
-    ctx.strokeStyle = badCol; ctx.strokeRect(xS, slTop, bxW, slH);
-
-    // Ligne en pointillés pour la 2e option d'entrée (OTE par défaut, ou FVG si OTE sélectionnée)
-    if (secEntry > 0 && (useOte || CH.ote) && Math.abs(secEntry - e) >= 5) {
-      const ySec = yOf(secEntry);
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = useOte ? acCol : oteCol;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(Math.max(0, idxToX(n - 1) - bw * 6), ySec); ctx.lineTo(plotW, ySec); ctx.stroke();
-      ctx.restore();
-    }
-
-    // Ligne pleine franche sur l'entrée active (1A FVG par défaut)
-    ctx.strokeStyle = useOte ? oteCol : acCol;
-    ctx.lineWidth = 2.1;
-    ctx.beginPath(); ctx.moveTo(Math.max(0, idxToX(n - 1) - bw * 8), yE); ctx.lineTo(plotW, yE); ctx.stroke();
-
+    ctx.save();
+    if (!open) ctx.setLineDash([4, 3]);
+    [[yTP, '46, 229, 157', goodCol, `TP ${f(posB.rr, 1)}R`], [ySL, '255, 120, 90', badCol, posB.kind === 'ext' ? 'SL' : 'SL 2×ATR']].forEach(([y, rgb, col, lbl]) => {
+      const top = Math.min(yE, y), hh = Math.max(2, Math.abs(y - yE));
+      ctx.fillStyle = `rgba(${rgb}, ${open ? 0.15 : 0.06})`; ctx.fillRect(xS, top, bxW, hh);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.strokeRect(xS, top, bxW, hh);
+      if (CH.labels && hh > 15) { ctx.fillStyle = col; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'right'; ctx.fillText(lbl, xS + bxW - 5, y < yE ? top + 12 : top + hh - 5); ctx.textAlign = 'left'; }
+    });
+    ctx.strokeStyle = acCol; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(xS, yE); ctx.lineTo(plotW, yE); ctx.stroke();
     if (CH.labels) {
-      ctx.font = '700 9.5px ui-monospace, monospace';
-      if (tpH > 15 && bxW > 60) { ctx.fillStyle = goodCol; ctx.fillText(`TP (${c.iv})`, xS + 6, tpTop + tpH / 2 + 3); }
-      if (slH > 15 && bxW > 60) { ctx.fillStyle = badCol; ctx.fillText(`SL (${c.iv})`, xS + 6, slTop + slH / 2 + 3); }
+      ctx.setLineDash([]); ctx.fillStyle = acCol; ctx.font = '800 9.5px ui-monospace, monospace';
+      const tx = posB.kind === 'ext' ? `PLAN IA ${posB.dir}` : open ? `B ${posB.dir} ${pp(posB.tFill).hm} · ${btSgn(posB.r)}${f(posB.r, 2)}R` : `APERÇU ${posB.dir}`;
+      ctx.fillText(tx, Math.max(6, Math.min(xS + 5, plotW - ctx.measureText(tx).width - 6)), yE + (posB.dir === 'LONG' ? 12 : -5));
     }
+    ctx.restore();
   }
 
   // Réticule Crosshair
@@ -3650,16 +3640,11 @@ function drawTvChart() {
   }
 
   const badges = [{ y: yCur, txt: f(liveClose, 0), bg: '#0284c7', fg: '#fff' }];
-  if (CH.pos && activeTrade && primEntry > 0) {
-    badges.push(
-      { y: yOf(+activeTrade.tp1), txt: (isCompactChart ? '' : 'TP ') + f(+activeTrade.tp1, 0), bg: goodCol, fg: '#07120d' },
-      { y: yOf(eFvgVal), txt: (isCompactChart ? 'FVG ' : '1A ') + f(eFvgVal, 0), bg: acCol, fg: isDark ? '#08101e' : '#fff' },
-      { y: yOf(+activeTrade.sl), txt: (isCompactChart ? '' : 'SL ') + f(+activeTrade.sl, 0), bg: badCol, fg: '#190805' }
-    );
-    if (eOteVal > 0 && (CH.ote || useOte)) {
-      badges.push({ y: yOf(eOteVal), txt: (isCompactChart ? 'OTE ' : '2.OTE ') + f(eOteVal, 0), bg: oteCol, fg: '#fff' });
-    }
-  }
+  if (posB && posB.entry > 0) badges.push(
+    { y: yOf(posB.tp), txt: 'TP ' + f(posB.tp, 0), bg: goodCol, fg: '#07120d' },
+    { y: yOf(posB.entry), txt: (isCompactChart ? 'E ' : 'Ent. ') + f(posB.entry, 0), bg: acCol, fg: isDark ? '#08101e' : '#fff' },
+    { y: yOf(posB.sl), txt: 'SL ' + f(posB.sl, 0), bg: badCol, fg: '#190805' }
+  );
   if (VIEW.hoverY != null && VIEW.hoverY < plotH && VIEW.hoverX < plotW) {
     badges.push({ y: VIEW.hoverY, txt: f(priceOf(VIEW.hoverY), 0), bg: '#334155', fg: '#fff' });
   }
@@ -3910,11 +3895,131 @@ function biasWatch(title, votes, lC, sC) {
   notifOnce('bias|' + title, `🧭 Biais ${BIAS_PREV} → ${title}`, `${lC}▲ ${sC}▼${flips.length ? ' · ' + flips.join(' · ') : ''}`, 5 * 60 * 1000, true);
   BIAS_PREV = title; BIAS_VOTES = m; renderBiasLine();
 }
-function alertCheck(a) {
-  if (!a.setupReady) return;
-  const dir = a.isLong ? 'LONG' : 'SHORT', k = dir + '|' + Math.round(a.e / 20);
-  notifOnce('setup|' + k, `${a.isLong ? '🟢' : '🔴'} Setup ${dir} validé ${a.cnt}/5`, `Limit ${Math.round(a.e)} · SL ${Math.round(a.sl)} · TP ${Math.round(a.tp)} · RR ${a.rr.toFixed(2)}`);
-  if (a.px > 0 && Math.abs(a.px - a.e) / a.e <= 0.0015) notifOnce('near|' + k, `📍 Prix proche de l'entrée ${dir}`, `Prix ${Math.round(a.px)} → limit ${Math.round(a.e)} (SL ${Math.round(a.sl)})`, 20 * 60 * 1000);
+
+/* --- STRATÉGIE B EN DIRECT ---
+   Même moteur que le backtest : entrée à l'ouverture 15m qui suit le signal, SL à 2 × ATR 14 (15m), TP à 2R,
+   8h–22h du lundi au vendredi, 2 pertes max par jour, tout fermé à 22h. Position théorique : aucun ordre n'est envoyé. */
+let LIVE_B = null, LIVE_B_KEY = '', LIVE_B_RETRY = 0, LIVE_B_PREV = null;
+
+// Bougies 15m avec celle en cours : historique 15m complété par les bougies du direct (5m regroupées si besoin)
+function liveSeries15() {
+  const sym = btSym(), live = K_15M;
+  let L = null;
+  if (Array.isArray(live) && live.length > 3) {
+    const dt = live[live.length - 1].t - live[live.length - 2].t;
+    if (dt === 9e5) L = live;
+    else if (dt === 3e5) {
+      L = [];
+      for (const k of live) {
+        const t = Math.floor(k.t / 9e5) * 9e5, z = L[L.length - 1];
+        if (z && z.t === t) { z.h = Math.max(z.h, k.h); z.l = Math.min(z.l, k.l); z.c = k.c; }
+        else if (z || k.t === t) L.push({ t, o: k.o, h: k.h, l: k.l, c: k.c });
+      }
+    }
+  }
+  let K = null;
+  if (BT15 && BT15.sym === sym) {
+    const B = BT15.K, last = B[B.length - 1].t;
+    K = L && L.length && L[0].t <= last && L[L.length - 1].t >= last ? B.filter(k => k.t < last).concat(L.filter(k => k.t >= last)) : B;
+  }
+  if ((!K || K[K.length - 1].t + 18e5 < Date.now()) && L && L.length >= 700) K = L; // le direct suffit
+  const fresh = K && K[K.length - 1].t + 18e5 >= Date.now() && K.length >= 500;
+  if (!fresh && Date.now() > LIVE_B_RETRY) {
+    LIVE_B_RETRY = Date.now() + 45000;
+    if (BT15 && BT15.sym === sym && BT15.K[BT15.K.length - 1].t + 18e5 < Date.now()) { BT15 = null; BT15_PREP = null; } // trou trop long : on recharge
+    ensureBt15(200).then(ok => { if (ok) { LIVE_B_KEY = ''; if (lastRes) renderResult(lastRes); } });
+  }
+  return fresh ? K.slice(-1300) : null;
+}
+
+function updateLiveB() {
+  const K = liveSeries15();
+  if (!K) { LIVE_B = null; LIVE_B_KEY = ''; return null; }
+  const z = K[K.length - 1], now = Date.now(), min = Math.floor(now / 6e4), key = [btSym(), K.length, z.t, z.h, z.l, z.c, min].join('|');
+  if (key === LIVE_B_KEY) return LIVE_B;
+  const n = K.length, P = K.map(k => pp(k.t)), prep = { K, P, n, dt: 9e5 };
+  const bt = simulateSimpleBacktest(prep, 'B', btCost()), { sig, atrPct } = prep.simple;
+  const e = z.t + 9e5 <= now ? n - 1 : n - 2; // dernière bougie clôturée
+  const p = pp(now), wd = new Date(p.d + 'T12:00:00Z').getUTCDay(), we = wd === 0 || wd === 6;
+  const today = bt.trades.filter(t => pp(t.tFill).d === p.d), closed = today.filter(t => t.res !== 'OPEN');
+  const op = today.find(t => t.res === 'OPEN') || null, last = closed[closed.length - 1] || null;
+  const D = Math.max(0.0015, 2 * atrPct[e]), dir = sig[e];
+  const line = [];
+  for (let i = 0; i <= e; i++) if (atrPct[i]) line.push({ t: K[i].t + 9e5, dir: sig[i], v: K[i].c * (1 - sig[i] * Math.max(0.0015, 2 * atrPct[i])) });
+  const losses = closed.filter(t => t.res === 'LOSS').length;
+  const why = we ? 'Week-end : reprise lundi à 8h' : p.m >= 1320 ? `Séance finie : reprise ${wd === 5 ? 'lundi' : 'demain'} à 8h` : p.m < 480 ? 'Avant 8h : les entrées ouvrent à 8h' : losses >= 2 ? '2 pertes aujourd’hui : stop jusqu’à demain' : !dir ? 'Les 2 biais se contredisent' : 'Signal présent : entrée à la prochaine bougie 15m';
+  LIVE_B = { D, dir, line, op, last, n: closed.length, sum: closed.reduce((a, t) => a + t.rNet, 0), losses, why, px: z.c, stop: losses >= 2 };
+  LIVE_B_KEY = key;
+  liveBAlert();
+  return LIVE_B;
+}
+
+function liveBAlert() {
+  const b = LIVE_B, id = b.op ? 'o' + b.op.tFill : b.last ? 'c' + b.last.tFill : '-';
+  if (LIVE_B_PREV && LIVE_B_PREV.sym === btSym() && LIVE_B_PREV.id !== id) {
+    if (LIVE_B_PREV.id[0] === 'o') { const t = [b.last].find(x => x && 'o' + x.tFill === LIVE_B_PREV.id); if (t) notifOnce('bclose|' + t.tFill, `Position B fermée (${t.exit}) : ${btSgn(t.rNet)}${f(t.rNet, 2)}R`, `${t.dir} depuis ${pp(t.tFill).hm} à ${f(t.entry, 0)} $`); }
+    if (b.op && Date.now() - b.op.tFill < 9e5) notifOnce('bopen|' + b.op.tFill, `${b.op.dir === 'LONG' ? '🟢' : '🔴'} Stratégie B : ${b.op.dir}`, `Entrée ${f(b.op.entry, 0)} · SL ${f(b.op.sl, 0)} · TP ${f(b.op.tp, 0)} (RR 2)`);
+  }
+  LIVE_B_PREV = { sym: btSym(), id };
+}
+
+// Position à afficher partout (graphique, bandeau, onglet Ordre) : en cours, aperçu, ou aucune
+function currentPosition(res) {
+  if (res && res.source !== 'local') {
+    const e = +(res.entry_fvg || res.entry), sl = +res.sl, tp = +res.tp1;
+    return e > 0 && sl > 0 && tp > 0 ? { kind: 'ext', dir: res.direction, entry: e, sl, tp, rr: Math.abs(tp - e) / Math.max(1e-9, Math.abs(e - sl)), d: Math.abs(e - sl) / e } : { kind: 'none' };
+  }
+  const b = LIVE_B; if (!b) return { kind: 'none', load: true };
+  const px = K_EXEC && K_EXEC.length ? K_EXEC[K_EXEC.length - 1].c : b.px;
+  if (b.op) { const t = b.op, s = t.dir === 'LONG' ? 1 : -1; return { kind: 'open', dir: t.dir, entry: t.entry, sl: t.sl, tp: t.tp, rr: 2, d: t.D, tFill: t.tFill, r: s * (px / t.entry - 1) / t.D, px }; }
+  if (!b.dir || b.stop) return { kind: 'none' };
+  return { kind: 'preview', dir: b.dir > 0 ? 'LONG' : 'SHORT', entry: px, sl: px * (1 - b.dir * b.D), tp: px * (1 + 2 * b.dir * b.D), rr: 2, d: b.D, px };
+}
+
+// Bandeau sous le graphique + onglet Ordre
+function renderPositionB(res) {
+  if (!res || res.source === 'local') updateLiveB();
+  const p = currentPosition(res), b = LIVE_B, has = p.entry > 0, L = p.dir === 'LONG', ext = p.kind === 'ext';
+  const rk = +S.risk > 0 ? +S.risk : 0.5, $v = v => has ? f(v, 0) + ' $' : '—';
+  const hm = p.tFill ? pp(p.tFill).hm : '';
+  const badge = ext ? `🤖 PLAN IA ${p.dir}` : p.kind === 'open' ? `${L ? '🟢' : '🔴'} ${p.dir} EN COURS · ${btSgn(p.r)}${f(p.r, 2)}R` : p.kind === 'preview' ? `👁️ APERÇU ${p.dir} · PAS DE POSITION` : '⏸️ AUCUNE POSITION';
+  $('#execHeader').innerHTML = `<span class="sig-badge ${p.kind === 'open' || ext ? (L ? 'long' : 'short') : 'wait'}">${badge}</span>
+    <span class="pill-tag mono">${ext ? `RR 1:${f(p.rr, 2)}` : 'Stratégie B · 15m · RR 1:2'}</span>
+    ${b && b.n && !ext ? `<span class="pill-tag mono">Aujourd’hui ${b.n} clos · ${btSgn(b.sum)}${f(b.sum, 1)}R</span>` : ''}`;
+  let hint;
+  if (ext) hint = 'Plan proposé par l’IA. Relance le graphique pour revenir à la stratégie B.';
+  else if (p.load) hint = 'Chargement des bougies 15m de la stratégie B…';
+  else if (p.kind === 'open') {
+    const s = L ? 1 : -1, risk = s * (p.px - p.sl), gain = s * (p.tp - p.px);
+    hint = `Position théorique ouverte à <b>${hm}</b>. Au prix actuel, il reste un RR de <b>1:${risk > 0 && gain > 0 ? f(gain / risk, 1) : '0'}</b> : si tu n’es pas entré à ${hm}, attends le prochain signal.`;
+  } else if (p.kind === 'preview') hint = `<b>${b.why}.</b> Les niveaux montrent où seraient le SL et le TP si l’entrée se faisait au prix actuel.`;
+  else hint = `<b>${b ? b.why : 'Aucune donnée'}.</b> Pas de trade.`;
+  if (has) hint += ` <span class="mono" style="color:var(--mut)">Risque ${f(rk, 2)} % = position de ${f(rk / p.d, 0)} % du capital.</span>`;
+  $('#actionHint').innerHTML = hint;
+  $('#valEnt').textContent = $v(p.entry); $('#subEnt').textContent = p.kind === 'open' ? `Ouverture 15m de ${hm}` : p.kind === 'preview' ? 'Prix actuel (aperçu)' : ext ? 'Plan IA' : 'Attends un signal';
+  $('#valOte').textContent = has ? `${f(Math.abs(p.entry - p.sl), 0)} $` : b ? `${f(b.px * b.D, 0)} $` : '—';
+  $('#subOte').textContent = ext ? 'Entrée → SL' : `2 × ATR 15m · ${has ? f(p.d * 100, 2) : b ? f(b.D * 100, 2) : '—'} %`;
+  $('#valSl').textContent = $v(p.sl); $('#subSl').textContent = ext ? 'Plan IA' : '2 × ATR 14 (15m)';
+  $('#valTp').textContent = $v(p.tp); $('#subTp').textContent = `RR 1:${has ? f(p.rr, 1) : '2'} · fermé à 22h`;
+  $('#kpiEntFvg').classList.toggle('active-ent', p.kind === 'open' || ext);
+  const q = $('#mqSigVal');
+  if (q) {
+    q.textContent = p.kind === 'open' ? `${L ? '🟢 L' : '🔴 S'} ${btSgn(p.r)}${f(p.r, 1)}R` : p.kind === 'preview' ? `👁️ ${p.dir}` : ext ? `🤖 ${p.dir}` : '⏸️ Aucune';
+    q.style.color = p.kind === 'open' || ext ? (L ? 'var(--good)' : 'var(--bad)') : 'var(--warn)';
+    const m = v => has ? f(v, 0) + '$' : '—';
+    $('#mqFvgVal').textContent = m(p.entry); $('#mqOteVal').textContent = $('#valOte').textContent.replace(' $', '$');
+    $('#mqSlVal').textContent = m(p.sl); $('#mqTpVal').textContent = m(p.tp);
+    $('#mqSigBtn').onclick = () => switchMobileView('ticket');
+    $('#mqWhaleBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
+  }
+  [['#kpiEntFvg', '#mqFvgBtn', 'Entrée', p.entry], ['#kpiEntOte', '#mqOteBtn', 'Distance SL', has ? Math.abs(p.entry - p.sl) : 0], ['#kpiSl', '#mqSlBtn', 'SL', p.sl], ['#kpiTp', '#mqTpBtn', 'TP', p.tp]].forEach(([a, m, lbl, v]) => {
+    const go = async () => {
+      if (!has) { toast('Aucune position : rien à copier'); return; }
+      flashCopied(a); flashCopied(m);
+      try { await navigator.clipboard.writeText(String(Math.round(v))); toast(`📋 ${lbl} copié : ${f(v, 0)} $ ✅`, 1450); } catch (err) {}
+    };
+    $(a).onclick = go; if ($(m)) $(m).onclick = go;
+  });
 }
 
 /* --- BIAIS PRINCIPAL : SMA 200 (30m) + JOUR DE PARIS ---
@@ -3995,116 +4100,12 @@ function renderCoreBias(votes, px) {
 /* --- AFFICHAGE DU TICKET D'ORDRE & DES 5 SIGNAUX --- */
 function renderResult(res) {
   lastRes = res;
-  const sideObj = getActivePlan(res);
-  const isLong = sideObj.direction === 'LONG';
-  const tfLbl = res.tf || S.tf || '15m';
-  const eFvg = +(sideObj.entry_fvg || sideObj.entry);
-  const eOte = +(sideObj.entry_ote || eFvg);
-  const useOte = S.entryMode === 'ote' && eOte > 0; // FVG est TOUJOURS prioritaire par défaut ('fvg')
-  const e = useOte ? eOte : eFvg;
-  const sl = +sideObj.sl, tp = +sideObj.tp1, px = +sideObj.prix_actuel || e;
-
-  const dist = Math.abs(e - sl), rr = dist > 0 ? Math.abs(tp - e) / dist : 0;
-  const rrFvg = Math.abs(eFvg - sl) > 0 ? Math.abs(tp - eFvg) / Math.abs(eFvg - sl) : 0;
-  const rrOte = Math.abs(eOte - sl) > 0 ? Math.abs(tp - eOte) / Math.abs(eOte - sl) : 0;
-
-  const unit = (res.pair || 'BTCUSDT').replace(/USDT|USD|EUR$/, '') || 'BTC';
-
+  const px = +res.prix_actuel || (K_EXEC && K_EXEC.length ? K_EXEC[K_EXEC.length - 1].c : 0);
   const votes = Array.isArray(res.votes) ? res.votes : [];
   const lC = votes.filter(v => v.etat === 'long').length;
   const sC = votes.filter(v => v.etat === 'short').length;
-  const alignedCnt = isLong ? lC : sC;
   const minReq = (S.strat && S.strat.minScore) || 4;
-  const minRrReq = (S.strat && S.strat.minRr) || 1.3;
-  const vSma = (votes.find(v => v.key === 'sma') || {}).etat;
-  const smaOk = !S.strat || !S.strat.reqSma || vSma === (isLong ? 'long' : 'short');
-  const scoreOk = alignedCnt >= minReq;
-  const fvgOk = sideObj.has_fvg !== false;
-  const entryCondOk = useOte ? (sideObj.ote_valid !== false) : fvgOk;
-  const rrOk = rr >= minRrReq;
-  const oprF = (S.strat && S.strat.oprFilter) || (S.strat && S.strat.oprOnly ? 'ACTIVE' : 'ALL');
-  const vOprObj = votes.find(v => v.key === 'opr') || {};
-  const oprAligned = vOprObj.etat === (isLong ? 'long' : 'short');
-  const oprScenLive = (C_CACHE && C_CACHE.oprSig && C_CACHE.oprSig.scenario) || '';
-  const oprFilterOk = oprF === 'ALL' ? true : oprF === 'ACTIVE' ? oprAligned : oprF === 'SCEN_A' ? (oprAligned && oprScenLive === 'A') : (oprAligned && oprScenLive === 'B');
-  const setupReady = scoreOk && smaOk && entryCondOk && rrOk && oprFilterOk;
-
-  let edgeBtns = '';
-  if (S.edge && res.plan_long && res.plan_short) {
-    const cur = activeEdgeSide || res.favori || res.direction;
-    edgeBtns = `<span style="display:inline-flex;gap:4px">
-      <button type="button" class="${cur === 'LONG' ? '' : 'sec'} sm" data-edge="LONG">🟢 Long${res.favori === 'LONG' ? ' ★' : ''}</button>
-      <button type="button" class="${cur === 'SHORT' ? '' : 'sec'} sm" data-edge="SHORT">🔴 Short${res.favori === 'SHORT' ? ' ★' : ''}</button>
-    </span>`;
-  }
-
-  const confPill = sideObj.fvg_ote_conf ? `<span class="pill-tag mono" style="color:var(--ote);border-color:var(--ote)">🔥 FVG+OTE</span>` : '';
-  const modeLbl = useOte ? 'Option 2 OTE' : '1A FVG ★';
-  const badgeCls = !setupReady ? 'wait' : (isLong ? 'long' : 'short');
-  const badgeTxt = setupReady
-    ? `${isLong ? '🟢 ACHAT LIMIT' : '🔴 VENTE LIMIT'} (${modeLbl}) · VALIDÉ (${alignedCnt}/5)`
-    : `⏸️ ATTENTE (${alignedCnt}/5 · Min ${minReq}/5 requis)`;
-
-  $('#execHeader').innerHTML = `
-    <span class="sig-badge ${badgeCls}">${badgeTxt}</span>
-    <span class="pill-tag mono">TF ${tfLbl} · RR 1:${f(rr, 2)}${S.strat && S.strat.beAt1R ? ' · BE +1R' : ''}</span>
-    ${confPill}
-    ${edgeBtns}
-  `;
-  $('#execHeader').querySelectorAll('[data-edge]').forEach(b => {
-    b.onclick = () => { activeEdgeSide = b.getAttribute('data-edge'); renderResult(res); };
-  });
-
-  const bindCopy = (id, lbl, val, mqId) => {
-    $(id).onclick = async () => {
-      flashCopied(id);
-      if (mqId) flashCopied(mqId);
-      try { await navigator.clipboard.writeText(String(val)); toast(`📋 ${lbl} copié : ${val} ✅`, 1450); } catch (err) {}
-    };
-  };
-
-  // Carte 1A : Entrée FVG (Principale / Prioritaire par défaut)
-  $('#kpiEntFvg').classList.toggle('active-ent', !useOte);
-  $('#fvgQualTag').textContent = sideObj.imp_fvg ? '★ Prio Imp.' : '★ Prio';
-  $('#valEnt').textContent = f(eFvg, 0) + ' $';
-  $('#subEnt').textContent = `${isLong ? 'Haut FVG' : 'Bas FVG'} · RR 1:${f(rrFvg, 2)}`;
-  $('#kpiEntFvg').onclick = async () => {
-    S.entryMode = 'fvg'; save(); renderResult(res);
-    flashCopied('#kpiEntFvg'); flashCopied('#mqFvgBtn');
-    try { await navigator.clipboard.writeText(String(eFvg)); toast(`📋 1A FVG copiée : ${f(eFvg, 0)} $ ✅`, 1450); } catch (err) {}
-  };
-
-  // Carte 1B : Option OTE Fibo (2e option d'entrée, non prioritaire)
-  $('#kpiEntOte').classList.toggle('active-ent', useOte);
-  $('#oteOptTag').textContent = sideObj.ote_valid !== false ? 'Opt. 2' : 'Hors zone';
-  $('#oteOptTag').style.opacity = sideObj.ote_valid !== false ? '1' : '0.55';
-  $('#valOte').textContent = f(eOte, 0) + ' $';
-  $('#subOte').textContent = `Fibo 70.5% · RR 1:${f(rrOte, 2)}`;
-  $('#kpiEntOte').onclick = async () => {
-    S.entryMode = 'ote'; save(); renderResult(res);
-    flashCopied('#kpiEntOte'); flashCopied('#mqOteBtn');
-    try { await navigator.clipboard.writeText(String(eOte)); toast(`📋 1B OTE copiée : ${f(eOte, 0)} $ ✅`, 1450); } catch (err) {}
-  };
-
-  $('#valSl').textContent = f(sl, 0) + ' $';
-  $('#subSl').textContent = `${isLong ? 'Swing Low ' : 'Swing High '}${tfLbl} (+coussin)`;
-  bindCopy('#kpiSl', 'SL', sl, '#mqSlBtn');
-
-  $('#valTp').textContent = f(tp, 0) + ' $';
-  $('#subTp').textContent = `${isLong ? 'Swing High ' : 'Swing Low '}${tfLbl} · RR 1:${f(rr, 2)}`;
-  bindCopy('#kpiTp', 'TP', tp, '#mqTpBtn');
-
-  if (setupReady) {
-    $('#actionHint').innerHTML = `✅ <b>Entrée active : ${useOte ? '1B Option OTE' : '1A FVG (Prioritaire)'} à ${f(e, 0)} $</b> · 2e choix dispo : <b>${useOte ? '1A FVG ' + f(eFvg, 0) : '1B OTE ' + f(eOte, 0)} $</b>.`;
-  } else {
-    const reasons = [];
-    if (!scoreOk) reasons.push(`Confluence ${alignedCnt}/5 (strict ≥ ${minReq}/5 requis)`);
-    if (!smaOk) reasons.push('Contre SMA 200 (30m)');
-    if (!entryCondOk) reasons.push(useOte ? 'Zone OTE dépassée' : 'Pas de FVG fraîche non comblée');
-    if (!rrOk) reasons.push(`RR 1:${f(rr, 2)} < ${minRrReq}`);
-    if (!oprFilterOk) reasons.push(`Filtre OPR (${oprF}) non validé`);
-    $('#actionHint').innerHTML = `⏸️ <b>Ne pas forcer :</b> ${reasons.join(' · ')} (1A FVG : ${f(eFvg, 0)} $ · 1B OTE : ${f(eOte, 0)} $).`;
-  }
+  renderPositionB(res);
 
   // Colonne droite : biais principal (SMA 200 30m + Jour de Paris), puis contexte
   const core = renderCoreBias(votes, px);
@@ -4130,30 +4131,12 @@ function renderResult(res) {
     vList.append(row);
   });
 
-  // Mise à jour du Mini-Ticket rapide (Mobile & Mode Focus) + Badge Signaux barre basse
-  if ($('#mqSigVal')) {
-    const mqSig = $('#mqSigVal');
-    mqSig.textContent = setupReady ? `${isLong ? '🟢 L' : '🔴 S'} ${alignedCnt}/5` : `⏸️ ${alignedCnt}/5`;
-    mqSig.style.color = !setupReady ? 'var(--warn)' : (isLong ? 'var(--good)' : 'var(--bad)');
-    $('#mqFvgVal').textContent = f(eFvg, 0) + '$';
-    $('#mqOteVal').textContent = f(eOte, 0) + '$';
-    $('#mqSlVal').textContent = f(sl, 0) + '$';
-    $('#mqTpVal').textContent = f(tp, 0) + '$';
-
-    $('#mqSigBtn').onclick = () => switchMobileView('votes');
-    $('#mqFvgBtn').onclick = () => $('#kpiEntFvg').click();
-    $('#mqOteBtn').onclick = () => $('#kpiEntOte').click();
-    $('#mqSlBtn').onclick = () => $('#kpiSl').click();
-    $('#mqTpBtn').onclick = () => $('#kpiTp').click();
-    $('#mqWhaleBtn').onclick = () => { $('#whaleModal').classList.add('open'); requestAnimationFrame(centerWhaleLadder); };
-  }
+  // Badge Biais de la barre basse
   const mBadge = $('#mobSigBadge');
   if (mBadge) {
     mBadge.textContent = core.dir > 0 ? '▲ 2/2' : core.dir < 0 ? '▼ 2/2' : '1/2';
     mBadge.className = 'mob-nav-badge mono' + (core.dir > 0 ? ' ready' : core.dir < 0 ? ' ready-s' : '');
   }
-
-  alertCheck({ setupReady, isLong, cnt: alignedCnt, e, sl, tp, px, rr });
 
   requestDraw();
 }
@@ -4377,6 +4360,7 @@ function scheduleWsUiFlush(forceFull = false) {
         renderResult(res);
       } else {
         lastRes = res;
+        renderCoreBias(res.votes, res.prix_actuel); renderPositionB(res); // prix et position suivis en direct
         const st = $('#scanStatus');
         if (st && S.connMode === 'ws') {
           st.textContent = `📡 WS LIVE ${pp(now).hm} FR · ${f(res.prix_actuel, 0)} $`;
