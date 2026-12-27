@@ -1345,13 +1345,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           <div class="core-info mono" id="coreInfo"></div>
           <div class="rule-note" id="biasChg" style="margin:0"></div>
 
-          <!-- CONTEXTE : les 3 autres votes, utiles au score de la stratégie FVG -->
+          <!-- CONTEXTE : les 3 autres votes, utiles au score de la stratégie A (FVG) -->
           <div class="ctx-head">
             <span class="micro-lbl">Contexte · 3 autres votes</span>
             <span class="mono" id="ctxScore">—</span>
           </div>
           <div class="votes-list ctx" id="votesList"></div>
-          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie FVG du Backtest. Il ne change ni le biais principal, ni la position affichée.</div>
+          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie A (FVG) du Backtest. Il ne change ni le biais principal, ni la position affichée.</div>
         </div>
 
         <!-- Mode IA secondaire discret -->
@@ -1381,9 +1381,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
 
         <select id="btStratSel" class="mono bt-strat" title="Stratégie testée">
-          <option value="FVG">🕳️ FVG ≥ 4/5 (ta stratégie)</option>
-          <option value="B">🅱️ Biais simple · SL ATR, RR 2</option>
-          <option value="C">©️ Biais simple · SL ATR, RR 2, BE +1,5R</option>
+          <option value="FVG">🅰️ A · FVG ≥ 4/5 (ta stratégie)</option>
+          <option value="B">🅱️ B · Biais simple, SL ATR, RR 2</option>
+          <option value="C">©️ C · Comme B + BE à +1,5R</option>
         </select>
 
         <div class="bt-scroll">
@@ -1540,10 +1540,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div class="j-card"><b>🖱️ Manipuler le graphique comme sur TradingView</b><span style="color:var(--mut)">• <b>Molette :</b> zoomer / dézoomer sous le curseur (jusqu'à 1000 bougies).<br>• <b>Clic-glisser :</b> naviguer dans le passé · <b>Axe droit :</b> étirer les prix.<br>• <b>Barres entre les blocs :</b> glisse-les pour agrandir le graphique ou les signaux.</span></div>
-      <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie FVG.</span></div>
+      <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie A (FVG).</span></div>
       <div class="j-card"><b>🎯 Position affichée : stratégie B</b><span style="color:var(--mut)">• <b>Entrée :</b> à l'ouverture de la bougie 15m qui suit le signal, quand les 2 biais sont d'accord.<br>• <b>SL :</b> à 2 × ATR 14 (15m). <b>TP :</b> deux fois plus loin (RR 2). Ils ne bougent plus après l'entrée.<br>• <b>Boîte pleine :</b> position en cours. <b>Boîte en pointillés :</b> simple aperçu, sans position.<br>• <b>Ligne SL ATR :</b> où serait le SL pour une entrée à chaque clôture 15m.<br>• C'est une position théorique : TradeQuest n'envoie aucun ordre.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
-      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 3 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions B et C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
+      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 3 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>A :</b> ta stratégie FVG, testée dans l'unité de temps du graphique.<br>• <b>B et C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
     </div>
@@ -3553,7 +3553,7 @@ function drawTvChart() {
     if (CH.labels) {
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 9.5px ui-monospace, monospace';
-      ctx.fillText(`BACKTEST ${bt.dir} [${bt.tag || `${bt.entryType} ${bt.score}/5`}] → ${bt.res === 'OPEN' ? 'en cours' : f(bt.rNet, 2) + 'R ' + (bt.res === 'WIN' ? '✅' : bt.res === 'BE' ? '(BE) ➖' : '❌')}`, Math.max(6, x1 + 4), yE - 5);
+      ctx.fillText(`BACKTEST ${bt.dir} [${bt.tag || `Stratégie A · ${bt.entryType} ${bt.score}/5`}] → ${bt.res === 'OPEN' ? 'en cours' : f(bt.rNet, 2) + 'R ' + (bt.res === 'WIN' ? '✅' : bt.res === 'BE' ? '(BE) ➖' : '❌')}`, Math.max(6, x1 + 4), yE - 5);
     }
     ctx.restore();
   }
@@ -5572,7 +5572,7 @@ function renderStrategyRulesBar() {
       click: () => { st.maxLoss2 = !st.maxLoss2; }
     }
   ];
-  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des versions B et C', click: null });
+  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des stratégies B et C', click: null });
   const c0 = BT_STRATS[btStrat()];
   const shown = (simple ? ['📈 SMA200 30m + Jour Paris', 'SL 2×ATR 15m', 'TP 2R'].concat(c0.be ? ['🛡️ BE à +1,5R'] : [], ['🕗 8h–22h semaine', '🛑 Stop à 2 pertes', '🚪 Fermé à 22h']).map(fixe) : pills).concat(costPill);
 
@@ -5595,13 +5595,13 @@ function renderStrategyRulesBar() {
 
 /* ---- FRAIS, FIABILITÉ ET STATISTIQUES COMMUNES À TOUTES LES STRATÉGIES ---- */
 const BT_STRATS = {
-  FVG: { nom: 'FVG 4/5', long: '🕳️ FVG ≥ 4/5 (ta stratégie)' },
+  FVG: { nom: 'A · FVG', long: '🅰️ A · FVG ≥ 4/5 (ta stratégie)' },
   B: { nom: 'B · ATR RR2', long: '🅱️ Biais simple · SL 2×ATR, RR 2', mult: 2, rr: 2, be: 0 },
   C: { nom: 'C · ATR + BE', long: '🅲 Biais simple · SL 2×ATR, RR 2, BE à +1,5R', mult: 2, rr: 2, be: 1.5 }
 };
 const BT_COSTS = [0.005, 0.02, 0]; // % par ordre
 const btCost = () => (typeof S.btCost === 'number' ? S.btCost : 0.005);
-const btStrat = () => (S.btStrat === 'A' ? 'B' : BT_STRATS[S.btStrat] ? S.btStrat : 'FVG'); // la version A a été retirée
+const btStrat = () => (BT_STRATS[S.btStrat] ? S.btStrat : 'FVG'); // clé interne FVG = stratégie A
 const btSgn = v => (v >= 0 ? '+' : '');
 let BT_HIST = null;      // Historique long réservé au backtest (le graphique garde 30 000 bougies max)
 let BT_RUN_KEY = '', BT_SUG_TIMER = 0;
@@ -5711,7 +5711,7 @@ function simulateSimpleBacktest(prep, id, costPct, from = 0) {
       const s = sig[j - 1];
       if (!s || j < from || closed || p.m < 480 || lossDay >= 2 || k.t !== K[j - 1].t + dt) continue;
       const D = cfg.mult ? Math.max(0.0015, cfg.mult * atrPct[j - 1]) : 0.01;
-      tr = { sigIdx: j - 1, fillIdx: j, tFill: k.t, dir: s > 0 ? 'LONG' : 'SHORT', s, D, entryType: id, tag: `Biais ${id}`, oprTag: '', entry: k.o, sl: k.o * (1 - s * D), tp: k.o * (1 + s * D * cfg.rr), rr: cfg.rr, res: 'OPEN', rMult: 0, exitIdx: n - 1 };
+      tr = { sigIdx: j - 1, fillIdx: j, tFill: k.t, dir: s > 0 ? 'LONG' : 'SHORT', s, D, entryType: id, tag: `Stratégie ${id}`, oprTag: '', entry: k.o, sl: k.o * (1 - s * D), tp: k.o * (1 + s * D * cfg.rr), rr: cfg.rr, res: 'OPEN', rMult: 0, exitIdx: n - 1 };
       stop = -1; be = false;
     }
     const R = v => tr.s * (v / tr.entry - 1) / tr.D;
@@ -5803,7 +5803,7 @@ function buildBacktestSuggestions(prep, curBt) {
 function renderBtSuggestions(prep, bt) {
   const box = $('#btSuggestList'), tag = $('#btSugTag'); box.innerHTML = '';
   const note = h => { const d = document.createElement('div'); d.style.cssText = 'font-size:10.5px;color:var(--mut);padding:2px;line-height:1.4'; d.innerHTML = h; box.append(d); };
-  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les versions B et C sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
+  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les stratégies B et C sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
   if (bt.closedCount < 60) { tag.textContent = 'Peu de trades'; tag.style.color = 'var(--warn)'; note(`${bt.closedCount} trades : charge plus d’historique avant de comparer des réglages.`); return; }
   const { list, tested } = buildBacktestSuggestions(prep, bt);
   tag.textContent = list.length ? `${list.length} piste${list.length > 1 ? 's' : ''} / ${tested}` : `0 / ${tested}`;
@@ -5981,7 +5981,7 @@ function runAndRenderBacktest(force) {
     row.innerHTML = `
       <div>
         <span style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'};font-weight:800">${t.dir}</span>
-        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.tag || `${t.entryType} ${t.score}/5`}${t.oprTag ? ' · ' + t.oprTag : ''}${t.exit ? ' · ' + t.exit : ''}]</span>
+        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.tag || `Stratégie A · ${t.entryType} ${t.score}/5`}${t.oprTag ? ' · ' + t.oprTag : ''}${t.exit ? ' · ' + t.exit : ''}]</span>
         <span style="color:var(--mut)">${pt.dm} ${pt.hm}</span>
         <div style="color:var(--tx-dim);font-size:9.8px">@ ${f(t.entry, 0)} $ · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
       </div>
