@@ -1225,8 +1225,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
         <!-- BANDEAU MINI-TICKET TACTILE (VISIBLE SOUS LE GRAPHIQUE SUR MOBILE & EN MODE FOCUS) -->
         <div class="mob-quick-ticket mono" id="mobQuickTicket">
-          <div class="mq-pill" id="mqSigBtn" title="Voir la position de la stratégie B">
-            <span>Stratégie B</span>
+          <div class="mq-pill" id="mqSigBtn" title="Voir la position de la stratégie A">
+            <span>Stratégie A</span>
             <b id="mqSigVal">…</b>
           </div>
           <div class="mq-pill" id="mqFvgBtn" title="Copier l'entrée">
@@ -1271,13 +1271,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
 
         <div class="kpi-row">
-          <div class="kpi ent active-ent" id="kpiEntFvg" title="Copier le prix d\'entrée de la stratégie B">
+          <div class="kpi ent active-ent" id="kpiEntFvg" title="Copier le prix d'entrée de la stratégie A">
             <div class="kpi-top"><span class="micro-lbl" style="color:var(--ac)">1. Entrée</span><span style="font-size:10px">📋</span></div>
             <div class="kpi-val mono" id="valEnt">—</div>
-            <div class="kpi-sub" id="subEnt">Stratégie B</div>
+            <div class="kpi-sub" id="subEnt">Stratégie A</div>
           </div>
 
-          <div class="kpi ote" id="kpiEntOte" title="Distance entre l\'entrée et le SL : 2 × ATR 14 en 15m">
+          <div class="kpi ote" id="kpiEntOte" title="Distance entre l'entrée et le SL : 2 × ATR 14 en 15m">
             <div class="kpi-top"><span class="micro-lbl" style="color:var(--ote)">Distance du SL</span><span style="font-size:10px">📋</span></div>
             <div class="kpi-val mono" id="valOte">—</div>
             <div class="kpi-sub" id="subOte">2 × ATR 15m</div>
@@ -1345,13 +1345,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           <div class="core-info mono" id="coreInfo"></div>
           <div class="rule-note" id="biasChg" style="margin:0"></div>
 
-          <!-- CONTEXTE : les 3 autres votes, utiles au score de la stratégie A (FVG) -->
+          <!-- CONTEXTE : les 3 autres votes, utiles au score de la stratégie FVG -->
           <div class="ctx-head">
             <span class="micro-lbl">Contexte · 3 autres votes</span>
             <span class="mono" id="ctxScore">—</span>
           </div>
           <div class="votes-list ctx" id="votesList"></div>
-          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie A (FVG) du Backtest. Il ne change ni le biais principal, ni la position affichée.</div>
+          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie FVG du Backtest. Il ne change ni le biais principal, ni la position affichée.</div>
         </div>
 
         <!-- Mode IA secondaire discret -->
@@ -1381,9 +1381,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
         </div>
 
         <select id="btStratSel" class="mono bt-strat" title="Stratégie testée">
-          <option value="FVG">🅰️ A · FVG ≥ 4/5 (ta stratégie)</option>
-          <option value="B">🅱️ B · Biais simple, SL ATR, RR 2</option>
-          <option value="C">©️ C · Comme B + BE à +1,5R</option>
+          <option value="B">🅰️ A · SL ATR, RR 2</option>
+          <option value="C">🅱️ B · Comme A + BE à +1,5R</option>
+          <option value="FVG">🕳️ FVG ≥ 4/5 (initiale)</option>
         </select>
 
         <div class="bt-scroll">
@@ -1540,10 +1540,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div class="j-card"><b>🖱️ Manipuler le graphique comme sur TradingView</b><span style="color:var(--mut)">• <b>Molette :</b> zoomer / dézoomer sous le curseur (jusqu'à 1000 bougies).<br>• <b>Clic-glisser :</b> naviguer dans le passé · <b>Axe droit :</b> étirer les prix.<br>• <b>Barres entre les blocs :</b> glisse-les pour agrandir le graphique ou les signaux.</span></div>
-      <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie A (FVG).</span></div>
-      <div class="j-card"><b>🎯 Position affichée : stratégie B</b><span style="color:var(--mut)">• <b>Entrée :</b> à l'ouverture de la bougie 15m qui suit le signal, quand les 2 biais sont d'accord.<br>• <b>SL :</b> à 2 × ATR 14 (15m). <b>TP :</b> deux fois plus loin (RR 2). Ils ne bougent plus après l'entrée.<br>• <b>Boîte pleine :</b> position en cours. <b>Boîte en pointillés :</b> simple aperçu, sans position.<br>• <b>Ligne SL ATR :</b> où serait le SL pour une entrée à chaque clôture 15m.<br>• C'est une position théorique : TradeQuest n'envoie aucun ordre.</span></div>
+      <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie FVG.</span></div>
+      <div class="j-card"><b>🎯 Position affichée : stratégie A</b><span style="color:var(--mut)">• <b>Entrée :</b> à l'ouverture de la bougie 15m qui suit le signal, quand les 2 biais sont d'accord.<br>• <b>SL :</b> à 2 × ATR 14 (15m). <b>TP :</b> deux fois plus loin (RR 2). Ils ne bougent plus après l'entrée.<br>• <b>Boîte pleine :</b> position en cours. <b>Boîte en pointillés :</b> simple aperçu, sans position.<br>• <b>Ligne SL ATR :</b> où serait le SL pour une entrée à chaque clôture 15m.<br>• C'est une position théorique : TradeQuest n'envoie aucun ordre.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
-      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 3 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>A :</b> ta stratégie FVG, testée dans l'unité de temps du graphique.<br>• <b>B et C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
+      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 3 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>FVG :</b> ta stratégie de départ, testée dans l'unité de temps du graphique.<br>• <b>A et B :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
     </div>
@@ -3173,10 +3173,10 @@ function renderChartToolbar() {
   const bar = $('#chartBtns');
   bar.innerHTML = '';
   const items = [
-    ['pos', '🎯 Position B', 'Position de la stratégie B : entrée, SL à 2 × ATR, TP à 2R'],
+    ['pos', '🎯 Position A', 'Position de la stratégie A : entrée, SL à 2 × ATR, TP à 2R'],
     ['fvg', '🕳️ FVG', 'Zone Fair Value Gap (repère visuel)'],
     ['ote', '📐 OTE', 'Zone Fibonacci OTE 61.8%–79% et ligne 70.5% (repère visuel)'],
-    ['atr', '🛑 SL ATR', 'Niveau du SL de la stratégie B à chaque clôture 15m : 2 × ATR 14 (15m), du côté opposé au biais'],
+    ['atr', '🛑 SL ATR', 'Niveau du SL de la stratégie A à chaque clôture 15m : 2 × ATR 14 (15m), du côté opposé au biais'],
     ['pdhl', '📅 PDH/PDL', 'Plus haut et plus bas de la veille'],
     ['asia', '🟦 Asie', 'Session Asie 00h00–08h00 Paris FR'],
     ['opr', '🟧 OPR', 'OPR London (09h45–10h → Reset 13h) & OPR NY (15h30–15h45 → Reset 23h)'],
@@ -3481,7 +3481,7 @@ function drawTvChart() {
     }
   }
 
-  // SL ATR de la stratégie B : clôture 15m ∓ 2 × ATR(14), seulement quand les 2 biais sont d'accord
+  // SL ATR de la stratégie A : clôture 15m ∓ 2 × ATR(14), seulement quand les 2 biais sont d'accord
   if (CH.atr && LIVE_B && LIVE_B.line.length) {
     const L = LIVE_B.line, dtC = n > 1 ? K[1].t - K[0].t : 9e5;
     let p = -1, prev = null;
@@ -3553,7 +3553,7 @@ function drawTvChart() {
     if (CH.labels) {
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 9.5px ui-monospace, monospace';
-      ctx.fillText(`BACKTEST ${bt.dir} [${bt.tag || `Stratégie A · ${bt.entryType} ${bt.score}/5`}] → ${bt.res === 'OPEN' ? 'en cours' : f(bt.rNet, 2) + 'R ' + (bt.res === 'WIN' ? '✅' : bt.res === 'BE' ? '(BE) ➖' : '❌')}`, Math.max(6, x1 + 4), yE - 5);
+      ctx.fillText(`BACKTEST ${bt.dir} [${bt.tag || `${bt.entryType} ${bt.score}/5`}] → ${bt.res === 'OPEN' ? 'en cours' : f(bt.rNet, 2) + 'R ' + (bt.res === 'WIN' ? '✅' : bt.res === 'BE' ? '(BE) ➖' : '❌')}`, Math.max(6, x1 + 4), yE - 5);
     }
     ctx.restore();
   }
@@ -3591,7 +3591,7 @@ function drawTvChart() {
   ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#38bdf8';
   ctx.beginPath(); ctx.moveTo(0, yCur); ctx.lineTo(plotW, yCur); ctx.stroke(); ctx.restore();
 
-  // Position de la stratégie B : boîte pleine = position en cours, pointillés = aperçu si on entrait maintenant
+  // Position de la stratégie A : boîte pleine = position en cours, pointillés = aperçu si on entrait maintenant
   if (posB && posB.entry > 0 && visLast >= n - 5) {
     const open = posB.kind !== 'preview', yE = yOf(posB.entry), ySL = yOf(posB.sl), yTP = yOf(posB.tp);
     let xS = Math.min(plotW - 55, idxToX(n - 1) + bw * 0.8);
@@ -3610,7 +3610,7 @@ function drawTvChart() {
     ctx.beginPath(); ctx.moveTo(xS, yE); ctx.lineTo(plotW, yE); ctx.stroke();
     if (CH.labels) {
       ctx.setLineDash([]); ctx.fillStyle = acCol; ctx.font = '800 9.5px ui-monospace, monospace';
-      const tx = posB.kind === 'ext' ? `PLAN IA ${posB.dir}` : open ? `B ${posB.dir} ${pp(posB.tFill).hm} · ${btSgn(posB.r)}${f(posB.r, 2)}R` : `APERÇU ${posB.dir}`;
+      const tx = posB.kind === 'ext' ? `PLAN IA ${posB.dir}` : open ? `A ${posB.dir} ${pp(posB.tFill).hm} · ${btSgn(posB.r)}${f(posB.r, 2)}R` : `APERÇU ${posB.dir}`;
       ctx.fillText(tx, Math.max(6, Math.min(xS + 5, plotW - ctx.measureText(tx).width - 6)), yE + (posB.dir === 'LONG' ? 12 : -5));
     }
     ctx.restore();
@@ -3895,7 +3895,7 @@ function biasWatch(title, votes, lC, sC) {
   BIAS_PREV = title; BIAS_VOTES = m; renderBiasLine();
 }
 
-/* --- STRATÉGIE B EN DIRECT ---
+/* --- STRATÉGIE A EN DIRECT ---
    Même moteur que le backtest : entrée à l'ouverture 15m qui suit le signal, SL à 2 × ATR 14 (15m), TP à 2R,
    8h–22h du lundi au vendredi, 2 pertes max par jour, tout fermé à 22h. Position théorique : aucun ordre n'est envoyé. */
 let LIVE_B = null, LIVE_B_KEY = '', LIVE_B_RETRY = 0, LIVE_B_PREV = null;
@@ -3956,8 +3956,8 @@ function updateLiveB() {
 function liveBAlert() {
   const b = LIVE_B, id = b.op ? 'o' + b.op.tFill : b.last ? 'c' + b.last.tFill : '-';
   if (LIVE_B_PREV && LIVE_B_PREV.sym === btSym() && LIVE_B_PREV.id !== id) {
-    if (LIVE_B_PREV.id[0] === 'o') { const t = [b.last].find(x => x && 'o' + x.tFill === LIVE_B_PREV.id); if (t) notifOnce('bclose|' + t.tFill, `Position B fermée (${t.exit}) : ${btSgn(t.rNet)}${f(t.rNet, 2)}R`, `${t.dir} depuis ${pp(t.tFill).hm} à ${f(t.entry, 0)} $`); }
-    if (b.op && Date.now() - b.op.tFill < 9e5) notifOnce('bopen|' + b.op.tFill, `${b.op.dir === 'LONG' ? '🟢' : '🔴'} Stratégie B : ${b.op.dir}`, `Entrée ${f(b.op.entry, 0)} · SL ${f(b.op.sl, 0)} · TP ${f(b.op.tp, 0)} (RR 2)`);
+    if (LIVE_B_PREV.id[0] === 'o') { const t = [b.last].find(x => x && 'o' + x.tFill === LIVE_B_PREV.id); if (t) notifOnce('bclose|' + t.tFill, `Position A fermée (${t.exit}) : ${btSgn(t.rNet)}${f(t.rNet, 2)}R`, `${t.dir} depuis ${pp(t.tFill).hm} à ${f(t.entry, 0)} $`); }
+    if (b.op && Date.now() - b.op.tFill < 9e5) notifOnce('bopen|' + b.op.tFill, `${b.op.dir === 'LONG' ? '🟢' : '🔴'} Stratégie A : ${b.op.dir}`, `Entrée ${f(b.op.entry, 0)} · SL ${f(b.op.sl, 0)} · TP ${f(b.op.tp, 0)} (RR 2)`);
   }
   LIVE_B_PREV = { sym: btSym(), id };
 }
@@ -3983,11 +3983,11 @@ function renderPositionB(res) {
   const hm = p.tFill ? pp(p.tFill).hm : '';
   const badge = ext ? `🤖 PLAN IA ${p.dir}` : p.kind === 'open' ? `${L ? '🟢' : '🔴'} ${p.dir} EN COURS · ${btSgn(p.r)}${f(p.r, 2)}R` : p.kind === 'preview' ? `👁️ APERÇU ${p.dir} · PAS DE POSITION` : '⏸️ AUCUNE POSITION';
   $('#execHeader').innerHTML = `<span class="sig-badge ${p.kind === 'open' || ext ? (L ? 'long' : 'short') : 'wait'}">${badge}</span>
-    <span class="pill-tag mono">${ext ? `RR 1:${f(p.rr, 2)}` : 'Stratégie B · 15m · RR 1:2'}</span>
+    <span class="pill-tag mono">${ext ? `RR 1:${f(p.rr, 2)}` : 'Stratégie A · 15m · RR 1:2'}</span>
     ${b && b.n && !ext ? `<span class="pill-tag mono">Aujourd’hui ${b.n} clos · ${btSgn(b.sum)}${f(b.sum, 1)}R</span>` : ''}`;
   let hint;
-  if (ext) hint = 'Plan proposé par l’IA. Relance le graphique pour revenir à la stratégie B.';
-  else if (p.load) hint = 'Chargement des bougies 15m de la stratégie B…';
+  if (ext) hint = 'Plan proposé par l’IA. Relance le graphique pour revenir à la stratégie A.';
+  else if (p.load) hint = 'Chargement des bougies 15m de la stratégie A…';
   else if (p.kind === 'open') {
     const s = L ? 1 : -1, risk = s * (p.px - p.sl), gain = s * (p.tp - p.px);
     hint = `Position théorique ouverte à <b>${hm}</b>. Au prix actuel, il reste un RR de <b>1:${risk > 0 && gain > 0 ? f(gain / risk, 1) : '0'}</b> : si tu n’es pas entré à ${hm}, attends le prochain signal.`;
@@ -4022,7 +4022,7 @@ function renderPositionB(res) {
 }
 
 /* --- BIAIS PRINCIPAL : SMA 200 (30m) + JOUR DE PARIS ---
-   Même règle que les versions B et C du backtest : décision à chaque clôture 15m, bougies clôturées seulement. */
+   Même règle que les stratégies A et B du backtest : décision à chaque clôture 15m, bougies clôturées seulement. */
 let CORE_CACHE = { key: '', v: null };
 function coreClosedBias() {
   const K = K_15M, k30 = K_30M, now = Date.now();
@@ -5572,7 +5572,7 @@ function renderStrategyRulesBar() {
       click: () => { st.maxLoss2 = !st.maxLoss2; }
     }
   ];
-  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des stratégies B et C', click: null });
+  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des stratégies A et B', click: null });
   const c0 = BT_STRATS[btStrat()];
   const shown = (simple ? ['📈 SMA200 30m + Jour Paris', 'SL 2×ATR 15m', 'TP 2R'].concat(c0.be ? ['🛡️ BE à +1,5R'] : [], ['🕗 8h–22h semaine', '🛑 Stop à 2 pertes', '🚪 Fermé à 22h']).map(fixe) : pills).concat(costPill);
 
@@ -5595,13 +5595,14 @@ function renderStrategyRulesBar() {
 
 /* ---- FRAIS, FIABILITÉ ET STATISTIQUES COMMUNES À TOUTES LES STRATÉGIES ---- */
 const BT_STRATS = {
-  FVG: { nom: 'A · FVG', long: '🅰️ A · FVG ≥ 4/5 (ta stratégie)' },
-  B: { nom: 'B · ATR RR2', long: '🅱️ Biais simple · SL 2×ATR, RR 2', mult: 2, rr: 2, be: 0 },
-  C: { nom: 'C · ATR + BE', long: '🅲 Biais simple · SL 2×ATR, RR 2, BE à +1,5R', mult: 2, rr: 2, be: 1.5 }
+  // Clés internes : B = stratégie A affichée, C = stratégie A affichée
+  B: { nom: 'A · ATR RR2', lettre: 'A', mult: 2, rr: 2, be: 0 },
+  C: { nom: 'B · ATR + BE', lettre: 'B', mult: 2, rr: 2, be: 1.5 },
+  FVG: { nom: 'FVG 4/5', lettre: 'FVG' }
 };
 const BT_COSTS = [0.005, 0.02, 0]; // % par ordre
 const btCost = () => (typeof S.btCost === 'number' ? S.btCost : 0.005);
-const btStrat = () => (BT_STRATS[S.btStrat] ? S.btStrat : 'FVG'); // clé interne FVG = stratégie A
+const btStrat = () => (BT_STRATS[S.btStrat] ? S.btStrat : 'FVG');
 const btSgn = v => (v >= 0 ? '+' : '');
 let BT_HIST = null;      // Historique long réservé au backtest (le graphique garde 30 000 bougies max)
 let BT_RUN_KEY = '', BT_SUG_TIMER = 0;
@@ -5669,7 +5670,7 @@ function btVerdict(bt) {
   return { lbl: 'Non prouvé', col: 'var(--warn)', txt: `Le gain peut encore venir du hasard (${pos} périodes sur 4 positives).` };
 }
 
-/* ---- MOTEUR BIAIS SIMPLE (B / C) : SMA 200 30m + Jour de Paris, décisions à chaque clôture 15m ----
+/* ---- MOTEUR BIAIS SIMPLE (A / B) : SMA 200 30m + Jour de Paris, décisions à chaque clôture 15m ----
    Entrée à l'ouverture suivante, 8h–22h Paris du lundi au vendredi, une position à la fois,
    arrêt après 2 pertes dans la journée, tout fermé à 22h. SL vérifié avant TP ; BE actif dès la bougie suivante. */
 function prepareSimpleData(K, P, dt) {
@@ -5711,7 +5712,7 @@ function simulateSimpleBacktest(prep, id, costPct, from = 0) {
       const s = sig[j - 1];
       if (!s || j < from || closed || p.m < 480 || lossDay >= 2 || k.t !== K[j - 1].t + dt) continue;
       const D = cfg.mult ? Math.max(0.0015, cfg.mult * atrPct[j - 1]) : 0.01;
-      tr = { sigIdx: j - 1, fillIdx: j, tFill: k.t, dir: s > 0 ? 'LONG' : 'SHORT', s, D, entryType: id, tag: `Stratégie ${id}`, oprTag: '', entry: k.o, sl: k.o * (1 - s * D), tp: k.o * (1 + s * D * cfg.rr), rr: cfg.rr, res: 'OPEN', rMult: 0, exitIdx: n - 1 };
+      tr = { sigIdx: j - 1, fillIdx: j, tFill: k.t, dir: s > 0 ? 'LONG' : 'SHORT', s, D, entryType: id, tag: `Stratégie ${cfg.lettre}`, oprTag: '', entry: k.o, sl: k.o * (1 - s * D), tp: k.o * (1 + s * D * cfg.rr), rr: cfg.rr, res: 'OPEN', rMult: 0, exitIdx: n - 1 };
       stop = -1; be = false;
     }
     const R = v => tr.s * (v / tr.entry - 1) / tr.D;
@@ -5731,7 +5732,7 @@ function simulateSimpleBacktest(prep, id, costPct, from = 0) {
   return finalizeBacktest(trades, prep, costPct, from);
 }
 
-/* ---- HISTORIQUE 15m PROPRE AUX VERSIONS B ET C ----
+/* ---- HISTORIQUE 15m PROPRE AUX STRATÉGIES A ET B ----
    Chargé tout seul, quelle que soit l'unité de temps du graphique. */
 const BT15_WARM = 800; // Bougies de préchauffage (SMA 200 en 30m = 400 bougies 15m) : aucun trade compté dessus
 let BT15 = null, BT15_REQ = 10000, BT15_JOB = null, BT15_PREP = null;
@@ -5803,7 +5804,7 @@ function buildBacktestSuggestions(prep, curBt) {
 function renderBtSuggestions(prep, bt) {
   const box = $('#btSuggestList'), tag = $('#btSugTag'); box.innerHTML = '';
   const note = h => { const d = document.createElement('div'); d.style.cssText = 'font-size:10.5px;color:var(--mut);padding:2px;line-height:1.4'; d.innerHTML = h; box.append(d); };
-  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les stratégies B et C sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
+  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les stratégies A et B sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
   if (bt.closedCount < 60) { tag.textContent = 'Peu de trades'; tag.style.color = 'var(--warn)'; note(`${bt.closedCount} trades : charge plus d’historique avant de comparer des réglages.`); return; }
   const { list, tested } = buildBacktestSuggestions(prep, bt);
   tag.textContent = list.length ? `${list.length} piste${list.length > 1 ? 's' : ''} / ${tested}` : `0 / ${tested}`;
@@ -5821,7 +5822,7 @@ function renderBtSuggestions(prep, bt) {
   note(list.length ? `Mieux que tes réglages dans <b>chaque moitié</b> de l’historique. Avec ${tested} variantes essayées, l’une peut encore gagner par chance : vérifie sur une autre période.` : `Aucune des ${tested} variantes ne fait mieux dans <b>les deux moitiés</b> de l’historique. Cela ne prouve pas que tes réglages sont les meilleurs.`);
 }
 
-// Compare les 3 stratégies sur la même période ; B et C utilisent toujours leurs bougies 15m
+// Compare les 3 stratégies sur la même période ; A et B utilisent toujours leurs bougies 15m
 function renderBtCompare(view) {
   const cur = btStrat(), box = $('#btCompare'), simple = cur !== 'FVG', t0 = view.K[view.from].t;
   const v15 = simple ? view : getBt15View(t0);
@@ -5981,7 +5982,7 @@ function runAndRenderBacktest(force) {
     row.innerHTML = `
       <div>
         <span style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'};font-weight:800">${t.dir}</span>
-        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.tag || `Stratégie A · ${t.entryType} ${t.score}/5`}${t.oprTag ? ' · ' + t.oprTag : ''}${t.exit ? ' · ' + t.exit : ''}]</span>
+        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.tag || `${t.entryType} ${t.score}/5`}${t.oprTag ? ' · ' + t.oprTag : ''}${t.exit ? ' · ' + t.exit : ''}]</span>
         <span style="color:var(--mut)">${pt.dm} ${pt.hm}</span>
         <div style="color:var(--tx-dim);font-size:9.8px">@ ${f(t.entry, 0)} $ · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
       </div>
@@ -6057,7 +6058,7 @@ $('#btLoadHistBtn').onclick = async () => {
     const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
     const iv = S.tf || '15m';
     // Calcule combien de bougies 30m sont utiles si iv = 1h ou 4h (pour 5m/15m, buildSma200Series30m ré-échantillonne automatiquement K_EXEC !)
-    if (btStrat() !== 'FVG') { // B et C : leurs propres bougies 15m, le graphique ne change pas
+    if (btStrat() !== 'FVG') { // A et B : leurs propres bougies 15m, le graphique ne change pas
       BT15_REQ = targetBars;
       const ok = await ensureBt15(targetBars, (d, t) => { btn.textContent = `⏳ ${Math.min(99, Math.round(d / t * 100))}%`; });
       BT_FOCUS = null; $('#btClearFocusBtn').style.display = 'none';
