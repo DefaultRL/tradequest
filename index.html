@@ -1073,7 +1073,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .mc-next.soon{border-color:rgba(251,191,36,.55);color:var(--warn)}
 .mc-tv{flex:none;height:380px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:#131722;color-scheme:dark}
 .mc-der{display:flex;flex-direction:column;gap:5px}
-.mc-der .mc-row{grid-template-columns:1fr auto}
+.mc-der .mc-en { font-size: 8.5px; font-weight: 800; color: var(--mut); border: 1px solid var(--bd); border-radius: 4px; padding: 0 3px; }
+.mc-row{grid-template-columns:1fr auto}
 .mc-chip{font-size:10.5px;padding:1px 6px;border-radius:6px;border:1px solid var(--bd-strong);white-space:nowrap}
 .mc-chip.up{color:var(--good);border-color:var(--good)}.mc-chip.dn{color:var(--bad);border-color:var(--bad)}
 .mc-list{display:flex;flex-direction:column;gap:5px}
@@ -1428,7 +1429,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
           <!-- COMPARAISON DES STRATÉGIES SUR LES MÊMES BOUGIES -->
           <div class="bt-rel">
-            <div class="micro-lbl">⚖️ Mêmes bougies, mêmes frais (toucher pour ouvrir)</div>
+            <div class="micro-lbl">⚖️ Même période, mêmes frais (toucher pour ouvrir)</div>
             <div id="btCompare"></div>
           </div>
 
@@ -1539,7 +1540,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie FVG.</span></div>
       <div class="j-card"><b>🧲 1A. Entrée FVG (Prioritaire) + 1B. Option OTE (2e choix)</b><span style="color:var(--mut)">Par défaut, le plan sélectionne toujours <b>1A. Entrée FVG</b> (bord de la dernière FVG d'impulsion, arrondi à 10 $) dès qu'au moins <b>4 conditions sur 5</b> sont réunies. La zone <b>1B. OTE Fibo (62%–79%, opt. 70,5 %)</b> est proposée uniquement en <b>2e option d'entrée</b> (repli plus profond) : clique dessus si tu souhaites l'utiliser.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
-      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 4 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions A, B, C :</b> SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
+      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 4 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions A, B, C :</b> toujours testées en 15m, quelle que soit l'unité du graphique. SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
       <div class="j-card"><b>🛑 Stop Loss & ✅ Take Profit automatiques</b><span style="color:var(--mut)">Placés sur le dernier grand creux (Swing Low) et grand sommet (Swing High) de l'unité de temps choisie en haut (`5m`, `15m`, `30m`, `1h`, `4h`).</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
@@ -5503,7 +5504,8 @@ function simulateFvgBacktest(prep, cfg = {}) {
     cooldownUntil = exitIdx + 2;
   }
 
-  return finalizeBacktest(trades, prep, cfg.cost == null ? btCost() : cfg.cost);
+  const from = cfg.from || 0;
+  return finalizeBacktest(from ? trades.filter(t => t.fillIdx >= from) : trades, prep, cfg.cost == null ? btCost() : cfg.cost, from);
 }
 
 function renderStrategyRulesBar() {
@@ -5634,11 +5636,12 @@ function getBacktestSeries() {
   return K[K.length - 1].t + ivToMs(iv) > Date.now() ? K.slice(0, -1) : K;
 }
 
-function finalizeBacktest(trades, prep, costPct) {
-  const { P, n } = prep, c = (costPct || 0) / 100;
+function finalizeBacktest(trades, prep, costPct, from = 0) {
+  const { P, n, K } = prep, c = (costPct || 0) / 100;
   trades.forEach(t => {
     t.costR = 2 * c * t.entry / Math.max(1e-9, Math.abs(t.entry - t.sl));
     t.rNet = t.rMult - t.costR;
+    t.tSig = K[t.sigIdx].t; t.tExit = K[t.exitIdx].t;
   });
   const closed = trades.filter(t => t.res !== 'OPEN'), N = closed.length;
   const wins = closed.filter(t => t.res === 'WIN'), losses = closed.filter(t => t.res === 'LOSS'), bes = closed.filter(t => t.res === 'BE');
@@ -5650,7 +5653,7 @@ function finalizeBacktest(trades, prep, costPct) {
     if (r > 0) up += r; else dn -= r;
     eq += r; eqCurve.push(eq); peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq);
     run = t.res === 'WIN' ? 0 : run + 1; maxRun = Math.max(maxRun, run);
-    segs[Math.min(3, Math.floor(t.fillIdx / n * 4))] += r;
+    segs[Math.max(0, Math.min(3, Math.floor((t.fillIdx - from) / (n - from) * 4)))] += r;
     grossR += t.rMult; unitCost += 2 * t.entry / Math.max(1e-9, Math.abs(t.entry - t.sl));
   });
   const mean = N ? eq / N : 0;
@@ -5661,7 +5664,7 @@ function finalizeBacktest(trades, prep, costPct) {
     return { count: s.length, wr: w + l ? Math.round(w / (w + l) * 100) : 0, sumR: s.reduce((a, t) => a + t.rNet, 0) };
   };
   return {
-    fromDate: P[0].d.split('-').reverse().join('/'), toDate: P[n - 1].d.split('-').reverse().join('/'), bars: n,
+    fromDate: P[from].d.split('-').reverse().join('/'), toDate: P[n - 1].d.split('-').reverse().join('/'), bars: n - from,
     trades, closedCount: N, winCount: wins.length, lossCount: losses.length, beCount: bes.length, openCount: trades.length - N,
     winrate: decided ? wins.length / decided * 100 : 0, winAll: N ? wins.length / N * 100 : 0,
     netR: eq, grossR, pf: dn > 0 ? up / dn : (up > 0 ? 99 : 0), expectancyR: mean,
@@ -5710,7 +5713,7 @@ function prepareSimpleData(K, P, dt) {
   return { sig, atrPct };
 }
 
-function simulateSimpleBacktest(prep, id, costPct) {
+function simulateSimpleBacktest(prep, id, costPct, from = 0) {
   const cfg = BT_STRATS[id], { K, P, n, dt } = prep;
   if (!prep || dt > 9e5) return null;
   if (!prep.simple) prep.simple = prepareSimpleData(K, P, dt);
@@ -5724,7 +5727,7 @@ function simulateSimpleBacktest(prep, id, costPct) {
     const closed = p.m >= 1320 || isWe;
     if (!tr) {
       const s = sig[j - 1];
-      if (!s || closed || p.m < 480 || lossDay >= 2 || k.t !== K[j - 1].t + dt) continue;
+      if (!s || j < from || closed || p.m < 480 || lossDay >= 2 || k.t !== K[j - 1].t + dt) continue;
       const D = cfg.mult ? Math.max(0.0015, cfg.mult * atrPct[j - 1]) : 0.01;
       tr = { sigIdx: j - 1, fillIdx: j, tFill: k.t, dir: s > 0 ? 'LONG' : 'SHORT', s, D, entryType: id, tag: `Biais ${id}`, oprTag: '', entry: k.o, sl: k.o * (1 - s * D), tp: k.o * (1 + s * D * cfg.rr), rr: cfg.rr, res: 'OPEN', rMult: 0, exitIdx: n - 1 };
       stop = -1; be = false;
@@ -5743,11 +5746,46 @@ function simulateSimpleBacktest(prep, id, costPct) {
     if (cfg.be && !be && hi >= cfg.be) { be = true; stop = 0; }
   }
   if (tr) { trades.push(tr); }
-  return finalizeBacktest(trades, prep, costPct);
+  return finalizeBacktest(trades, prep, costPct, from);
 }
 
-function runBtStrategy(prep, id) {
-  return id === 'FVG' ? simulateFvgBacktest(prep, S.strat || DEFAULT_STRAT) : simulateSimpleBacktest(prep, id, btCost());
+/* ---- HISTORIQUE 15m PROPRE AUX VERSIONS A, B ET C ----
+   Chargé tout seul, quelle que soit l'unité de temps du graphique. */
+const BT15_WARM = 800; // Bougies de préchauffage (SMA 200 en 30m = 400 bougies 15m) : aucun trade compté dessus
+let BT15 = null, BT15_REQ = 10000, BT15_JOB = null, BT15_PREP = null;
+const btSym = () => ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
+
+function ensureBt15(bars, onProgress) {
+  const sym = btSym(), need = bars + BT15_WARM;
+  if (BT15 && BT15.sym === sym && (BT15.K.length >= need || BT15.full)) return Promise.resolve(true);
+  if (BT15_JOB && BT15_JOB.sym === sym && BT15_JOB.need >= need) return BT15_JOB.p;
+  const job = { sym, need };
+  job.p = fetchExtendedHistory(sym, '15m', need, onProgress).then(K => {
+    if (!K || K.length < BT15_WARM + 100) return false;
+    if (!BT15 || BT15.sym !== sym || K.length > BT15.K.length) BT15 = { sym, K, full: K.length < need * 0.98 };
+    return true;
+  }).catch(() => false).finally(() => { if (BT15_JOB === job) BT15_JOB = null; });
+  BT15_JOB = job;
+  return job.p;
+}
+
+// Série 15m clôturée, complétée avec les bougies reçues en direct, limitée à la période demandée
+function getBt15View(fromTs, bars) {
+  if (!BT15 || BT15.sym !== btSym()) return null;
+  let K = BT15.K; const last = K[K.length - 1].t, live = K_15M;
+  if (Array.isArray(live) && live.length > 1 && live[1].t - live[0].t === 9e5 && live[0].t <= last && live[live.length - 1].t >= last) K = K.filter(k => k.t < last).concat(live.filter(k => k.t >= last));
+  if (K[K.length - 1].t + 9e5 > Date.now()) K = K.slice(0, -1);
+  let from = BT15_WARM;
+  if (fromTs) { from = K.findIndex(k => k.t >= fromTs); if (from < BT15_WARM) return null; }
+  else if (bars && K.length > bars + BT15_WARM) K = K.slice(-(bars + BT15_WARM));
+  if (K.length - from < 20) return null;
+  const key = [BT15.sym, K.length, K[0].t, K[K.length - 1].t, K_1D ? K_1D.length : 0].join('|');
+  if (!BT15_PREP || BT15_PREP.dataKey !== key) { BT15_PREP = prepareBacktestData(K, K_30M, K_1D, K); if (BT15_PREP) BT15_PREP.dataKey = key; }
+  return BT15_PREP && { prep: BT15_PREP, from, K, key: key + '|' + from };
+}
+
+function runBtStrategy(prep, id, from = 0) {
+  return id === 'FVG' ? simulateFvgBacktest(prep, Object.assign({}, S.strat || DEFAULT_STRAT, { from })) : simulateSimpleBacktest(prep, id, btCost(), from);
 }
 
 /* ---- SUGGESTIONS : une variante n'est retenue que si elle fait mieux dans CHAQUE moitié de l'historique ---- */
@@ -5801,16 +5839,40 @@ function renderBtSuggestions(prep, bt) {
   note(list.length ? `Mieux que tes réglages dans <b>chaque moitié</b> de l’historique. Avec ${tested} variantes essayées, l’une peut encore gagner par chance : vérifie sur une autre période.` : `Aucune des ${tested} variantes ne fait mieux dans <b>les deux moitiés</b> de l’historique. Cela ne prouve pas que tes réglages sont les meilleurs.`);
 }
 
-function renderBtCompare(prep) {
-  const cur = btStrat(), box = $('#btCompare');
+// Compare les 4 stratégies sur la même période ; A, B et C utilisent toujours leurs bougies 15m
+function renderBtCompare(view) {
+  const cur = btStrat(), box = $('#btCompare'), simple = cur !== 'FVG', t0 = view.K[view.from].t;
+  const v15 = simple ? view : getBt15View(t0);
+  const need = Math.ceil((Date.now() - t0) / 9e5) + 10;
+  const state = v15 ? '' : need > 36000 ? 'load' : BT15 && BT15.sym === btSym() && BT15.full ? 'none' : 'wait';
   const rows = Object.keys(BT_STRATS).map(id => {
-    const b = runBtStrategy(prep, id);
-    if (!b) return `<tr><td>${BT_STRATS[id].nom}</td><td colspan="4" style="color:var(--mut)">passe en 5m ou 15m</td></tr>`;
-    const pos = b.segs.filter(x => x > 0).length;
-    return `<tr data-bts="${id}" class="${id === cur ? 'on' : ''}"><td>${BT_STRATS[id].nom}</td><td>${b.closedCount}</td><td style="color:${b.netR > 0 ? 'var(--good)' : 'var(--bad)'}">${btSgn(b.netR)}${f(b.netR, 1)}</td><td>−${f(b.maxDdPct, 1)}</td><td>${pos}/4</td></tr>`;
+    const nom = BT_STRATS[id].nom + (id === 'FVG' ? ` · ${simple ? '15m' : S.tf || '15m'}` : ''), v = id === 'FVG' ? view : v15;
+    if (!v) return `<tr data-bts="${id}"><td>${nom}</td><td colspan="4" style="color:var(--mut)">${state === 'wait' ? 'chargement…' : state === 'none' ? 'historique trop court' : 'toucher pour ouvrir'}</td></tr>`;
+    const b = runBtStrategy(v.prep, id, v.from), pos = b.segs.filter(x => x > 0).length;
+    return `<tr data-bts="${id}" class="${id === cur ? 'on' : ''}"><td>${nom}</td><td>${b.closedCount}</td><td style="color:${b.netR > 0 ? 'var(--good)' : 'var(--bad)'}">${btSgn(b.netR)}${f(b.netR, 1)}</td><td>−${f(b.maxDdPct, 1)}</td><td>${pos}/4</td></tr>`;
   }).join('');
   box.innerHTML = `<table class="bt-tbl mono"><thead><tr><th>Stratégie</th><th>Trades</th><th>Net R</th><th>DD R</th><th>Pér. +</th></tr></thead><tbody>${rows}</tbody></table>`;
   box.querySelectorAll('[data-bts]').forEach(r => r.onclick = () => setBtStrat(r.getAttribute('data-bts')));
+  if (state === 'wait') ensureBt15(need).then(ok => {
+    if (BT_VIEW !== view) return;
+    if (ok && getBt15View(t0)) renderBtCompare(view);
+    else box.querySelectorAll('td[colspan]').forEach(td => { td.textContent = 'indisponible · toucher pour réessayer'; });
+  });
+}
+
+// Prolonge le graphique si le trade choisi est plus ancien que les bougies affichées
+async function ensureChartCovers(ts) {
+  if (K_EXEC[0].t <= ts) return true;
+  const iv = S.tf || '15m', sym = btSym(), need = Math.ceil((Date.now() - ts) / ivToMs(iv)) + 150;
+  if (need > 30000) { toast('Trade trop ancien pour ce graphique : passe en 15m, 30m ou 1h', 3200); return false; }
+  toast('Chargement du graphique à cette date…', 2500);
+  const ext = await fetchExtendedHistory(sym, iv, need).catch(() => null);
+  if (!ext || ext[0].t > ts || iv !== (S.tf || '15m') || sym !== btSym()) { toast('Bougies indisponibles pour ce trade'); return false; }
+  K_EXEC = ext;
+  if (iv === '5m' || iv === '15m') K_15M = ext;
+  if (iv === '30m') K_30M = ext;
+  renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
+  return true;
 }
 
 function setBtStrat(id) {
@@ -5818,28 +5880,46 @@ function setBtStrat(id) {
   $('#btStratSel').value = id; runAndRenderBacktest();
 }
 
+function btShowEmpty(msg) {
+  $('#btPeriodLbl').textContent = msg;
+  ['#btWinrate', '#btNetPnl', '#btPf', '#btDd', '#btVerdict'].forEach(s => { $(s).textContent = '—'; $(s).style.color = 'var(--mut)'; });
+  ['#btWinSub', '#btNetR', '#btExp', '#btAvgRr', '#btVerdictTxt', '#btSegs', '#btCompare', '#btSuggestList', '#btSugTag', '#btLsStats', '#btScoreStats', '#btEquitySvg', '#btTradesList'].forEach(s => { $(s).innerHTML = ''; });
+}
+
+let BT_VIEW = null;
 function runAndRenderBacktest(force) {
   if (!K_EXEC || K_EXEC.length < 110) return;
   if ($('#paneBacktest').style.display === 'none') return; // Calcul seulement quand l'écran est ouvert
-  const K = getBacktestSeries(); if (!K || K.length < 110) return;
-  const id = btStrat();
-  const dataKey = [($('#ksym').value || '').toUpperCase(), S.tf, K.length, K[0].t, K[K.length - 1].t, K_1D ? K_1D.length : 0].join('|');
-  const key = [dataKey, id, btCost(), S.risk, JSON.stringify(S.strat), BT_FOCUS ? BT_FOCUS.tFill : 0].join('|');
-  if (!force && key === BT_RUN_KEY) return;
-  BT_RUN_KEY = key;
+  const id = btStrat(), simple = id !== 'FVG';
   $('#btStratSel').value = id;
-  renderStrategyRulesBar();
-  if (!BT_PREP || BT_PREP.dataKey !== dataKey) { BT_PREP = prepareBacktestData(K, K_30M, K_1D); if (BT_PREP) BT_PREP.dataKey = dataKey; }
-  const bt = BT_PREP && runBtStrategy(BT_PREP, id);
-  BT_RES = bt;
-  if (!bt) {
-    $('#btPeriodLbl').textContent = 'Les versions A, B et C se testent en 5m ou 15m : change l’unité de temps en haut.';
-    ['#btWinrate', '#btNetPnl', '#btPf', '#btDd', '#btVerdict'].forEach(s => { $(s).textContent = '—'; $(s).style.color = 'var(--mut)'; });
-    ['#btWinSub', '#btNetR', '#btExp', '#btAvgRr', '#btVerdictTxt', '#btSegs', '#btSuggestList', '#btSugTag', '#btLsStats', '#btScoreStats', '#btEquitySvg', '#btTradesList'].forEach(s => { $(s).innerHTML = ''; });
-    renderBtCompare(BT_PREP); return;
+  let view = null;
+  if (simple) {
+    view = getBt15View(0, BT15_REQ);
+    if (!view || (BT15.K.length < BT15_REQ + BT15_WARM && !BT15.full)) {
+      const sym = btSym(), req = BT15_REQ;
+      if (!view) { BT_RUN_KEY = ''; BT_RES = null; BT_VIEW = null; renderStrategyRulesBar(); btShowEmpty('Chargement des bougies 15m… 0 %'); }
+      ensureBt15(req, (d, t) => { if (!BT_VIEW && btStrat() !== 'FVG') $('#btPeriodLbl').textContent = `Chargement des bougies 15m… ${Math.min(99, Math.round(d / t * 100))} %`; }).then(ok => {
+        if (btStrat() === 'FVG' || btSym() !== sym) return;
+        if (ok) runAndRenderBacktest(true);
+        else if (!BT_VIEW) btShowEmpty('Binance ne répond pas : touche « 📥 Charger » pour réessayer.');
+      });
+      if (!view) return;
+    }
+  } else {
+    const Kf = getBacktestSeries(); if (!Kf || Kf.length < 110) return;
+    const dataKey = [btSym(), S.tf, Kf.length, Kf[0].t, Kf[Kf.length - 1].t, K_1D ? K_1D.length : 0].join('|');
+    if (!BT_PREP || BT_PREP.dataKey !== dataKey) { BT_PREP = prepareBacktestData(Kf, K_30M, K_1D); if (BT_PREP) BT_PREP.dataKey = dataKey; }
+    if (!BT_PREP) return;
+    view = { prep: BT_PREP, from: 0, K: Kf, key: dataKey };
   }
-  const days = Math.round((K[K.length - 1].t - K[0].t) / 864e5);
-  $('#btPeriodLbl').innerHTML = `<b>${bt.fromDate} → ${bt.toDate}</b> (${f(days, 0)} jours, ${f(bt.bars, 0)} bougies ${S.tf || '15m'}) · <b>${bt.closedCount}</b> trades clos · frais ${f(btCost(), 3)} % par ordre`;
+  const key = [view.key, id, btCost(), S.risk, JSON.stringify(S.strat), BT_FOCUS ? BT_FOCUS.tFill : 0].join('|');
+  if (!force && key === BT_RUN_KEY) return;
+  BT_RUN_KEY = key; BT_VIEW = view;
+  renderStrategyRulesBar();
+  const K = view.K, bt = runBtStrategy(view.prep, id, view.from);
+  BT_RES = bt;
+  const days = Math.round((K[K.length - 1].t - K[view.from].t) / 864e5);
+  $('#btPeriodLbl').innerHTML = `<b>${bt.fromDate} → ${bt.toDate}</b> (${f(days, 0)} jours, ${f(bt.bars, 0)} bougies ${simple ? '15m' : S.tf || '15m'}) · <b>${bt.closedCount}</b> trades clos · frais ${f(btCost(), 3)} % par ordre${simple && BT15.K.length < BT15_REQ + BT15_WARM && !BT15.full ? ' · <b>historique en cours de chargement…</b>' : ''}`;
 
   $('#btWinrate').textContent = bt.closedCount ? `${Math.round(bt.winrate)} %` : '—';
   $('#btWinrate').style.color = 'var(--tx)';
@@ -5871,8 +5951,7 @@ function runAndRenderBacktest(force) {
   // Calculs secondaires différés : l'écran s'affiche tout de suite, même sur un long historique
   clearTimeout(BT_SUG_TIMER);
   $('#btSuggestList').innerHTML = '<div style="font-size:10.5px;color:var(--mut)">Comparaison des réglages en cours…</div>';
-  const prepNow = BT_PREP;
-  BT_SUG_TIMER = setTimeout(() => { if (BT_RES !== bt) return; renderBtCompare(prepNow); setTimeout(() => { if (BT_RES === bt) renderBtSuggestions(prepNow, bt); }, 20); }, 30);
+  BT_SUG_TIMER = setTimeout(() => { if (BT_RES !== bt) return; renderBtCompare(view); setTimeout(() => { if (BT_RES === bt) renderBtSuggestions(view.prep, bt); }, 20); }, 30);
 
   // Courbe d'équité SVG
   const eqBox = $('#btEquitySvg');
@@ -5926,12 +6005,11 @@ function runAndRenderBacktest(force) {
       </div>
       <div style="text-align:right">${resHtml}</div>
     `;
-    row.onclick = () => {
-      // Retrouve le trade sur le graphique par sa date (l'historique du backtest peut être plus long)
-      const at = ts => { let a = 0, b = K_EXEC.length - 1; while (a <= b) { const m = (a + b) >> 1; if (K_EXEC[m].t === ts) return m; if (K_EXEC[m].t < ts) a = m + 1; else b = m - 1; } return -1; };
-      const shift = at(t.tFill) - t.fillIdx;
-      if (at(t.tFill) < 0 || t.sigIdx + shift < 0) { toast('Trade plus ancien que le graphique (30 000 bougies max)'); return; }
-      t = Object.assign({}, t, { sigIdx: t.sigIdx + shift, fillIdx: t.fillIdx + shift, exitIdx: t.exitIdx + shift });
+    row.onclick = async () => {
+      // Retrouve le trade sur le graphique par sa date (l'unité de temps peut être différente)
+      if (!(await ensureChartCovers(t.tSig))) return;
+      const at = ts => { let a = 0, b = K_EXEC.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (K_EXEC[m].t <= ts) a = m; else b = m - 1; } return a; };
+      t = Object.assign({}, t, { sigIdx: at(t.tSig), fillIdx: at(t.tFill), exitIdx: at(t.tExit) });
       BT_FOCUS = t;
       $('#btClearFocusBtn').style.display = 'inline-flex';
       const spanBars = Math.max(70, Math.min(180, (t.exitIdx - t.sigIdx) * 3));
@@ -5997,6 +6075,15 @@ $('#btLoadHistBtn').onclick = async () => {
     const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
     const iv = S.tf || '15m';
     // Calcule combien de bougies 30m sont utiles si iv = 1h ou 4h (pour 5m/15m, buildSma200Series30m ré-échantillonne automatiquement K_EXEC !)
+    if (btStrat() !== 'FVG') { // A, B et C : leurs propres bougies 15m, le graphique ne change pas
+      BT15_REQ = targetBars;
+      const ok = await ensureBt15(targetBars, (d, t) => { btn.textContent = `⏳ ${Math.min(99, Math.round(d / t * 100))}%`; });
+      BT_FOCUS = null; $('#btClearFocusBtn').style.display = 'none';
+      runAndRenderBacktest(true);
+      btn.textContent = ok ? `${f(Math.min(targetBars, BT15.K.length - BT15_WARM), 0)}b ✓` : '📥 Charger';
+      toast(ok ? 'Backtest 15m mis à jour ✅' : 'Binance ne répond pas, réessaie');
+      return;
+    }
     if (targetBars > 30000) { // Historique long : réservé au backtest, le graphique ne change pas
       const ext = await fetchExtendedHistory(sym, iv, targetBars, (done, tot) => { btn.textContent = `⏳ ${Math.min(99, Math.round((done / tot) * 100))}%`; });
       if (ext && ext.length > K_EXEC.length && iv === (S.tf || '15m')) {
@@ -6223,6 +6310,67 @@ async function mcRss(name, url) {
   if (d.status !== 'ok' || !Array.isArray(d.items)) throw new Error('rss');
   return d.items.map(i => ({ title: String(i.title || '').trim(), url: i.link, source: name, published_on: Math.floor(Date.parse(String(i.pubDate).replace(' ', 'T') + 'Z') / 1000) })).filter(i => i.title && isFinite(i.published_on));
 }
+/* Traduction des titres en français, dans la page : Google Traduction, puis MyMemory en secours. Titres déjà traduits gardés en mémoire. */
+let MC_TR = {}, MC_TR_BUSY = false, MC_TR_NEXT = 0;
+try { MC_TR = JSON.parse(localStorage.getItem('tq_tr_fr') || '{}') || {}; } catch (e) { MC_TR = {}; }
+const mcDecode = t => { const a = document.createElement('textarea'); a.innerHTML = String(t == null ? '' : t); return a.value.trim(); };
+const mcFr = title => MC_TR[title] || '';
+const mcTitle = (title, isFr) => isFr ? mcEsc(mcDecode(title)) : mcFr(title) ? mcEsc(mcFr(title)) : `${mcEsc(mcDecode(title))} <span class="mc-en">${MC_TR_BUSY ? 'traduction…' : 'EN'}</span>`;
+const MC_TR_HOSTS = ['https://translate.googleapis.com/translate_a/t?client=gtx', 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex'];
+async function mcTrGoogle(list) {
+  const q = list.map(t => 'q=' + encodeURIComponent(mcDecode(t))).join('&');
+  for (let k = 0; k < 4; k++) {
+    try {
+      const d = await mcFetchJson(`${MC_TR_HOSTS[k % 2]}&sl=en&tl=fr&${q}`);
+      const out = (Array.isArray(d) ? d : []).map(x => mcDecode(Array.isArray(x) ? x[0] : x));
+      if (out.length === list.length && out.every(Boolean)) return out;
+    } catch (e) {}
+    if (k < 3) await new Promise(ok => setTimeout(ok, 500 + k * 900));
+  }
+  throw new Error('trad');
+}
+async function mcTrMemory(t) {
+  const d = await mcFetchJson('https://api.mymemory.translated.net/get?langpair=en%7Cfr&q=' + encodeURIComponent(mcDecode(t).slice(0, 480)));
+  const x = d && +d.responseStatus === 200 && d.responseData && d.responseData.translatedText;
+  if (!x || /MYMEMORY WARNING/i.test(x)) throw new Error('trad');
+  return mcDecode(x);
+}
+async function mcTranslate(titles) {
+  const todo = [...new Set(titles)].filter(t => t && !MC_TR[t]);
+  if (!todo.length || MC_TR_BUSY || Date.now() < MC_TR_NEXT) return;
+  MC_TR_BUSY = true;
+  let fail = false, memOk = true;
+  try {
+    for (let i = 0; i < todo.length; i += 7) {
+      const part = todo.slice(i, i + 7);
+      try { (await mcTrGoogle(part)).forEach((x, k) => { MC_TR[part[k]] = x; }); }
+      catch (e) {
+        for (const t of part) { if (!memOk) break; try { MC_TR[t] = await mcTrMemory(t); } catch (e2) { memOk = false; } }
+        if (part.some(t => !MC_TR[t])) fail = true;
+      }
+      mcRender();
+    }
+    const keys = Object.keys(MC_TR);
+    if (keys.length > 400) keys.slice(0, keys.length - 300).forEach(k => delete MC_TR[k]);
+    try { localStorage.setItem('tq_tr_fr', JSON.stringify(MC_TR)); } catch (e) {}
+    if (fail) await mcLoadFr();
+  } finally { MC_TR_BUSY = false; MC_TR_NEXT = fail ? Date.now() + 55000 : 0; }
+  mcRender();
+}
+// Dernier secours : titres de médias francophones à la place de ceux qui n'ont pas pu être traduits
+const MC_FEEDS_FR = {
+  news: [['Journal du Coin', 'https://journalducoin.com/feed/'], ['Cryptoast', 'https://cryptoast.fr/feed/']],
+  world: [['France 24', 'https://www.france24.com/fr/rss'], ['Le Monde', 'https://www.lemonde.fr/international/rss_full.xml']]
+};
+let MC_FR = { ts: 0, news: [], world: [] };
+async function mcLoadFr() {
+  if (Date.now() - MC_FR.ts < MC_TTL) return;
+  const get = k => Promise.allSettled(MC_FEEDS_FR[k].map(([n, u]) => mcRss(n, u))).then(a => a.filter(x => x.status === 'fulfilled').flatMap(x => x.value).map(x => Object.assign(x, { fr: true })));
+  const [news, world] = await Promise.all([get('news'), get('world')]);
+  if (news.length || world.length) MC_FR = { ts: Date.now(), news, world };
+}
+const MC_FNG_FR = { 'Extreme Fear': 'Peur extrême', 'Fear': 'Peur', 'Neutral': 'Neutre', 'Greed': 'Avidité', 'Extreme Greed': 'Avidité extrême' };
+const MC_KW_FR = { war: 'guerre', missile: 'missile', strike: 'frappe', attack: 'attaque', invasion: 'invasion', escalat: 'escalade', sanction: 'sanctions', tariff: 'droits de douane', military: 'militaire', troops: 'troupes', hack: 'piratage', exploit: 'faille exploitée', lawsuit: 'procès', crash: 'krach', outflow: 'sorties de fonds', recession: 'récession', shutdown: 'blocage budgétaire', default: 'défaut de paiement', bankrupt: 'faillite', tension: 'tensions', drone: 'drone', ceasefire: 'cessez-le-feu', peace: 'paix', truce: 'trêve', 'rate cut': 'baisse de taux', inflow: 'entrées de fonds', approves: 'approbation', rally: 'rebond', 'record high': 'record', stimulus: 'relance', easing: 'assouplissement' };
 function mcTvInit(force) {
   if ((MC.tv && !force) || !$('#mcTv')) return; MC.tv = true;
   const box = $('#mcTv'); box.innerHTML = '';
@@ -6273,12 +6421,12 @@ function mcEtfRender() {
   const items = [].concat(MC.news || []).filter(i => i.published_on >= since && /\betfs?\b/i.test(i.title) && /(inflow|outflow|flows?|redemption)/i.test(i.title)).sort((a, b) => b.published_on - a.published_on).filter(i => { const k = i.title.toLowerCase().slice(0, 40); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
   if (!items.length) { box.innerHTML = '<div class="mc-empty">Aucun titre récent sur les flux ETF (72 h). Consulte Farside / SoSoValue ci-dessous.</div>'; return; }
   items.forEach(i => {
-    const m = i.title.match(/\$\s?([\d.,]+)\s?(million|billion|m|b|bn)\b/i), out = /outflow|redemption/i.test(i.title), inn = /inflow/i.test(i.title);
+    const m = i.title.match(/\$\s?([\d.,]+)\s?(million|billion|m|b|bn)\b/i), gain = /\b(draws?|attracts?|adds?|gains?|pulls? in|rakes? in)\b/i.test(i.title), fin = /(revers|end|snap|halt|break)\w*\b[^,;]*outflow/i.test(i.title), out = /outflow|redemption/i.test(i.title) && !gain && !fin, inn = !out && (gain || /inflow/i.test(i.title));
     const amt = m ? '$' + m[1] + (/^b/i.test(m[2]) ? ' Md' : ' M') : '';
     const chip = amt ? `<span class="mc-chip mono ${out ? 'dn' : inn ? 'up' : ''}">${out ? '−' : inn ? '+' : ''}${amt}</span>` : '';
     const row = document.createElement('div'); row.className = 'mc-row news'; row.style.gridTemplateColumns = '44px 1fr';
     const u = /^https?:\/\//.test(i.url) ? i.url : '#';
-    row.innerHTML = `<div class="mc-time mono">${mcHM(i.published_on * 1000)}</div><div><a href="${mcEsc(u)}" target="_blank" rel="noopener noreferrer">${mcEsc(i.title)}</a><div class="mc-sub mono">${mcEsc(i.source)} ${chip}</div></div>`;
+    row.innerHTML = `<div class="mc-time mono">${mcHM(i.published_on * 1000)}</div><div><a href="${mcEsc(u)}" target="_blank" rel="noopener noreferrer">${mcTitle(i.title)}</a><div class="mc-sub mono">${mcEsc(i.source)} ${chip}</div></div>`;
     box.append(row);
   });
 }
@@ -6304,7 +6452,7 @@ function mcSummary() {
   if (!items.length) return null;
   const cnt = kws => { const h = {}; items.forEach(i => { const l = i.title.toLowerCase(); kws.forEach(k => { if (l.includes(k)) h[k] = (h[k] || 0) + 1; }); }); return h; };
   const off = cnt(MC_OFF), on = cnt(MC_ON), o = Object.values(off).reduce((a, b) => a + b, 0), g = Object.values(on).reduce((a, b) => a + b, 0);
-  const top = h => Object.keys(h).sort((a, b) => h[b] - h[a]).slice(0, 3).join(', ');
+  const top = h => Object.keys(h).sort((a, b) => h[b] - h[a]).slice(0, 3).map(k => MC_KW_FR[k] || k).join(', ');
   const fg = MC.fng && MC.fng[0] ? +MC.fng[0].value : null;
   let tone, geo;
   if (o >= 3 && o > g * 1.5) { tone = 'Prudence'; geo = `tensions dominantes dans les titres (${top(off)})`; }
@@ -6314,32 +6462,39 @@ function mcSummary() {
   const extra = [fr != null && fr > 0.03 ? 'funding élevé (longs surchargés)' : fr != null && fr < -0.005 ? 'funding négatif' : '', lsr != null && lsr > 2 ? 'foule très long' : lsr != null && lsr < 0.8 ? 'foule short' : ''].filter(Boolean);
   if (extra.length && tone === 'Neutre') tone = 'Vigilance';
   const act = tone === 'Prudence' || tone === 'Vigilance' ? 'réduis la taille, exige 4/5 conditions et évite de laisser un ordre limit autour des annonces' : 'suis ton plan (4/5 conditions minimum) et vérifie le calendrier avant chaque annonce 🔴';
-  return `${tone} : ${geo}${fg != null ? ` · Fear & Greed ${fg}/100` : ''}${extra.length ? ' · ' + extra.join(', ') : ''} → ${act}.`;
+  return `${tone} : ${geo}${fg != null ? ` · Peur & avidité ${fg}/100` : ''}${extra.length ? ' · ' + extra.join(', ') : ''} → ${act}.`;
 }
 function mcRender() {
   if (!$('#mcNews')) return;
   const now = Date.now();
   $('#mcDate').textContent = new Date(now).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' · heure de Paris';
   const fg = $('#mcFng');
-  if (MC.fng && MC.fng[0]) { const a = MC.fng[0], b = MC.fng[1]; fg.textContent = `😱 Fear & Greed : ${a.value}/100 · ${a.value_classification}` + (b ? ` (hier ${b.value})` : ''); }
-  else fg.textContent = MC.err ? 'Fear & Greed indisponible.' : 'Fear & Greed…';
+  if (MC.fng && MC.fng[0]) { const a = MC.fng[0], b = MC.fng[1]; fg.textContent = `😱 Peur & avidité : ${a.value}/100 · ${MC_FNG_FR[a.value_classification] || a.value_classification}` + (b ? ` (hier ${b.value})` : ''); }
+  else fg.textContent = MC.err ? 'Indice peur & avidité indisponible.' : 'Indice peur & avidité…';
   const since = now / 1000 - 86400;
   const fill = (sel, arr, n) => {
     const nb = $(sel); nb.innerHTML = '';
     if (arr == null) { nb.innerHTML = `<div class="mc-empty">${MC.err ? 'Indisponible (source bloquée ou hors-ligne). Réessaie avec ↻.' : 'Chargement…'}</div>`; return; }
-    const items = arr.filter(x => x.published_on >= since).slice(0, n);
+    const day = arr.filter(x => x.published_on >= since), extra = (MC_FR[sel === '#mcNews' ? 'news' : 'world'] || []).filter(x => x.published_on >= since);
+    const hole = extra.length && day.slice(0, n).some(x => !mcFr(x.title)); // titres non traduits remplacés par des sources francophones
+    const items = (hole ? day.filter(x => mcFr(x.title)).concat(extra).sort((a, b) => b.published_on - a.published_on) : day).slice(0, n);
     if (!items.length) nb.innerHTML = '<div class="mc-empty">Aucun titre sur les dernières 24 h.</div>';
     items.forEach(x => {
       const row = document.createElement('div'); row.className = 'mc-row news';
       const u = /^https?:\/\//.test(x.url) ? x.url : '#';
-      row.innerHTML = `<div class="mc-time mono">${mcHM(x.published_on * 1000)}</div><div><a href="${mcEsc(u)}" target="_blank" rel="noopener noreferrer">${mcEsc(x.title)}</a><div class="mc-sub mono">${mcEsc(x.source)}</div></div>`;
+      row.innerHTML = `<div class="mc-time mono">${mcHM(x.published_on * 1000)}</div><div><a href="${mcEsc(u)}" target="_blank" rel="noopener noreferrer">${mcTitle(x.title, x.fr)}</a><div class="mc-sub mono">${mcEsc(x.source)}</div></div>`;
       nb.append(row);
     });
   };
   fill('#mcNews', MC.news, 10); fill('#mcWorld', MC.world, 10); mcDerivRender(); mcEtfRender();
+  if ($('#paneMacro').style.display !== 'none') {
+    const shown = (a, n) => (a || []).filter(x => x.published_on >= since).slice(0, n);
+    const etf = (MC.news || []).filter(i => i.published_on >= now / 1000 - 72 * 3600 && /\betfs?\b/i.test(i.title)).slice(0, 8);
+    mcTranslate([...shown(MC.news, 10), ...shown(MC.world, 10), ...etf].map(x => x.title));
+  }
   const t = mcSummary(), sm = $('#mcSum');
   sm.innerHTML = t ? `🧠 ${mcEsc(t)}<small>Synthèse automatique par règles (mots-clés des titres), pas une IA · indicatif, pas un conseil financier</small>` : (MC.err ? 'Synthèse indisponible (titres non chargés).' : 'Synthèse en attente des données…');
-  $('#mcFoot').textContent = MC.ts ? `Vérifié à ${mcHM(MC.ts)} · CoinDesk, Cointelegraph, BBC, Al Jazeera, alternative.me, calendrier TradingView` : '';
+  $('#mcFoot').textContent = MC.ts ? `Vérifié à ${mcHM(MC.ts)} · CoinDesk, Cointelegraph, BBC, Al Jazeera, alternative.me, calendrier TradingView · titres traduits automatiquement` : '';
 }
 $('#mcRefresh').onclick = () => mcLoad(true);
 setInterval(() => { try { if (!MC.ts || Date.now() - MC.ts > MC_TTL) { if ($('#paneMacro').style.display !== 'none') mcLoad(false); } else mcRender(); } catch (e) {} }, 60000);
