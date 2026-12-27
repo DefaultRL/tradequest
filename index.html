@@ -463,6 +463,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .bt-sug-item b { color: var(--tx); }
 
+.bt-strat { padding: 6px 8px; font-size: 11px; border-radius: 7px; font-weight: 700; flex: none; width: 100%; }
+.bt-rel { background: var(--panel-alt); border: 1px solid var(--bd); border-radius: 9px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px; flex: none; }
+.bt-rel-txt { font-size: 10.5px; line-height: 1.45; color: var(--tx-dim); }
+.bt-segs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; font-size: 10.5px; }
+.bt-segs > div { background: var(--panel); border: 1px solid var(--bd); border-radius: 6px; padding: 4px 2px; }
+.bt-segs span { display: block; font-size: 8.8px; color: var(--mut); }
+.bt-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.bt-tbl th { color: var(--mut); font-size: 9px; font-weight: 700; text-align: right; padding: 2px 3px; }
+.bt-tbl td { text-align: right; padding: 6px 3px; border-top: 1px solid var(--bd); }
+.bt-tbl th:first-child, .bt-tbl td:first-child { text-align: left; }
+.bt-tbl tr[data-bts] { cursor: pointer; }
+.bt-tbl tr.on td { background: var(--ac-soft); color: var(--ac); font-weight: 800; }
 .bt-cmp {
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none;
 }
@@ -565,6 +577,35 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .sig-counts { display: flex; gap: 14px; }
 .sig-counts div b { display: block; font-size: 17px; line-height: 1.05; }
 .sig-counts div span { font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+
+/* Biais principal : 2 cartes clés mises en avant */
+.bias-scroll { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.core-hero { border-width: 1.5px; transition: border-color .25s ease; }
+.core-hero.long { border-color: var(--good); background: linear-gradient(145deg, var(--good-soft), var(--panel-alt)); }
+.core-hero.short { border-color: var(--bad); background: linear-gradient(145deg, var(--bad-soft), var(--panel-alt)); }
+.core-sub { font-size: 11.5px; line-height: 1.35; color: var(--tx-dim); }
+.core-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; flex: none; }
+.core-card {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 11px; border-radius: 11px;
+  background: var(--panel-alt); border: 1px solid var(--bd); border-top: 3px solid var(--neutral-seg);
+}
+.core-card.long { border-top-color: var(--good); } .core-card.short { border-top-color: var(--bad); }
+.core-card .cc-t { font-size: 11.5px; font-weight: 800; }
+.core-card .cc-e { font-size: 19px; font-weight: 800; line-height: 1.15; color: var(--mut); }
+.core-card.long .cc-e { color: var(--good); } .core-card.short .cc-e { color: var(--bad); }
+.core-card .cc-l { font-size: 10.5px; color: var(--tx-dim); }
+.core-info { display: flex; flex-direction: column; flex: none; border: 1px solid var(--bd); border-radius: 10px; background: var(--panel-alt); padding: 2px 10px; }
+.core-info > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 11px; }
+.core-info > div + div { border-top: 1px solid var(--bd); }
+.core-info span { color: var(--mut); flex: none; } .core-info b { text-align: right; }
+.core-info:empty, #biasChg:empty { display: none; }
+.ctx-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; flex: none; }
+#ctxScore { font-size: 10.5px; font-weight: 700; color: var(--tx-dim); }
+.votes-list.ctx { flex: none; overflow: visible; padding-right: 0; }
+.votes-list.ctx .v-row { padding: 6px 10px; background: transparent; }
+.votes-list.ctx .v-left b { font-size: 11px; font-weight: 600; color: var(--tx-dim); }
+.votes-list.ctx .pill-tag { font-size: 9px; padding: 2px 7px; }
+.ctx-note { font-size: 10.5px; line-height: 1.4; color: var(--mut); flex: none; }
 
 /* Liste épurée des 5 conditions */
 .votes-list {
@@ -736,6 +777,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   font-size: 8.5px; font-weight: 800; line-height: 13px; text-align: center;
   background: var(--panel-alt); color: var(--tx-dim); border: 1px solid var(--bd);
 }
+.mob-nav-badge.ready-s { background: var(--bad); color: #1a0803; border-color: transparent; }
 .mob-nav-badge.ready { background: var(--good); color: #05140d; border-color: transparent; }
 
 /* Bouton flottant de retour rapide au Backtest quand on inspecte un trade sur mobile/tablette */
@@ -1135,7 +1177,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   <!-- ONGLETS TABLETTE PORTRAIT -->
   <nav class="mob-tabs" id="mobTabs">
     <button type="button" data-tabview="desk" class="on">📈 Graphe & Ordre</button>
-    <button type="button" data-tabview="votes" class="sec">🧭 Biais (5)</button>
+    <button type="button" data-tabview="votes" class="sec">🧭 Biais</button>
     <button type="button" data-tabview="backtest" class="sec">📊 Backtest</button>
     <button type="button" data-tabview="macro" class="sec">📰 Macro</button>
   </nav>
@@ -1274,7 +1316,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <!-- COLONNE DROITE : SIGNAUX (ANNEAU + 5 CONDITIONS) & JOURNAL -->
     <aside class="right-pane" id="colRight">
       <div class="seg-tabs">
-        <button type="button" id="tabVotesBtn" class="on">Biais (5)</button>
+        <button type="button" id="tabVotesBtn" class="on">🧭 Biais</button>
         <button type="button" id="tabBacktestBtn">📊 Backtest</button>
         <button type="button" id="tabMacroBtn">📰 Macro</button>
       </div>
@@ -1282,28 +1324,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
       <!-- VUE 1 : SIGNAUX & CONFLUENCE -->
       <div id="paneVotes" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0">
 
-        <!-- Bloc résumé style Captain Trading : Gros titre condensé + Compteurs + Anneau 5 segments -->
-        <div class="sig-summary">
-          <div>
-            <span class="micro-lbl" id="tfSwingBadge">SESSION · SWINGS 15M</span>
-            <div class="cond sig-title" id="sigHeroTitle">Neutre</div>
-            <div class="sig-bar-accent" id="sigHeroLine"></div>
-            <div class="sig-counts mono">
-              <div><b style="color:var(--good)" id="cntLong">0</b><span>Long</span></div>
-              <div><b style="color:var(--bad)" id="cntShort">0</b><span>Short</span></div>
-              <div><b style="color:var(--tx-dim)" id="cntNeut">5</b><span>Neutres</span></div>
+        <div class="bias-scroll">
+          <!-- BIAIS PRINCIPAL : SMA 200 (30m) + JOUR DE PARIS. Les deux doivent être d'accord. -->
+          <div class="sig-summary core-hero" id="coreHero">
+            <div>
+              <span class="micro-lbl">Biais principal · 2 clés</span>
+              <div class="cond sig-title" id="sigHeroTitle">Neutre</div>
+              <div class="sig-bar-accent" id="sigHeroLine"></div>
+              <div class="core-sub" id="coreSub">Chargement des données…</div>
             </div>
+            <div id="ringBox" style="width:100px;height:100px;display:grid;place-items:center"></div>
           </div>
-          <div id="ringBox" style="width:100px;height:100px;display:grid;place-items:center"></div>
-        </div>
 
-        <div class="micro-lbl" id="ringHint" style="letter-spacing:.07em;text-transform:none;font-size:10.5px">
-          Strict ≥ 4/5 requis · 1A FVG (Prio) + 1B OTE (2e option) :
-        </div>
+          <div class="core-grid" id="coreCards"></div>
+          <div class="core-info mono" id="coreInfo"></div>
+          <div class="rule-note" id="biasChg" style="margin:0"></div>
 
-        <!-- Les 5 conditions claires pour débutant -->
-        <div class="rule-note" id="biasChg" style="margin:0"></div>
-        <div class="votes-list" id="votesList"></div>
+          <!-- CONTEXTE : les 3 autres votes, utiles au score de la stratégie FVG -->
+          <div class="ctx-head">
+            <span class="micro-lbl">Contexte · 3 autres votes</span>
+            <span class="mono" id="ctxScore">—</span>
+          </div>
+          <div class="votes-list ctx" id="votesList"></div>
+          <div class="ctx-note" id="ringHint">Le score sur 5 sert à la stratégie FVG (onglet Ordre). Il ne change pas le biais principal.</div>
+        </div>
 
         <!-- Mode IA secondaire discret -->
         <div class="ai-foot">
@@ -1324,16 +1368,25 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             <option value="5000" selected>Historique : 5 000 bougies</option>
             <option value="10000">Historique : 10 000 bougies</option>
             <option value="20000">Historique : 20 000 bougies</option>
-            <option value="30000">Historique : 30 000 bougies (Max fluide)</option>
+            <option value="30000">Historique : 30 000 bougies</option>
+            <option value="70000">Historique : 70 000 (2 ans en 15m)</option>
+            <option value="100000">Historique : 100 000 (1 an en 5m)</option>
           </select>
           <button type="button" class="sec sm mono" id="btLoadHistBtn" title="Télécharger la profondeur d'historique sélectionnée sur Binance">📥 Charger</button>
         </div>
+
+        <select id="btStratSel" class="mono bt-strat" title="Stratégie testée">
+          <option value="FVG">🕳️ FVG ≥ 4/5 (ta stratégie)</option>
+          <option value="A">🅰️ Biais simple · TP/SL 1 %</option>
+          <option value="B">🅱️ Biais simple · SL ATR, RR 2</option>
+          <option value="C">©️ Biais simple · SL ATR, RR 2, BE +1,5R</option>
+        </select>
 
         <div class="bt-scroll">
           <!-- Filtres et règles actives (FVG Seul · Min 4/5) -->
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-              <span class="micro-lbl">Paramètres FVG actifs (cliquer pour tester)</span>
+              <span class="micro-lbl">Règles (toucher pour tester)</span>
               <button type="button" class="ghost sm mono" id="btResetRulesBtn" style="padding:1px 6px;font-size:9.5px">↺ Défaut 4/5</button>
             </div>
             <div class="bt-rules-wrap mono" id="btRulesBar"></div>
@@ -1345,12 +1398,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
           <div class="bt-kpi-grid">
             <div class="bt-kpi">
-              <div class="micro-lbl">Winrate (Réussite)</div>
+              <div class="micro-lbl">Réussite (hors BE)</div>
               <div class="bk-val mono" id="btWinrate">—</div>
               <div class="bk-sub mono" id="btWinSub">0G / 0P</div>
             </div>
             <div class="bt-kpi">
-              <div class="micro-lbl">Résultat net (en R)</div>
+              <div class="micro-lbl">Net après frais</div>
               <div class="bk-val mono" id="btNetPnl">—</div>
               <div class="bk-sub mono" id="btNetR">0.0 R</div>
             </div>
@@ -1366,10 +1419,23 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
             </div>
           </div>
 
+          <!-- FIABILITÉ : HASARD, STABILITÉ ET FRAIS -->
+          <div class="bt-rel">
+            <div class="bt-sug-head"><span class="micro-lbl">🔬 Fiabilité du résultat</span><b id="btVerdict" class="mono" style="font-size:12px">—</b></div>
+            <div id="btVerdictTxt" class="bt-rel-txt"></div>
+            <div id="btSegs" class="bt-segs mono"></div>
+          </div>
+
+          <!-- COMPARAISON DES STRATÉGIES SUR LES MÊMES BOUGIES -->
+          <div class="bt-rel">
+            <div class="micro-lbl">⚖️ Mêmes bougies, mêmes frais (toucher pour ouvrir)</div>
+            <div id="btCompare"></div>
+          </div>
+
           <!-- ENCART SUGGESTIONS D'OPTIMISATION AUTOMATIQUE -->
           <div class="bt-sug-box" id="btSuggestBox">
             <div class="bt-sug-head">
-              <span class="micro-lbl" style="color:var(--ac)">💡 Suggestions pour améliorer les résultats</span>
+              <span class="micro-lbl" style="color:var(--ac)">💡 Pistes vérifiées sur 2 moitiés</span>
               <span class="micro-lbl" id="btSugTag">Auto-Scan</span>
             </div>
             <div id="btSuggestList" style="display:flex;flex-direction:column;gap:5px">
@@ -1384,7 +1450,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
               <div id="btLsStats" style="color:var(--tx-dim);margin-top:2px">—</div>
             </div>
             <div class="bt-cmp-box">
-              <div style="color:var(--ac);font-weight:800">🎯 Score 4/5 vs 5/5</div>
+              <div id="btScoreHead" style="color:var(--ac);font-weight:800">🎯 Score & OPR</div>
               <div id="btScoreStats" style="color:var(--tx-dim);margin-top:2px">—</div>
             </div>
           </div>
@@ -1392,14 +1458,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
           <!-- Courbe d'évolution du capital (Equity Curve) -->
           <div class="bt-eq-wrap">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-              <span class="micro-lbl">Courbe d'équité simulée (en R)</span>
+              <span class="micro-lbl">Courbe d'équité nette (en R)</span>
               <button type="button" class="ghost sm mono" id="btClearFocusBtn" style="display:none;padding:1px 6px;font-size:9.5px;color:var(--ac)">✕ Quitter aperçu</button>
             </div>
             <div id="btEquitySvg" style="height:62px;width:100%"></div>
           </div>
 
           <div class="micro-lbl" style="letter-spacing:.04em;text-transform:none;font-size:10px">
-            Setups FVG passés (clique pour inspecter sur le graphe) :
+            80 derniers trades, frais déduits (toucher pour voir sur le graphe) :
           </div>
           <div class="bt-list mono" id="btTradesList"></div>
         </div>
@@ -1447,7 +1513,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     <button type="button" class="mob-nav-btn" data-mobview="votes">
       <span class="ico">🧭</span>
       <span>Biais</span>
-      <span class="mob-nav-badge mono" id="mobSigBadge">0/5</span>
+      <span class="mob-nav-badge mono" id="mobSigBadge">0/2</span>
     </button>
     <button type="button" class="mob-nav-btn" data-mobview="backtest">
       <span class="ico">📊</span>
@@ -1470,9 +1536,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div class="j-card"><b>🖱️ Manipuler le graphique comme sur TradingView</b><span style="color:var(--mut)">• <b>Molette :</b> zoomer / dézoomer sous le curseur (jusqu'à 1000 bougies).<br>• <b>Clic-glisser :</b> naviguer dans le passé · <b>Axe droit :</b> étirer les prix.<br>• <b>Barres entre les blocs :</b> glisse-les pour agrandir le graphique ou les signaux.</span></div>
+      <div class="j-card"><b>🧭 Biais principal : 2 clés</b><span style="color:var(--mut)">• <b>SMA 200 (30m)</b> et <b>Jour de Paris</b> (ouverture de 00h00) : prix au-dessus des deux = Long, sous les deux = Short, sinon aucun trade.<br>• La stratégie testée décide à la <b>clôture 15m</b>, de 8h à 22h, du lundi au vendredi.<br>• Les 3 autres votes restent affichés comme contexte et comptent dans le score sur 5 de la stratégie FVG.</span></div>
       <div class="j-card"><b>🧲 1A. Entrée FVG (Prioritaire) + 1B. Option OTE (2e choix)</b><span style="color:var(--mut)">Par défaut, le plan sélectionne toujours <b>1A. Entrée FVG</b> (bord de la dernière FVG d'impulsion, arrondi à 10 $) dès qu'au moins <b>4 conditions sur 5</b> sont réunies. La zone <b>1B. OTE Fibo (62%–79%, opt. 70,5 %)</b> est proposée uniquement en <b>2e option d'entrée</b> (repli plus profond) : clique dessus si tu souhaites l'utiliser.</span></div>
       <div class="j-card"><b>🟧 OPR London (09h45–10h) & OPR NY (15h30–15h45)</b><span style="color:var(--mut)">• <b>OPR London :</b> boîte formée de <b>09h45 à 10h00 FR</b>, signal actif jusqu'au <b>Reset de 13h00</b>.<br>• <b>OPR NY :</b> boîte formée de <b>15h30 à 15h45 FR</b>, signal actif jusqu'au <b>Reset de 23h00</b>.<br>• <b>Scénario A (Breakout) :</b> clôture d'une bougie hors du range OPR · <b>Scénario B (Sweep) :</b> mèche hors de l'OPR suivie d'une clôture réintégrée dans le range.</span></div>
-      <div class="j-card"><b>📊 Backtest Étendu (jusqu'à 30 000 bougies) & Suggestions</b><span style="color:var(--mut)">Ouvre l'onglet <b>📊 Backtest</b> pour charger jusqu'à 30 000 bougies Binance et comparer automatiquement les filtres (`SMA200 obligatoire`, `Break-Even +1R`, `OPR Obligatoire / Scénario A / Scénario B`, `RR ≥ 1.5`).</span></div>
+      <div class="j-card"><b>📊 Backtest : frais, fiabilité et 4 stratégies</b><span style="color:var(--mut)">• <b>Frais :</b> déduits de chaque trade (0,005 % par ordre par défaut).<br>• <b>Fiabilité :</b> dit si le gain peut venir du hasard, et s'il tient sur 4 périodes.<br>• <b>Prudence :</b> si une bougie touche l'entrée et le SL, le trade est compté perdant.<br>• <b>Pistes :</b> un réglage n'est proposé que s'il fait mieux dans les deux moitiés de l'historique.<br>• <b>Versions A, B, C :</b> SMA 200 (30m) et Jour de Paris d'accord, 8h–22h en semaine, arrêt après 2 pertes, fermé à 22h.</span></div>
       <div class="j-card"><b>🛑 Stop Loss & ✅ Take Profit automatiques</b><span style="color:var(--mut)">Placés sur le dernier grand creux (Swing Low) et grand sommet (Swing High) de l'unité de temps choisie en haut (`5m`, `15m`, `30m`, `1h`, `4h`).</span></div>
       <div class="j-card"><b>📊 Carnet Spot & 💸 Funding 8h</b><span style="color:var(--mut)">Affichés en bas uniquement à titre d'information (murs d'ordres et levier ambiant), sans modifier le score des 5 signaux.</span></div>
       <div class="j-card"><b>📡 Mode WS Live vs ⚡ Mode REST (Anti-Ban -1003)</b><span style="color:var(--mut)">• <b>📡 WS Live (par défaut) :</b> utilise les WebSockets Binance (0 quota REST) + un cache local intelligent pour recharger la page sans jamais subir de ban IP.<br>• <b>⚡ REST :</b> conserve l'appel HTTP classique à la demande via le bouton <b>⚡ Scanner REST</b>.</span></div>
@@ -1549,7 +1616,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const STORE_KEY = 'tq1';
 
-const DEFAULT_STRAT = { minScore: 4, reqSma: true, oprOnly: false, oprFilter: 'ALL', minRr: 1.4, beAt1R: true, maxWait: 16, dirFilter: 'BOTH', entrySource: 'fvg' };
+const DEFAULT_STRAT = { minScore: 4, reqSma: true, oprOnly: false, oprFilter: 'ALL', minRr: 1.4, beAt1R: true, maxWait: 16, dirFilter: 'BOTH', entrySource: 'fvg', hours: false, maxLoss2: false };
 let S = { cap: 100000, start: 100000, risk: 0.5, lev: 5, prof: 'pf', xp: 0, streak: 0, best: 0, an: 0, tr: [], edge: false, tf: '15m', rightW: 405, dockH: 162, connMode: 'ws', entryMode: 'fvg', whaleStep: 500, whaleView: 'all', whaleSrc: 'deep', ch: null, strat: Object.assign({}, DEFAULT_STRAT) };
 try {
   const raw = localStorage.getItem(STORE_KEY);
@@ -1660,10 +1727,20 @@ const PF = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
 });
+const PP_CACHE = new Map(); // Heure de Paris calculée une fois par heure (décalages toujours en heures entières)
 function pp(t) {
-  const o = {};
-  PF.formatToParts(new Date(t)).forEach(x => o[x.type] = x.value);
-  return { d: `${o.year}-${o.month}-${o.day}`, dm: `${o.day}/${o.month}`, hm: `${o.hour}:${o.minute}`, m: (+o.hour) * 60 + (+o.minute) };
+  t = +t;
+  const H = Math.floor(t / 36e5);
+  let b = PP_CACHE.get(H);
+  if (!b) {
+    const o = {};
+    PF.formatToParts(new Date(H * 36e5)).forEach(x => o[x.type] = x.value);
+    b = { d: `${o.year}-${o.month}-${o.day}`, dm: `${o.day}/${o.month}`, hh: o.hour };
+    if (PP_CACHE.size > 60000) PP_CACHE.clear();
+    PP_CACHE.set(H, b);
+  }
+  const mi = Math.floor((t - H * 36e5) / 6e4);
+  return { d: b.d, dm: b.dm, hm: `${b.hh}:${String(mi).padStart(2, '0')}`, m: (+b.hh) * 60 + mi };
 }
 function getParisOffsetStr(ts = Date.now()) {
   try {
@@ -2800,7 +2877,15 @@ function calcIndicators(K, k30Opt, k1dOpt, k15Opt = K_15M) {
 
   const P = K.map(k => pp(k.t)), pd = P[n - 1].d;
   const todayP = K.filter((_, i) => P[i].d === pd);
-  const pOpen = todayP.length ? todayP[0].o : null;
+  // Ouverture exacte de minuit (Paris), lue en 15m : une bougie 4h ne commence pas à minuit à Paris
+  let pOpen = todayP.length ? todayP[0].o : null;
+  if (dt > 9e5) {
+    const fine = [k15Opt, k30Opt].find(a => Array.isArray(a) && a.length > 1 && a[a.length - 1].t - a[a.length - 2].t < Math.min(dt, 18e5 + 1));
+    if (fine) for (let i = fine.length - 1; i >= 0; i--) {
+      const q = pp(fine[i].t); if (q.d < pd) break;
+      if (q.d === pd && q.m === 0) { pOpen = fine[i].o; break; }
+    }
+  }
   const pTrend = pOpen != null ? (L.c >= pOpen ? 'haussier' : 'baissier') : null;
 
   const oprObj = buildOprParisData(K, P, dt, k15Opt);
@@ -3054,9 +3139,8 @@ function getActivePlan(res) {
 /* --- ANNEAU COMPACT 5 SEGMENTS (DANS L'EN-TÊTE DU PANNEAU DROIT) --- */
 function renderCompactRing(votes) {
   const V = Array.isArray(votes) && votes.length === 5 ? votes : [{}, {}, {}, {}, {}];
-  const lC = V.filter(x => x.etat === 'long').length;
-  const sC = V.filter(x => x.etat === 'short').length;
-  const cx = 50, cy = 50, r = 38, sw = 8, seg = 72, gap = 9;
+  const core = V.filter(x => x.key === 'sma' || x.key === 'paris'), cL = core.filter(x => x.etat === 'long').length, cS = core.filter(x => x.etat === 'short').length;
+  const cx = 50, cy = 50, r = 38, seg = 72, gap = 9;
   const polar = (deg, rad) => {
     const a = (deg - 90) * Math.PI / 180;
     return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
@@ -3066,14 +3150,12 @@ function renderCompactRing(votes) {
     const [x1, y1] = polar(i * seg + gap / 2, r);
     const [x2, y2] = polar((i + 1) * seg - gap / 2, r);
     const col = v.etat === 'long' ? 'var(--good)' : v.etat === 'short' ? 'var(--bad)' : 'var(--neutral-seg)';
-    paths += `<path data-i="${i}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${col}" stroke-width="${sw}" fill="none" style="cursor:pointer"/>`;
+    paths += `<path data-i="${i}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${col}" stroke-width="${i === 0 || i === 2 ? 12 : 4}" stroke-opacity="${i === 0 || i === 2 ? 1 : 0.55}" fill="none" style="cursor:pointer"/>`;
   });
   $('#ringBox').innerHTML = `
     <svg viewBox="0 0 100 100" style="width:96px;height:96px">
       ${paths}
-      <text x="50" y="54" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="800">
-        <tspan fill="var(--good)">${lC}↑</tspan> <tspan fill="var(--bad)">${sC}↓</tspan>
-      </text>
+      <text x="50" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="17" font-weight="800" fill="${cL === 2 ? 'var(--good)' : cS === 2 ? 'var(--bad)' : 'var(--tx-dim)'}">${Math.max(cL, cS)}/2</text>
     </svg>
   `;
   $('#ringBox').querySelectorAll('path[data-i]').forEach(p => {
@@ -3459,7 +3541,7 @@ function drawTvChart() {
     if (CH.labels) {
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 9.5px ui-monospace, monospace';
-      ctx.fillText(`BACKTEST ${bt.dir} [${bt.entryType} ${bt.score}/5] → ${bt.res === 'WIN' ? '+' + f(bt.rMult, 2) + 'R ✅' : bt.res === 'BE' ? '0R (BE) ➖' : '-1R ❌'}`, Math.max(6, x1 + 4), yE - 5);
+      ctx.fillText(`BACKTEST ${bt.dir} [${bt.tag || `${bt.entryType} ${bt.score}/5`}] → ${bt.res === 'OPEN' ? 'en cours' : f(bt.rNet, 2) + 'R ' + (bt.res === 'WIN' ? '✅' : bt.res === 'BE' ? '(BE) ➖' : '❌')}`, Math.max(6, x1 + 4), yE - 5);
     }
     ctx.restore();
   }
@@ -3834,6 +3916,81 @@ function alertCheck(a) {
   if (a.px > 0 && Math.abs(a.px - a.e) / a.e <= 0.0015) notifOnce('near|' + k, `📍 Prix proche de l'entrée ${dir}`, `Prix ${Math.round(a.px)} → limit ${Math.round(a.e)} (SL ${Math.round(a.sl)})`, 20 * 60 * 1000);
 }
 
+/* --- BIAIS PRINCIPAL : SMA 200 (30m) + JOUR DE PARIS ---
+   Même règle que les versions A, B et C du backtest : décision à chaque clôture 15m, bougies clôturées seulement. */
+let CORE_CACHE = { key: '', v: null };
+function coreClosedBias() {
+  const K = K_15M, k30 = K_30M, now = Date.now();
+  if (!Array.isArray(K) || K.length < 10 || !Array.isArray(k30) || k30.length < 200) return null;
+  const dt = K[1].t - K[0].t;
+  if (dt > 9e5) return null;
+  let e = K.length - 1;
+  while (e >= 0 && (K[e].t + dt > now || (K[e].t + dt) % 9e5 !== 0)) e--;
+  if (e < 0) return null;
+  const key = `${($('#ksym').value || '').toUpperCase()}|${K[e].t + dt}|${K[e].c}|${k30.length}|${k30[k30.length - 1].t}`;
+  if (CORE_CACHE.key === key) return CORE_CACHE.v;
+  const day = pp(K[e].t).d;
+  let s = e; while (s > 0 && pp(K[s - 1].t).d === day) s--;
+  let v = null;
+  if (pp(K[s].t).m === 0) {
+    const open = K[s].o, m30 = new Map(); // fin de bougie 30m -> clôture
+    k30.forEach(k => { if (k.t + 18e5 <= now) m30.set(k.t + 18e5, k.c); });
+    for (let i = Math.max(0, e - 1200); i <= e; i++) if ((K[i].t + dt) % 18e5 === 0) m30.set(K[i].t + dt, K[i].c);
+    const at = i => {
+      const end = K[i].t + dt; let sum = 0, t = Math.floor(end / 18e5) * 18e5;
+      for (let n = 0; n < 200; n++, t -= 18e5) { const c = m30.get(t); if (c == null) return null; sum += c; }
+      const m = sum / 200, c = K[i].c;
+      return c >= m && c >= open ? 1 : c < m && c < open ? -1 : 0;
+    };
+    const dir = at(e);
+    if (dir != null) {
+      let since = K[e].t + dt;
+      for (let i = e - 1; i >= s; i--) { if ((K[i].t + dt) % 9e5) continue; if (at(i) !== dir) break; since = K[i].t + dt; }
+      v = { dir, end: K[e].t + dt, since };
+    }
+  }
+  CORE_CACHE = { key, v };
+  return v;
+}
+
+function renderCoreBias(votes, px) {
+  const c = C_CACHE || {}, sma = votes.find(v => v.key === 'sma') || {}, day = votes.find(v => v.key === 'paris') || {};
+  const cv = [sma, day], L = cv.every(v => v.etat === 'long'), Sh = cv.every(v => v.etat === 'short'), ready = cv.every(v => v.etat === 'long' || v.etat === 'short');
+  const dir = L ? 1 : Sh ? -1 : 0, title = L ? 'Long' : Sh ? 'Short' : 'Neutre';
+  const col = L ? 'var(--good)' : Sh ? 'var(--bad)' : 'var(--mut)';
+  $('#coreHero').className = 'sig-summary core-hero' + (L ? ' long' : Sh ? ' short' : '');
+  $('#sigHeroTitle').textContent = title; $('#sigHeroTitle').style.color = L || Sh ? col : 'var(--tx-dim)';
+  $('#sigHeroLine').style.background = col;
+  $('#coreSub').innerHTML = !ready ? 'Données en cours de chargement…' : dir ? `Les 2 biais sont d'accord : cherche seulement des <b>${title.toLowerCase()}s</b>.` : 'Les 2 biais se contredisent : <b>aucun trade</b>.';
+
+  const card = (nom, sous, v, lvl) => {
+    const d = lvl ? (px - lvl) / lvl * 100 : null;
+    return `<div class="core-card ${v.etat === 'long' ? 'long' : v.etat === 'short' ? 'short' : ''}">
+      <div class="cc-t">${nom}</div><div class="cc-l">${sous}</div>
+      <div class="cc-e">${v.etat === 'long' ? '▲ Long' : v.etat === 'short' ? '▼ Short' : '•  Attente'}</div>
+      <div class="cc-l mono">${lvl ? `${f(lvl, 0)} $<br>prix ${d >= 0 ? '+' : '−'}${f(Math.abs(d), 2)} %` : '—'}</div></div>`;
+  };
+  $('#coreCards').innerHTML = card('📈 SMA 200 · 30m', 'Tendance de fond', sma, c.s200) + card('🇫🇷 Jour de Paris', 'Ouverture de 00h00', day, c.pOpen);
+
+  const now = pp(Date.now()), wd = new Date(now.d + 'T12:00:00Z').getUTCDay(), we = wd === 0 || wd === 6;
+  const rows = [], row = (a, b, k) => rows.push(`<div><span>${a}</span><b${k ? ` style="color:${k}"` : ''}>${b}</b></div>`);
+  if (ready && c.s200 && c.pOpen) {
+    const hi = Math.max(c.s200, c.pOpen), lo = Math.min(c.s200, c.pOpen);
+    if (dir > 0) row('Biais perdu', `sous ${f(hi, 0)} $`);
+    else if (dir < 0) row('Biais perdu', `au-dessus de ${f(lo, 0)} $`);
+    else { row('Devient Long', `au-dessus de ${f(hi, 0)} $`, 'var(--good)'); row('Devient Short', `sous ${f(lo, 0)} $`, 'var(--bad)'); }
+  }
+  const cl = coreClosedBias();
+  if (cl) {
+    const n = cl.dir > 0 ? 'Long' : cl.dir < 0 ? 'Short' : 'Neutre';
+    row(`Clôture 15m de ${pp(cl.end).hm}`, cl.dir === dir ? `${n} depuis ${pp(cl.since).hm} ✓` : `encore ${n} · attends la clôture`, cl.dir === dir ? (dir ? col : '') : 'var(--warn)');
+  }
+  const open = !we && now.m >= 480 && now.m < 1320;
+  row('Entrées 8h–22h, lun–ven', open ? 'ouvertes jusqu’à 22h' : we || (wd === 5 && now.m >= 1320) ? 'fermées · lundi 8h' : now.m < 480 ? 'fermées · 8h' : 'fermées · demain 8h', open ? 'var(--good)' : 'var(--warn)');
+  $('#coreInfo').innerHTML = rows.join('');
+  return { dir, title, votes: cv };
+}
+
 /* --- AFFICHAGE DU TICKET D'ORDRE & DES 5 SIGNAUX --- */
 function renderResult(res) {
   lastRes = res;
@@ -3948,25 +4105,15 @@ function renderResult(res) {
     $('#actionHint').innerHTML = `⏸️ <b>Ne pas forcer :</b> ${reasons.join(' · ')} (1A FVG : ${f(eFvg, 0)} $ · 1B OTE : ${f(eOte, 0)} $).`;
   }
 
-  // Colonne droite : Résumé Captain Trading + 5 conditions
-  // Titre résumé = majorité pure des 5 conditions (Long / Short / Neutre)
-  const biasTitle = lC > sC ? 'Long' : sC > lC ? 'Short' : 'Neutre';
-  const biasColor = lC > sC ? 'var(--good)' : sC > lC ? 'var(--bad)' : 'var(--mut)';
-  biasWatch(biasTitle, votes, lC, sC);
-  $('#tfSwingBadge').textContent = `1A FVG PRIO · 1B OTE OPT.2 · ≥ ${minReq}/5 (${tfLbl.toUpperCase()})`;
-  $('#sigHeroTitle').textContent = biasTitle;
-  $('#sigHeroTitle').style.color = biasColor;
-  $('#sigHeroLine').style.background = biasColor;
-
-
-  $('#cntLong').textContent = lC;
-  $('#cntShort').textContent = sC;
-  $('#cntNeut').textContent = Math.max(0, 5 - lC - sC);
+  // Colonne droite : biais principal (SMA 200 30m + Jour de Paris), puis contexte
+  const core = renderCoreBias(votes, px);
+  biasWatch(core.title, core.votes, core.votes.filter(v => v.etat === 'long').length, core.votes.filter(v => v.etat === 'short').length);
   renderCompactRing(votes);
+  $('#ctxScore').textContent = `${lC > sC ? 'Long' : sC > lC ? 'Short' : 'Neutre'} ${Math.max(lC, sC)}/5 (min ${minReq})`;
 
   const vList = $('#votesList');
   vList.innerHTML = '';
-  votes.forEach(v => {
+  votes.filter(v => v.key !== 'sma' && v.key !== 'paris').forEach(v => {
     const row = document.createElement('div');
     row.className = 'v-row';
     const tip = GLOSSARY_TIPS[v.key] || 'Critère Session Strategy';
@@ -3974,7 +4121,7 @@ function renderResult(res) {
     const txt = v.etat === 'long' ? '▲ Long' : v.etat === 'short' ? '▼ Short' : '• Neutre';
     row.innerHTML = `
       <div class="v-left">
-        <b>${v.cond || '?'} <i class="info-i" title="${tip}">i</i></b>
+        <b>${(v.cond || '?').replace(/^\d+\.\s*/, '')} <i class="info-i" title="${tip}">i</i></b>
         <span title="${v.note || ''}">${v.note || ''}</span>
       </div>
       <span class="pill-tag ${cls} mono">${txt}</span>
@@ -4001,8 +4148,8 @@ function renderResult(res) {
   }
   const mBadge = $('#mobSigBadge');
   if (mBadge) {
-    mBadge.textContent = `${alignedCnt}/5`;
-    mBadge.classList.toggle('ready', setupReady);
+    mBadge.textContent = core.dir > 0 ? '▲ 2/2' : core.dir < 0 ? '▼ 2/2' : '1/2';
+    mBadge.className = 'mob-nav-badge mono' + (core.dir > 0 ? ' ready' : core.dir < 0 ? ' ready-s' : '');
   }
 
   alertCheck({ setupReady, isLong, cnt: alignedCnt, e, sl, tp, px, rr });
@@ -4872,7 +5019,7 @@ $('#runAiBtn').onclick = async () => {
 let BT_PREP = null; // Cache pré-calculé des indicateurs sur K_EXEC pour tester 10 variantes en < 20ms
 
 async function fetchExtendedHistory(sym, iv, totalBars = 5000, onProgress = null) {
-  const pages = Math.min(50, Math.max(1, Math.ceil(totalBars / 1000)));
+  const pages = Math.min(110, Math.max(1, Math.ceil(totalBars / 1000)));
   let chunks = [];
   let endTs = null;
   let loaded = 0;
@@ -4926,10 +5073,13 @@ function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
   // 2. SMA 200 (30m) continue sur 100% de l'historique
   const smaPts = buildSma200Series30m(k30, K).pts;
   let sPtr = 0;
+  const barMs = n > 1 ? K[1].t - K[0].t : 9e5;
   const smaAt = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
-    while (sPtr + 1 < smaPts.length && smaPts[sPtr + 1].t <= K[i].t) sPtr++;
-    if (smaPts[sPtr] && smaPts[sPtr].t <= K[i].t + 144e5) smaAt[i] = smaPts[sPtr].v;
+    // Seulement des bougies 30m déjà clôturées au moment de la décision (aucune donnée future)
+    const decT = K[i].t + barMs;
+    while (sPtr + 1 < smaPts.length && smaPts[sPtr + 1].t + 18e5 <= decT) sPtr++;
+    if (smaPts[sPtr] && smaPts[sPtr].t + 18e5 <= decT) smaAt[i] = smaPts[sPtr].v;
   }
 
   // 3. Daily Bias (TFO) par date Paris (j-1 vs j-2 clos)
@@ -5144,7 +5294,14 @@ function prepareBacktestData(K, k30, k1d, k15 = K_15M) {
     if (pl) pivLo[s] = 1;
   }
 
-  return { K, n, P, dt, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo };
+  // Décision prise entre 8h et 22h (Paris), du lundi au vendredi
+  const inHours = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const q = pp(K[i].t + dt), w = new Date(q.d + 'T12:00:00Z').getUTCDay();
+    inHours[i] = q.m >= 480 && q.m < 1320 && w !== 0 && w !== 6 ? 1 : 0;
+  }
+
+  return { K, n, P, dt, inHours, ATR, lVotes, sVotes, smaVote, oprVote, oprScen, isOprArr, pivHi, pivLo };
 }
 
 function simulateFvgBacktest(prep, cfg = {}) {
@@ -5159,10 +5316,13 @@ function simulateFvgBacktest(prep, cfg = {}) {
   const dirFilter = cfg.dirFilter || 'BOTH';
 
   const trades = [];
+  const lossByDay = new Map(); // pertes déjà subies, par jour de Paris
   let cooldownUntil = 85;
 
   for (let i = 85; i < n - 2; i++) {
     if (i < cooldownUntil) continue;
+    if (cfg.hours && !prep.inHours[i]) continue;
+    if (cfg.maxLoss2 && (lossByDay.get(P[i].d) || 0) >= 2) continue;
 
     const lC = lVotes[i], sC = sVotes[i];
     const bestScore = lC > sC ? lC : sC;
@@ -5288,10 +5448,12 @@ function simulateFvgBacktest(prep, cfg = {}) {
         if (wasNyOpr && (P[j].d !== P[i].d || P[j].m >= 1380)) break; // Reset OPR NY à 23h00
       }
       if (dir === 'LONG') {
-        if (K[j].l <= sl || K[j].h >= tp) { cooldownUntil = j + 1; break; }
+        if (K[j].l <= sl) { fillIdx = j; break; } // La bougie traverse l'entrée PUIS le SL : l'ordre est servi et perd
+        if (K[j].h >= tp) { cooldownUntil = j + 1; break; }
         if (K[j].l <= entry) { fillIdx = j; break; }
       } else {
-        if (K[j].h >= sl || K[j].l <= tp) { cooldownUntil = j + 1; break; }
+        if (K[j].h >= sl) { fillIdx = j; break; } // La bougie traverse l'entrée PUIS le SL : l'ordre est servi et perd
+        if (K[j].l <= tp) { cooldownUntil = j + 1; break; }
         if (K[j].h >= entry) { fillIdx = j; break; }
       }
     }
@@ -5337,56 +5499,11 @@ function simulateFvgBacktest(prep, cfg = {}) {
       dir, entryType: usedEntryType, oprTag, entry, sl, tp, rr, res, rMult,
       score: bestScore, isOpr: !!isOprArr[i], smaOk: (dir === 'LONG' && smaVote[i] === 1) || (dir === 'SHORT' && smaVote[i] === -1)
     });
+    if (res === 'LOSS') lossByDay.set(P[exitIdx].d, (lossByDay.get(P[exitIdx].d) || 0) + 1);
     cooldownUntil = exitIdx + 2;
   }
 
-  const closed = trades.filter(t => t.res !== 'OPEN');
-  const wins = closed.filter(t => t.res === 'WIN');
-  const losses = closed.filter(t => t.res === 'LOSS');
-  const bes = closed.filter(t => t.res === 'BE');
-  const decided = wins.length + losses.length;
-
-  const grossWinR = wins.reduce((s, t) => s + t.rMult, 0);
-  const grossLossR = losses.length;
-  const netR = grossWinR - grossLossR;
-  // Winrate sur trades décisifs (hors BE) et global
-  const winrate = decided > 0 ? (wins.length / decided) * 100 : 0;
-  const pf = grossLossR > 0 ? grossWinR / grossLossR : (grossWinR > 0 ? 99 : 0);
-  const expectancyR = closed.length ? netR / closed.length : 0;
-  const avgWinRr = wins.length ? wins.reduce((s, t) => s + t.rr, 0) / wins.length : 0;
-
-  let eq = 0, peak = 0, maxDdPct = 0; // en R (1R = risque d'un trade) : indépendant du capital
-  const eqCurve = [0];
-  closed.forEach(t => {
-    eq += t.rMult;
-    eqCurve.push(eq);
-    if (eq > peak) peak = eq;
-    const dd = peak - eq;
-    if (dd > maxDdPct) maxDdPct = dd;
-  });
-
-  const subCalc = pred => {
-    const sub = closed.filter(pred);
-    const w = sub.filter(t => t.res === 'WIN');
-    const l = sub.filter(t => t.res === 'LOSS');
-    const wr = (w.length + l.length) > 0 ? Math.round((w.length / (w.length + l.length)) * 100) : 0;
-    const sumR = sub.reduce((s, t) => s + t.rMult, 0);
-    return { count: sub.length, wr, sumR };
-  };
-
-  return {
-    fromDate: P[0].dm, toDate: P[n - 1].dm, bars: n,
-    trades, closedCount: closed.length, winCount: wins.length, lossCount: losses.length, beCount: bes.length,
-    openCount: trades.length - closed.length,
-    winrate, netR, netUsd: eq, pf, expectancyR, avgWinRr, maxDdPct,
-    eqCurve,
-    longStats: subCalc(t => t.dir === 'LONG'),
-    shortStats: subCalc(t => t.dir === 'SHORT'),
-    s4Stats: subCalc(t => t.score === 4),
-    s5Stats: subCalc(t => t.score === 5),
-    scenAStats: subCalc(t => t.oprTag === 'OPR-A'),
-    scenBStats: subCalc(t => t.oprTag === 'OPR-B')
-  };
+  return finalizeBacktest(trades, prep, cfg.cost == null ? btCost() : cfg.cost);
 }
 
 function renderStrategyRulesBar() {
@@ -5395,6 +5512,12 @@ function renderStrategyRulesBar() {
   const st = S.strat || DEFAULT_STRAT;
   bar.innerHTML = '';
 
+  const costPill = {
+    lbl: `💸 Frais ${f(btCost(), 3)} %`, on: btCost() > 0,
+    tip: 'Frais + glissement par ordre. 0,005 % : ton compte Lighter Standard avec glissement · 0,02 % : test sévère · 0 %',
+    click: () => { S.btCost = BT_COSTS[(BT_COSTS.indexOf(btCost()) + 1) % BT_COSTS.length]; }
+  };
+  const simple = btStrat() !== 'FVG';
   const es = st.entrySource || 'fvg';
   const esLbl = es === 'fvg' ? '🕳️ 1A FVG (Défaut)' : es === 'fvg_ote' ? '⚡ FVG + Opt.2 OTE' : '📐 Opt.2 OTE seule';
   const pills = [
@@ -5452,14 +5575,28 @@ function renderStrategyRulesBar() {
       on: st.dirFilter !== 'BOTH',
       tip: 'Filtrer le sens des trades autorisés',
       click: () => { st.dirFilter = st.dirFilter === 'BOTH' ? 'LONG' : st.dirFilter === 'LONG' ? 'SHORT' : 'BOTH'; }
+    },
+    {
+      lbl: st.hours ? '🕗 8h–22h semaine' : '🕗 24h/24, 7j/7', on: !!st.hours,
+      tip: 'Signaux pris seulement de 8h à 22h (Paris), du lundi au vendredi',
+      click: () => { st.hours = !st.hours; }
+    },
+    {
+      lbl: st.maxLoss2 ? '🛑 Stop à 2 pertes' : '🛑 Pertes illimitées', on: !!st.maxLoss2,
+      tip: 'Plus aucun trade après 2 pertes dans la journée',
+      click: () => { st.maxLoss2 = !st.maxLoss2; }
     }
   ];
+  const fixe = lbl => ({ lbl, locked: true, tip: 'Règle figée des versions A, B et C', click: null });
+  const c0 = BT_STRATS[btStrat()];
+  const shown = (simple ? ['📈 SMA200 30m + Jour Paris', c0.mult ? 'SL 2×ATR 15m' : 'SL 1 %', c0.mult ? 'TP 2R' : 'TP 1 %'].concat(c0.be ? ['🛡️ BE à +1,5R'] : [], ['🕗 8h–22h semaine', '🛑 Stop à 2 pertes', '🚪 Fermé à 22h']).map(fixe) : pills).concat(costPill);
 
-  pills.forEach(p => {
+  shown.forEach(p => {
     const sp = document.createElement('span');
     sp.className = 'r-pill' + (p.locked ? ' locked' : p.on ? ' on' : '');
     sp.textContent = p.lbl;
     sp.title = p.tip;
+    if (!p.click) { sp.style.cursor = 'default'; bar.append(sp); return; }
     sp.onclick = () => {
       p.click();
       S.strat = st; save();
@@ -5471,195 +5608,277 @@ function renderStrategyRulesBar() {
   });
 }
 
-function buildBacktestSuggestions(prep, curBt) {
-  const cur = Object.assign({}, S.strat || DEFAULT_STRAT);
-  const candidates = [];
+/* ---- FRAIS, FIABILITÉ ET STATISTIQUES COMMUNES À TOUTES LES STRATÉGIES ---- */
+const BT_STRATS = {
+  FVG: { nom: 'FVG 4/5', long: '🕳️ FVG ≥ 4/5 (ta stratégie)' },
+  A: { nom: 'A · 1 %/1 %', long: '🅰️ Biais simple · TP/SL 1 %', mult: 0, rr: 1, be: 0 },
+  B: { nom: 'B · ATR RR2', long: '🅱️ Biais simple · SL 2×ATR, RR 2', mult: 2, rr: 2, be: 0 },
+  C: { nom: 'C · ATR + BE', long: '🅲 Biais simple · SL 2×ATR, RR 2, BE à +1,5R', mult: 2, rr: 2, be: 1.5 }
+};
+const BT_COSTS = [0.005, 0.02, 0]; // % par ordre
+const btCost = () => (typeof S.btCost === 'number' ? S.btCost : 0.005);
+const btStrat = () => (BT_STRATS[S.btStrat] ? S.btStrat : 'FVG');
+const btSgn = v => (v >= 0 ? '+' : '');
+let BT_HIST = null;      // Historique long réservé au backtest (le graphique garde 30 000 bougies max)
+let BT_RUN_KEY = '', BT_SUG_TIMER = 0;
 
-  const tryVariant = (patch, title, explainFn) => {
-    const nextCfg = Object.assign({}, cur, patch);
-    // Ignore si identique
-    const same = Object.keys(patch).every(k => cur[k] === patch[k]);
-    if (same) return;
-    const sim = simulateFvgBacktest(prep, nextCfg);
-    if (!sim || sim.closedCount < 2) return;
-
-    const dNetR = sim.netR - curBt.netR;
-    const dWr = sim.winrate - curBt.winrate;
-    const dDd = curBt.maxDdPct - sim.maxDdPct; // positif = baisse du drawdown
-    const curPfCap = Math.min(10, curBt.pf), simPfCap = Math.min(10, sim.pf);
-    const dPf = simPfCap - curPfCap;
-
-    // Score composite : favorise +NetR, +Expectancy, +WR et réduction du Drawdown
-    const gainScore = dNetR * 1.35 + dWr * 0.14 + dPf * 2.2 + dDd * 0.8;
-    if (gainScore > 0.45 && (dNetR >= -0.2 || dWr >= 6 || dDd >= 1.2)) {
-      candidates.push({
-        patch, title, sim, dNetR, dWr, dDd, gainScore,
-        desc: explainFn(sim, dNetR, dWr, dDd)
-      });
-    }
-  };
-
-  if (!cur.beAt1R) {
-    tryVariant({ beAt1R: true }, 'Activer Break-Even à +1R', (sim, dR, dW, dDd) =>
-      `Transforme les retournements en 0R (${sim.beCount} BE) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b> · DD -${f(sim.maxDdPct, 1)} R`
-    );
+// Bougies utilisées par le backtest : historique long éventuel + bougies du graphique, sans la bougie en cours
+function getBacktestSeries() {
+  if (!K_EXEC || K_EXEC.length < 2) return null;
+  const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase(), iv = S.tf || '15m';
+  let K = K_EXEC;
+  if (BT_HIST && BT_HIST.sym === sym && BT_HIST.iv === iv && BT_HIST.K[0].t < K_EXEC[0].t) {
+    const t0 = K_EXEC[0].t, old = BT_HIST.K.filter(k => k.t < t0);
+    if (old.length && t0 - old[old.length - 1].t <= ivToMs(iv) * 1.5) K = old.concat(K_EXEC);
   }
-  if (!cur.reqSma) {
-    tryVariant({ reqSma: true }, 'Imposer SMA 200 (30m) alignée', (sim, dR, dW) =>
-      `Écarte les FVG à contre-tendance → Winrate <b>${Math.round(sim.winrate)}%</b> (${dW >= 0 ? '+' : ''}${Math.round(dW)} pts) · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
-    );
-  }
-  if (cur.minScore === 4) {
-    tryVariant({ minScore: 5 }, 'Passer en Ultra-Strict 5/5', (sim, dR, dW) =>
-      `Sélectionne l’élite (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  } else {
-    tryVariant({ minScore: 4 }, 'Revenir à Strict ≥ 4/5', (sim, dR) =>
-      `Plus d’opportunités FVG (${sim.closedCount} trades) → Gain net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  }
-  const curOprF = cur.oprFilter || 'ALL';
-  if (curOprF !== 'ACTIVE') {
-    tryVariant({ oprFilter: 'ACTIVE', oprOnly: true }, 'Exiger OPR London/NY validé (Scén. A+B)', (sim, dR, dW) =>
-      `Trade uniquement entre 10h–13h & 15h45–23h avec OPR validé → WR <b>${Math.round(sim.winrate)}%</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
-    );
-  }
-  if (curOprF !== 'SCEN_A') {
-    tryVariant({ oprFilter: 'SCEN_A', oprOnly: true }, 'Cibler OPR Scénario A (Breakout)', (sim, dR, dW) =>
-      `Cassures franches OPR London/NY (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  }
-  if (curOprF !== 'SCEN_B') {
-    tryVariant({ oprFilter: 'SCEN_B', oprOnly: true }, 'Cibler OPR Scénario B (Sweep + réintég.)', (sim, dR, dW) =>
-      `Chasses de liquidité OPR London/NY (${sim.closedCount} trades) → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b>`
-    );
-  }
-  if (curOprF !== 'ALL') {
-    tryVariant({ oprFilter: 'ALL', oprOnly: false }, 'Autoriser aussi les 4/5 hors OPR', (sim, dR) =>
-      `Ajoute les setups 4/4 hors OPR (${sim.closedCount} trades) → <b>${dR >= 0 ? '+' : ''}${f(dR, 1)}R</b>`
-    );
-  }
-  if (cur.minRr < 1.65) {
-    tryVariant({ minRr: 1.7 }, 'Exiger un Ratio RR ≥ 1.7', (sim, dR, dW) =>
-      `Ignore les FVG trop proches du sommet/creux → Espérance <b>${sim.expectancyR >= 0 ? '+' : ''}${f(sim.expectancyR, 2)}R/trade</b>`
-    );
-  }
-  if (cur.maxWait > 10) {
-    tryVariant({ maxWait: 10 }, 'Expiration FVG courte (10 bougies)', (sim, dR, dW) =>
-      `Annule les vieilles FVG essoufflées → WR <b>${Math.round(sim.winrate)}%</b> · DD -${f(sim.maxDdPct, 1)} R`
-    );
-  }
-  if (cur.dirFilter === 'BOTH') {
-    if (curBt.shortStats.sumR < -1.5 && curBt.longStats.sumR > 0) {
-      tryVariant({ dirFilter: 'LONG' }, 'Privilégier uniquement les LONG', (sim, dR) =>
-        `Les Shorts coûtent ${f(curBt.shortStats.sumR, 1)}R sur cette période → Long seul = <b>+${f(sim.netR, 1)}R</b>`
-      );
-    } else if (curBt.longStats.sumR < -1.5 && curBt.shortStats.sumR > 0) {
-      tryVariant({ dirFilter: 'SHORT' }, 'Privilégier uniquement les SHORT', (sim, dR) =>
-        `Les Longs coûtent ${f(curBt.longStats.sumR, 1)}R sur cette période → Short seul = <b>+${f(sim.netR, 1)}R</b>`
-      );
-    }
-  }
-  // Combo optimal (SMA200 + BE +1R + RR 1.5)
-  if (!cur.beAt1R || !cur.reqSma || cur.minRr < 1.5) {
-    tryVariant({ reqSma: true, beAt1R: true, minRr: 1.5 }, 'Pack Optimal (SMA200 + BE 1R + RR 1.5)', (sim, dR, dW) =>
-      `Combinaison haute précision → WR <b>${Math.round(sim.winrate)}%</b> · Net <b>${sim.netR >= 0 ? '+' : ''}${f(sim.netR, 1)}R</b> · PF <b>${f(Math.min(99, sim.pf), 2)}</b>`
-    );
-  }
-
-  candidates.sort((a, b) => b.gainScore - a.gainScore);
-  return candidates.slice(0, 3);
+  return K[K.length - 1].t + ivToMs(iv) > Date.now() ? K.slice(0, -1) : K;
 }
 
-function runAndRenderBacktest() {
-  if (!K_EXEC || K_EXEC.length < 110) return;
-  renderStrategyRulesBar();
+function finalizeBacktest(trades, prep, costPct) {
+  const { P, n } = prep, c = (costPct || 0) / 100;
+  trades.forEach(t => {
+    t.costR = 2 * c * t.entry / Math.max(1e-9, Math.abs(t.entry - t.sl));
+    t.rNet = t.rMult - t.costR;
+  });
+  const closed = trades.filter(t => t.res !== 'OPEN'), N = closed.length;
+  const wins = closed.filter(t => t.res === 'WIN'), losses = closed.filter(t => t.res === 'LOSS'), bes = closed.filter(t => t.res === 'BE');
+  const decided = wins.length + losses.length;
+  let up = 0, dn = 0, eq = 0, peak = 0, dd = 0, run = 0, maxRun = 0, sq = 0, grossR = 0, unitCost = 0;
+  const eqCurve = [0], segs = [0, 0, 0, 0];
+  closed.forEach(t => {
+    const r = t.rNet;
+    if (r > 0) up += r; else dn -= r;
+    eq += r; eqCurve.push(eq); peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq);
+    run = t.res === 'WIN' ? 0 : run + 1; maxRun = Math.max(maxRun, run);
+    segs[Math.min(3, Math.floor(t.fillIdx / n * 4))] += r;
+    grossR += t.rMult; unitCost += 2 * t.entry / Math.max(1e-9, Math.abs(t.entry - t.sl));
+  });
+  const mean = N ? eq / N : 0;
+  closed.forEach(t => { sq += (t.rNet - mean) ** 2; });
+  const se = N > 1 ? Math.sqrt(sq / (N - 1) / N) : 0;
+  const sub = pred => {
+    const s = closed.filter(pred), w = s.filter(t => t.res === 'WIN').length, l = s.filter(t => t.res === 'LOSS').length;
+    return { count: s.length, wr: w + l ? Math.round(w / (w + l) * 100) : 0, sumR: s.reduce((a, t) => a + t.rNet, 0) };
+  };
+  return {
+    fromDate: P[0].d.split('-').reverse().join('/'), toDate: P[n - 1].d.split('-').reverse().join('/'), bars: n,
+    trades, closedCount: N, winCount: wins.length, lossCount: losses.length, beCount: bes.length, openCount: trades.length - N,
+    winrate: decided ? wins.length / decided * 100 : 0, winAll: N ? wins.length / N * 100 : 0,
+    netR: eq, grossR, pf: dn > 0 ? up / dn : (up > 0 ? 99 : 0), expectancyR: mean,
+    avgWinRr: wins.length ? wins.reduce((s, t) => s + t.rMult, 0) / wins.length : 0,
+    maxDdPct: dd, eqCurve, segs, maxRun, t: se > 0 ? mean / se : 0, lo: mean - 1.96 * se, hi: mean + 1.96 * se,
+    beCost: unitCost > 0 ? grossR / unitCost * 100 : 0, // frais par ordre (%) qui annulent le gain
+    longStats: sub(t => t.dir === 'LONG'), shortStats: sub(t => t.dir === 'SHORT'),
+    s4Stats: sub(t => t.score === 4), s5Stats: sub(t => t.score === 5),
+    scenAStats: sub(t => t.oprTag === 'OPR-A'), scenBStats: sub(t => t.oprTag === 'OPR-B'),
+    exits: ['TP', 'SL', 'BE', '22h'].map(x => [x, closed.filter(t => t.exit === x).length])
+  };
+}
 
-  BT_PREP = prepareBacktestData(K_EXEC, K_30M, K_1D);
-  const bt = simulateFvgBacktest(BT_PREP, S.strat || DEFAULT_STRAT);
-  BT_RES = bt;
-  if (!bt) return;
+// Verdict prudent : un bon chiffre n'est jamais présenté comme une preuve
+function btVerdict(bt) {
+  const pos = bt.segs.filter(x => x > 0).length;
+  if (bt.closedCount < 150) return { lbl: 'Trop peu de trades', col: 'var(--warn)', txt: `${bt.closedCount} trades seulement : il en faut au moins 150 pour commencer à juger.` };
+  if (bt.netR <= 0) return { lbl: 'Perdant', col: 'var(--bad)', txt: 'Perdant une fois les frais comptés.' };
+  if (bt.lo > 0 && pos >= 3) return { lbl: 'Encourageant', col: 'var(--good)', txt: `Gain peu probable par simple hasard, et ${pos} périodes sur 4 sont positives. À confirmer sur des données nouvelles.` };
+  return { lbl: 'Non prouvé', col: 'var(--warn)', txt: `Le gain peut encore venir du hasard (${pos} périodes sur 4 positives).` };
+}
 
-  const tfLbl = S.tf || '15m';
-  const beNote = bt.beCount ? ` · ${bt.beCount} BE` : '';
-  $('#btPeriodLbl').innerHTML = `<b>${bt.fromDate} → ${bt.toDate}</b> (${f(bt.bars, 0)} bougies ${tfLbl}) · <b>${bt.closedCount}</b> trades FVG clos${beNote}`;
+/* ---- MOTEUR BIAIS SIMPLE (A / B / C) : SMA 200 30m + Jour de Paris, décisions à chaque clôture 15m ----
+   Entrée à l'ouverture suivante, 8h–22h Paris du lundi au vendredi, une position à la fois,
+   arrêt après 2 pertes dans la journée, tout fermé à 22h. SL vérifié avant TP ; BE actif dès la bougie suivante. */
+function prepareSimpleData(K, P, dt) {
+  const n = K.length, sig = new Int8Array(n), atrPct = new Float64Array(n);
+  const c30 = []; let sum = 0, day = '', open = null, h = -Infinity, l = Infinity, cnt = 0, pc = null, atr = null, n15 = 0;
+  const per = Math.round(9e5 / dt);
+  for (let i = 0; i < n; i++) {
+    const k = K[i], end = k.t + dt;
+    if (P[i].d !== day) { day = P[i].d; open = k.o; }
+    h = Math.max(h, k.h); l = Math.min(l, k.l); cnt++;
+    if (end % 18e5 === 0) { c30.push(k.c); sum += k.c; if (c30.length > 200) sum -= c30[c30.length - 201]; }
+    if (end % 9e5 === 0) {
+      const tr = pc == null ? h - l : Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+      atr = atr == null ? tr : atr + (tr - atr) / 14; n15++;
+      if (c30.length >= 200 && cnt === per && n15 > 60) {
+        const m = sum / 200;
+        sig[i] = k.c >= m && k.c >= open ? 1 : k.c < m && k.c < open ? -1 : 0;
+        atrPct[i] = atr / k.c;
+      }
+      pc = k.c; h = -Infinity; l = Infinity; cnt = 0;
+    }
+  }
+  return { sig, atrPct };
+}
 
-  $('#btWinrate').textContent = (bt.winCount + bt.lossCount) ? `${Math.round(bt.winrate)} %` : '—';
-  $('#btWinrate').style.color = bt.winrate >= 50 ? 'var(--good)' : bt.winrate >= 38 ? 'var(--warn)' : 'var(--bad)';
-  $('#btWinSub').textContent = `${bt.winCount}G / ${bt.lossCount}P${bt.beCount ? ' / ' + bt.beCount + 'BE' : ''}`;
+function simulateSimpleBacktest(prep, id, costPct) {
+  const cfg = BT_STRATS[id], { K, P, n, dt } = prep;
+  if (!prep || dt > 9e5) return null;
+  if (!prep.simple) prep.simple = prepareSimpleData(K, P, dt);
+  const { sig, atrPct } = prep.simple, trades = [];
+  let day = '', lossDay = 0, tr = null, stop = 0, be = false;
+  const wk = d => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };
+  let isWe = false;
+  for (let j = 1; j < n; j++) {
+    const k = K[j], p = P[j];
+    if (p.d !== day) { day = p.d; lossDay = 0; isWe = wk(day); }
+    const closed = p.m >= 1320 || isWe;
+    if (!tr) {
+      const s = sig[j - 1];
+      if (!s || closed || p.m < 480 || lossDay >= 2 || k.t !== K[j - 1].t + dt) continue;
+      const D = cfg.mult ? Math.max(0.0015, cfg.mult * atrPct[j - 1]) : 0.01;
+      tr = { sigIdx: j - 1, fillIdx: j, tFill: k.t, dir: s > 0 ? 'LONG' : 'SHORT', s, D, entryType: id, tag: `Biais ${id}`, oprTag: '', entry: k.o, sl: k.o * (1 - s * D), tp: k.o * (1 + s * D * cfg.rr), rr: cfg.rr, res: 'OPEN', rMult: 0, exitIdx: n - 1 };
+      stop = -1; be = false;
+    }
+    const R = v => tr.s * (v / tr.entry - 1) / tr.D;
+    const lo = R(tr.s > 0 ? k.l : k.h), hi = R(tr.s > 0 ? k.h : k.l), op = R(k.o);
+    let x = null;
+    if (closed) { x = op; tr.exit = '22h'; }
+    else if (lo <= stop) { x = Math.min(stop, op); tr.exit = be ? 'BE' : 'SL'; }
+    else if (hi >= cfg.rr) { x = cfg.rr; tr.exit = 'TP'; }
+    if (x != null) {
+      tr.rMult = x; tr.exitIdx = j; tr.res = x > 0.1 ? 'WIN' : x < -0.1 ? 'LOSS' : 'BE';
+      if (tr.res === 'LOSS') lossDay++;
+      trades.push(tr); tr = null; continue;
+    }
+    if (cfg.be && !be && hi >= cfg.be) { be = true; stop = 0; }
+  }
+  if (tr) { trades.push(tr); }
+  return finalizeBacktest(trades, prep, costPct);
+}
 
-  const sgn = bt.netR >= 0 ? '+' : '';
-  $('#btNetPnl').textContent = bt.closedCount ? `${sgn}${f(bt.netR, 1)} R` : '—';
-  $('#btNetPnl').style.color = bt.netR >= 0 ? 'var(--good)' : 'var(--bad)';
-  $('#btNetR').textContent = `${bt.closedCount} trades clos`;
+function runBtStrategy(prep, id) {
+  return id === 'FVG' ? simulateFvgBacktest(prep, S.strat || DEFAULT_STRAT) : simulateSimpleBacktest(prep, id, btCost());
+}
 
-  $('#btPf').textContent = bt.closedCount ? (bt.pf >= 90 ? '∞' : f(bt.pf, 2)) : '—';
-  $('#btPf').style.color = bt.pf >= 1.5 ? 'var(--good)' : bt.pf >= 1.05 ? 'var(--warn)' : 'var(--bad)';
-  $('#btExp').textContent = `Esp. ${bt.expectancyR >= 0 ? '+' : ''}${f(bt.expectancyR, 2)} R/trade`;
+/* ---- SUGGESTIONS : une variante n'est retenue que si elle fait mieux dans CHAQUE moitié de l'historique ---- */
+function buildBacktestSuggestions(prep, curBt) {
+  const cur = Object.assign({}, DEFAULT_STRAT, S.strat || {}), out = [];
+  const half = bt => {
+    const a = [], b = [];
+    bt.trades.forEach(t => { if (t.res !== 'OPEN') (t.fillIdx < prep.n / 2 ? a : b).push(t.rNet); });
+    return [a, b].map(x => ({ n: x.length, m: x.length ? x.reduce((s, v) => s + v, 0) / x.length : 0, tot: x.reduce((s, v) => s + v, 0) }));
+  };
+  const V = [
+    [{ hours: !cur.hours }, cur.hours ? 'Trader aussi la nuit et le week-end' : 'Trader de 8h à 22h en semaine'],
+    [{ maxLoss2: !cur.maxLoss2 }, cur.maxLoss2 ? 'Enlever l’arrêt après 2 pertes' : 'Arrêter après 2 pertes par jour'],
+    [{ reqSma: !cur.reqSma }, cur.reqSma ? 'SMA 200 non obligatoire' : 'SMA 200 obligatoire'],
+    [{ beAt1R: !cur.beAt1R }, cur.beAt1R ? 'Sans Break-Even' : 'Break-Even à +1R'],
+    [{ minScore: cur.minScore === 5 ? 4 : 5 }, cur.minScore === 5 ? 'Score ≥ 4/5' : 'Score 5/5 seulement'],
+    ...[1.2, 1.4, 1.7].map(v => [{ minRr: v }, `RR ≥ ${f(v, 1)}`]),
+    ...[10, 16, 24].map(v => [{ maxWait: v }, `Expiration ${v} bougies`]),
+    ...[['fvg', 'FVG seule'], ['fvg_ote', 'FVG + OTE'], ['ote', 'OTE seule']].map(([v, l]) => [{ entrySource: v }, l]),
+    ...[['ALL', 'OPR libre'], ['ACTIVE', 'OPR obligatoire'], ['SCEN_A', 'OPR scénario A seul'], ['SCEN_B', 'OPR scénario B seul']].map(([v, l]) => [{ oprFilter: v, oprOnly: v !== 'ALL' }, l]),
+    ...[['BOTH', 'Long et Short'], ['LONG', 'Long seul'], ['SHORT', 'Short seul']].map(([v, l]) => [{ dirFilter: v }, l])
+  ].filter(([p]) => !Object.keys(p).every(k => p[k] === cur[k]));
+  const h0 = half(curBt);
+  V.forEach(([patch, title]) => {
+    const sim = simulateFvgBacktest(prep, Object.assign({}, cur, patch)); if (!sim) return;
+    const h1 = half(sim);
+    if (h1.every((x, i) => x.n >= 30 && x.m > h0[i].m && x.tot > h0[i].tot)) out.push({ patch, title, sim, h1, g: Math.min(h1[0].tot - h0[0].tot, h1[1].tot - h0[1].tot) });
+  });
+  out.sort((a, b) => b.g - a.g);
+  return { list: out.slice(0, 3), tested: V.length };
+}
 
-  $('#btDd').textContent = bt.closedCount ? `-${f(bt.maxDdPct, 1)} R` : '0 R';
-  $('#btAvgRr').textContent = `RR gagnant moy 1:${f(bt.avgWinRr, 2)}`;
-
-  // Sous-statistiques Long/Short & 4/5 vs 5/5
-  const fmtS = (lbl, st) => `${lbl}: ${st.count}tr (${st.wr}% · ${st.sumR >= 0 ? '+' : ''}${f(st.sumR, 1)}R)`;
-  $('#btLsStats').innerHTML = `${fmtS('L', bt.longStats)}<br>${fmtS('S', bt.shortStats)}`;
-  $('#btScoreStats').innerHTML = `${fmtS('4/5', bt.s4Stats)} · ${fmtS('5/5', bt.s5Stats)}<br><span style="color:#fb923c">${fmtS('OPR A', bt.scenAStats)}</span><br><span style="color:#818cf8">${fmtS('OPR B', bt.scenBStats)}</span>`;
-
-  // Encart Suggestions d'optimisation
-  const sugBox = $('#btSuggestList'), sugTag = $('#btSugTag');
-  const sugs = buildBacktestSuggestions(BT_PREP, bt);
-  sugBox.innerHTML = '';
-  if (bt.bars < 2500) {
-    const tipHist = document.createElement('div');
-    tipHist.className = 'bt-sug-item';
-    tipHist.innerHTML = `
-      <div><b>📥 Étendre l'échantillon à 5 000+ bougies</b><br><span style="color:var(--mut)">Plus d'historique stabilise le Winrate et fiabilise l'optimisation FVG.</span></div>
-      <button type="button" class="sec sm mono">5000b</button>
-    `;
-    tipHist.querySelector('button').onclick = () => {
-      $('#btHistDepthSel').value = '5000';
-      $('#btLoadHistBtn').click();
+function renderBtSuggestions(prep, bt) {
+  const box = $('#btSuggestList'), tag = $('#btSugTag'); box.innerHTML = '';
+  const note = h => { const d = document.createElement('div'); d.style.cssText = 'font-size:10.5px;color:var(--mut);padding:2px;line-height:1.4'; d.innerHTML = h; box.append(d); };
+  if (btStrat() !== 'FVG') { tag.textContent = 'Règles figées'; tag.style.color = 'var(--mut)'; note('Les versions A, B et C sont suivies avec des règles figées depuis le 24/12/2026 : pas de réglage ici, pour ne pas les adapter au passé.'); return; }
+  if (bt.closedCount < 60) { tag.textContent = 'Peu de trades'; tag.style.color = 'var(--warn)'; note(`${bt.closedCount} trades : charge plus d’historique avant de comparer des réglages.`); return; }
+  const { list, tested } = buildBacktestSuggestions(prep, bt);
+  tag.textContent = list.length ? `${list.length} piste${list.length > 1 ? 's' : ''} / ${tested}` : `0 / ${tested}`;
+  tag.style.color = list.length ? 'var(--ac)' : 'var(--mut)';
+  list.forEach(sg => {
+    const it = document.createElement('div'); it.className = 'bt-sug-item';
+    it.innerHTML = `<div><b>${sg.title}</b><br><span style="color:var(--mut)">1re moitié ${btSgn(sg.h1[0].tot)}${f(sg.h1[0].tot, 1)}R · 2e moitié ${btSgn(sg.h1[1].tot)}${f(sg.h1[1].tot, 1)}R · DD ${f(sg.sim.maxDdPct, 1)}R</span></div><button type="button" class="sm mono">Tester</button>`;
+    it.querySelector('button').onclick = () => {
+      S.strat = Object.assign({}, S.strat || DEFAULT_STRAT, sg.patch); save(); BT_FOCUS = null;
+      if (K_EXEC) renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
+      runAndRenderBacktest(); toast(`Réglage testé : ${sg.title}`);
     };
-    sugBox.append(tipHist);
+    box.append(it);
+  });
+  note(list.length ? `Mieux que tes réglages dans <b>chaque moitié</b> de l’historique. Avec ${tested} variantes essayées, l’une peut encore gagner par chance : vérifie sur une autre période.` : `Aucune des ${tested} variantes ne fait mieux dans <b>les deux moitiés</b> de l’historique. Cela ne prouve pas que tes réglages sont les meilleurs.`);
+}
+
+function renderBtCompare(prep) {
+  const cur = btStrat(), box = $('#btCompare');
+  const rows = Object.keys(BT_STRATS).map(id => {
+    const b = runBtStrategy(prep, id);
+    if (!b) return `<tr><td>${BT_STRATS[id].nom}</td><td colspan="4" style="color:var(--mut)">passe en 5m ou 15m</td></tr>`;
+    const pos = b.segs.filter(x => x > 0).length;
+    return `<tr data-bts="${id}" class="${id === cur ? 'on' : ''}"><td>${BT_STRATS[id].nom}</td><td>${b.closedCount}</td><td style="color:${b.netR > 0 ? 'var(--good)' : 'var(--bad)'}">${btSgn(b.netR)}${f(b.netR, 1)}</td><td>−${f(b.maxDdPct, 1)}</td><td>${pos}/4</td></tr>`;
+  }).join('');
+  box.innerHTML = `<table class="bt-tbl mono"><thead><tr><th>Stratégie</th><th>Trades</th><th>Net R</th><th>DD R</th><th>Pér. +</th></tr></thead><tbody>${rows}</tbody></table>`;
+  box.querySelectorAll('[data-bts]').forEach(r => r.onclick = () => setBtStrat(r.getAttribute('data-bts')));
+}
+
+function setBtStrat(id) {
+  S.btStrat = id; save(); BT_FOCUS = null; $('#btClearFocusBtn').style.display = 'none';
+  $('#btStratSel').value = id; runAndRenderBacktest();
+}
+
+function runAndRenderBacktest(force) {
+  if (!K_EXEC || K_EXEC.length < 110) return;
+  if ($('#paneBacktest').style.display === 'none') return; // Calcul seulement quand l'écran est ouvert
+  const K = getBacktestSeries(); if (!K || K.length < 110) return;
+  const id = btStrat();
+  const dataKey = [($('#ksym').value || '').toUpperCase(), S.tf, K.length, K[0].t, K[K.length - 1].t, K_1D ? K_1D.length : 0].join('|');
+  const key = [dataKey, id, btCost(), S.risk, JSON.stringify(S.strat), BT_FOCUS ? BT_FOCUS.tFill : 0].join('|');
+  if (!force && key === BT_RUN_KEY) return;
+  BT_RUN_KEY = key;
+  $('#btStratSel').value = id;
+  renderStrategyRulesBar();
+  if (!BT_PREP || BT_PREP.dataKey !== dataKey) { BT_PREP = prepareBacktestData(K, K_30M, K_1D); if (BT_PREP) BT_PREP.dataKey = dataKey; }
+  const bt = BT_PREP && runBtStrategy(BT_PREP, id);
+  BT_RES = bt;
+  if (!bt) {
+    $('#btPeriodLbl').textContent = 'Les versions A, B et C se testent en 5m ou 15m : change l’unité de temps en haut.';
+    ['#btWinrate', '#btNetPnl', '#btPf', '#btDd', '#btVerdict'].forEach(s => { $(s).textContent = '—'; $(s).style.color = 'var(--mut)'; });
+    ['#btWinSub', '#btNetR', '#btExp', '#btAvgRr', '#btVerdictTxt', '#btSegs', '#btSuggestList', '#btSugTag', '#btLsStats', '#btScoreStats', '#btEquitySvg', '#btTradesList'].forEach(s => { $(s).innerHTML = ''; });
+    renderBtCompare(BT_PREP); return;
   }
-  if (sugs.length) {
-    sugTag.textContent = `${sugs.length} piste${sugs.length > 1 ? 's' : ''}`;
-    sugTag.style.color = 'var(--good)';
-    sugs.forEach(sg => {
-      const item = document.createElement('div');
-      item.className = 'bt-sug-item';
-      item.innerHTML = `
-        <div><b>✨ ${sg.title}</b><br><span style="color:var(--mut)">${sg.desc}</span></div>
-        <button type="button" class="sm mono">Appliquer</button>
-      `;
-      item.querySelector('button').onclick = () => {
-        S.strat = Object.assign({}, S.strat || DEFAULT_STRAT, sg.patch);
-        save();
-        if (K_EXEC) renderResult(buildLocalAnalysis(K_EXEC, K_30M, K_1D));
-        runAndRenderBacktest();
-        toast(`Réglage appliqué : ${sg.title} ✅`);
-      };
-      sugBox.append(item);
-    });
-  } else if (bt.closedCount >= 2) {
-    sugTag.textContent = 'Optimum ✓';
-    sugTag.style.color = 'var(--good)';
-    const okDiv = document.createElement('div');
-    okDiv.style.cssText = 'font-size:10.5px;color:var(--good);padding:3px 2px';
-    okDiv.innerHTML = `✅ <b>Paramètres actuels optimaux</b> sur ces ${f(bt.bars, 0)} bougies (aucune variante testée ne fait mieux).`;
-    sugBox.append(okDiv);
-  } else {
-    sugTag.textContent = 'Peu de trades';
-    const lowDiv = document.createElement('div');
-    lowDiv.style.cssText = 'font-size:10.5px;color:var(--mut);padding:3px 2px';
-    lowDiv.innerHTML = `ℹ️ Filtres très sélectifs (${bt.closedCount} trade) : charge <b>5 000 à 20 000 bougies</b> en haut pour obtenir un vrai bilan statistique.`;
-    sugBox.append(lowDiv);
-  }
+  const days = Math.round((K[K.length - 1].t - K[0].t) / 864e5);
+  $('#btPeriodLbl').innerHTML = `<b>${bt.fromDate} → ${bt.toDate}</b> (${f(days, 0)} jours, ${f(bt.bars, 0)} bougies ${S.tf || '15m'}) · <b>${bt.closedCount}</b> trades clos · frais ${f(btCost(), 3)} % par ordre`;
+
+  $('#btWinrate').textContent = bt.closedCount ? `${Math.round(bt.winrate)} %` : '—';
+  $('#btWinrate').style.color = 'var(--tx)';
+  $('#btWinSub').textContent = `${bt.winCount}G / ${bt.lossCount}P / ${bt.beCount}BE · ${Math.round(bt.winAll)} % avec BE`;
+  const rk = (+S.risk > 0 ? +S.risk : 0.5) / 100;
+  const cap = bt.trades.reduce((e, t) => t.res === 'OPEN' ? e : e * Math.max(0, 1 + rk * t.rNet), 1);
+  $('#btNetPnl').textContent = bt.closedCount ? `${btSgn(bt.netR)}${f(bt.netR, 1)} R` : '—';
+  $('#btNetPnl').style.color = bt.netR > 0 ? 'var(--good)' : 'var(--bad)';
+  $('#btNetR').textContent = `${btSgn(cap - 1)}${f((cap - 1) * 100, 1)} % à ${f(rk * 100, 2)} %/trade · brut ${btSgn(bt.grossR)}${f(bt.grossR, 1)} R`;
+  $('#btPf').textContent = bt.closedCount ? (bt.pf >= 90 ? '∞' : f(bt.pf, 2)) : '—';
+  $('#btPf').style.color = bt.pf > 1 ? 'var(--good)' : 'var(--bad)';
+  $('#btExp').textContent = `Moy. ${btSgn(bt.expectancyR)}${f(bt.expectancyR, 3)} R/trade`;
+  $('#btDd').textContent = bt.closedCount ? `−${f(bt.maxDdPct, 1)} R` : '0 R';
+  $('#btDd').style.color = 'var(--bad)';
+  $('#btAvgRr').textContent = `${bt.maxRun} trades max sans gain · gain moy. ${f(bt.avgWinRr, 2)} R`;
+
+  const v = btVerdict(bt);
+  $('#btVerdict').textContent = bt.closedCount ? v.lbl : '—'; $('#btVerdict').style.color = v.col;
+  $('#btVerdictTxt').innerHTML = bt.closedCount ? `${v.txt}<br>Gain moyen réel probable : entre <b>${btSgn(bt.lo)}${f(bt.lo, 2)}R</b> et <b>${btSgn(bt.hi)}${f(bt.hi, 2)}R</b> par trade.<br>${bt.grossR > 0 ? `Gain annulé à partir de <b>${f(bt.beCost, 3)} %</b> de frais par ordre.` : 'Perdant même sans frais.'}` : '';
+  $('#btSegs').innerHTML = bt.segs.map((x, i) => `<div><span>Période ${i + 1}</span><b style="color:${x > 0 ? 'var(--good)' : 'var(--bad)'}">${btSgn(x)}${f(x, 1)}R</b></div>`).join('');
+
+  const fmtS = (lbl, st) => `${lbl}: ${st.count}tr (${st.wr}% · ${btSgn(st.sumR)}${f(st.sumR, 1)}R)`;
+  $('#btLsStats').innerHTML = `${fmtS('L', bt.longStats)}<br>${fmtS('S', bt.shortStats)}`;
+  $('#btScoreHead').textContent = id === 'FVG' ? '🎯 Score & OPR' : '🚪 Sorties';
+  $('#btScoreStats').innerHTML = id === 'FVG'
+    ? `${fmtS('4/5', bt.s4Stats)}<br>${fmtS('5/5', bt.s5Stats)}<br><span style="color:#fb923c">${fmtS('OPR A', bt.scenAStats)}</span><br><span style="color:#818cf8">${fmtS('OPR B', bt.scenBStats)}</span>`
+    : bt.exits.filter(x => x[1]).map(x => `${x[0]} : ${x[1]}`).join('<br>');
+
+  // Calculs secondaires différés : l'écran s'affiche tout de suite, même sur un long historique
+  clearTimeout(BT_SUG_TIMER);
+  $('#btSuggestList').innerHTML = '<div style="font-size:10.5px;color:var(--mut)">Comparaison des réglages en cours…</div>';
+  const prepNow = BT_PREP;
+  BT_SUG_TIMER = setTimeout(() => { if (BT_RES !== bt) return; renderBtCompare(prepNow); setTimeout(() => { if (BT_RES === bt) renderBtSuggestions(prepNow, bt); }, 20); }, 30);
 
   // Courbe d'équité SVG
   const eqBox = $('#btEquitySvg');
   const eq = bt.eqCurve;
   if (eq.length > 1) {
+    const step = Math.max(1, Math.ceil(eq.length / 400));
     const W = 340, H = 60;
     const mn = Math.min(...eq), mx = Math.max(...eq);
     const pad = Math.max(1, (mx - mn) * 0.12);
@@ -5667,7 +5886,7 @@ function runAndRenderBacktest() {
     const xOf = idx => ((idx / (eq.length - 1)) * (W - 8) + 4).toFixed(1);
     const yOf = val => (H - ((val - lo) / (hi - lo)) * (H - 8) - 4).toFixed(1);
     const yStart = yOf(0);
-    const pts = eq.map((v, idx) => `${xOf(idx)},${yOf(v)}`).join(' ');
+    const pts = eq.map((v, idx) => idx % step && idx !== eq.length - 1 ? '' : `${xOf(idx)},${yOf(v)}`).filter(Boolean).join(' ');
     const lineCol = eq[eq.length - 1] >= 0 ? 'var(--good)' : 'var(--bad)';
     eqBox.innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;display:block">
@@ -5683,31 +5902,36 @@ function runAndRenderBacktest() {
   const list = $('#btTradesList');
   list.innerHTML = '';
   if (!bt.trades.length) {
-    list.innerHTML = '<div style="color:var(--mut);text-align:center;padding:14px 6px">Aucun setup FVG ≥ 4/5 exécuté sur cette fenêtre. Clique sur « 📥 Charger » (5 000+ bougies).</div>';
+    list.innerHTML = '<div style="color:var(--mut);text-align:center;padding:14px 6px">Aucun trade sur cette fenêtre. Charge plus d’historique avec « 📥 Charger ».</div>';
     return;
   }
   bt.trades.slice().reverse().slice(0, 80).forEach(t => {
     const row = document.createElement('div');
-    const isFocused = BT_FOCUS && BT_FOCUS.fillIdx === t.fillIdx;
+    const isFocused = BT_FOCUS && BT_FOCUS.tFill === t.tFill;
     row.className = 'bt-item' + (isFocused ? ' on' : '');
     const pt = pp(t.tFill);
     const resHtml = t.res === 'WIN'
-      ? `<b style="color:var(--good)">+${f(t.rMult, 2)}R ✅</b>`
+      ? `<b style="color:var(--good)">+${f(t.rNet, 2)}R ✅</b>`
       : t.res === 'BE'
-      ? `<b style="color:var(--tx-dim)">0.00R (BE) ➖</b>`
+      ? `<b style="color:var(--tx-dim)">${f(t.rNet, 2)}R (BE) ➖</b>`
       : t.res === 'LOSS'
-      ? `<b style="color:var(--bad)">-1.00R ❌</b>`
+      ? `<b style="color:var(--bad)">${f(t.rNet, 2)}R ❌</b>`
       : `<b style="color:var(--cyan)">En cours</b>`;
     row.innerHTML = `
       <div>
         <span style="color:${t.dir === 'LONG' ? 'var(--good)' : 'var(--bad)'};font-weight:800">${t.dir}</span>
-        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.entryType} ${t.score}/5${t.oprTag ? ' · ' + t.oprTag : ''}]</span>
+        <span style="color:${t.entryType === 'OTE' ? 'var(--ote)' : 'var(--ac)'};font-weight:700">[${t.tag || `${t.entryType} ${t.score}/5`}${t.oprTag ? ' · ' + t.oprTag : ''}${t.exit ? ' · ' + t.exit : ''}]</span>
         <span style="color:var(--mut)">${pt.dm} ${pt.hm}</span>
         <div style="color:var(--tx-dim);font-size:9.8px">@ ${f(t.entry, 0)} $ · SL ${f(t.sl, 0)} · TP ${f(t.tp, 0)}</div>
       </div>
       <div style="text-align:right">${resHtml}</div>
     `;
     row.onclick = () => {
+      // Retrouve le trade sur le graphique par sa date (l'historique du backtest peut être plus long)
+      const at = ts => { let a = 0, b = K_EXEC.length - 1; while (a <= b) { const m = (a + b) >> 1; if (K_EXEC[m].t === ts) return m; if (K_EXEC[m].t < ts) a = m + 1; else b = m - 1; } return -1; };
+      const shift = at(t.tFill) - t.fillIdx;
+      if (at(t.tFill) < 0 || t.sigIdx + shift < 0) { toast('Trade plus ancien que le graphique (30 000 bougies max)'); return; }
+      t = Object.assign({}, t, { sigIdx: t.sigIdx + shift, fillIdx: t.fillIdx + shift, exitIdx: t.exitIdx + shift });
       BT_FOCUS = t;
       $('#btClearFocusBtn').style.display = 'inline-flex';
       const spanBars = Math.max(70, Math.min(180, (t.exitIdx - t.sigIdx) * 3));
@@ -5723,7 +5947,7 @@ function runAndRenderBacktest() {
         else switchTabletPortraitView('desk');
       }
       requestDraw();
-      toast(`Graphique centré sur le trade ${t.entryType} ${t.dir} (${t.score}/5) du ${pt.dm} ${pt.hm} 🔍`);
+      toast(`Graphique centré sur le trade ${t.dir} du ${pt.dm} ${pt.hm} 🔍`);
     };
     list.append(row);
   });
@@ -5754,6 +5978,8 @@ $('#btResetRulesBtn').onclick = () => {
   toast('Paramètres FVG Strict 4/5 par défaut restaurés ↺');
 };
 
+$('#btStratSel').onchange = () => setBtStrat($('#btStratSel').value);
+
 $('#btClearFocusBtn').onclick = () => {
   BT_FOCUS = null;
   $('#btClearFocusBtn').style.display = 'none';
@@ -5771,6 +5997,17 @@ $('#btLoadHistBtn').onclick = async () => {
     const sym = ($('#ksym').value || 'BTCUSDT').trim().toUpperCase();
     const iv = S.tf || '15m';
     // Calcule combien de bougies 30m sont utiles si iv = 1h ou 4h (pour 5m/15m, buildSma200Series30m ré-échantillonne automatiquement K_EXEC !)
+    if (targetBars > 30000) { // Historique long : réservé au backtest, le graphique ne change pas
+      const ext = await fetchExtendedHistory(sym, iv, targetBars, (done, tot) => { btn.textContent = `⏳ ${Math.min(99, Math.round((done / tot) * 100))}%`; });
+      if (ext && ext.length > K_EXEC.length && iv === (S.tf || '15m')) {
+        BT_HIST = { sym, iv, K: ext }; BT_FOCUS = null; $('#btClearFocusBtn').style.display = 'none';
+        runAndRenderBacktest(true);
+        btn.textContent = `${f(ext.length, 0)}b ✓`;
+        toast(ext.length < targetBars * 0.98 ? `Seulement ${f(ext.length, 0)} bougies reçues de Binance` : `${f(ext.length, 0)} bougies ${iv} backtestées ✅`);
+      } else { btn.textContent = '📥 Charger'; toast('Historique long indisponible'); }
+      return;
+    }
+    BT_HIST = null;
     const ivMin = iv === '5m' ? 5 : iv === '15m' ? 15 : iv === '30m' ? 30 : iv === '1h' ? 60 : 240;
     const need30m = iv === '30m' ? 0 : (ivMin <= 15 ? 1000 : Math.min(15000, Math.ceil((targetBars * ivMin) / 30) + 250));
     const need15m = ivMin <= 15 ? 0 : Math.min(12000, Math.ceil((targetBars * ivMin) / 15));
