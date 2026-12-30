@@ -602,7 +602,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .core-info > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 11px; }
 .core-info > div + div { border-top: 1px solid var(--bd); }
 .core-info span { color: var(--mut); flex: none; } .core-info b { text-align: right; }
-.core-info:empty, #biasChg:empty { display: none; }
+.core-info:empty { display: none; }
+#biasBanner {
+  position: fixed; z-index: 99999; left: 10px; right: 10px; top: calc(var(--safe-t) + 10px); max-width: 520px; margin: 0 auto;
+  display: none; padding: 13px 14px; border-radius: 14px; color: #fff; background: #4b5563; box-shadow: 0 10px 34px rgba(0,0,0,.45); cursor: pointer;
+}
+#biasBanner.on { display: block; animation: bbIn .25s ease; }
+#biasBanner.long { background: #047857; } #biasBanner.short { background: #be123c; } #biasBanner.pre { background: #92400e; }
+#biasBanner b { display: block; font-size: 17px; line-height: 1.25; } #biasBanner span { display: block; font-size: 12.5px; line-height: 1.4; margin-top: 3px; }
+#biasBanner i { display: block; font-style: normal; font-size: 11px; margin-top: 6px; opacity: .85; }
+@keyframes bbIn { from { transform: translateY(-20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ba-card { flex: none; border: 1px solid var(--bd); border-radius: 10px; background: var(--panel-alt); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ba-row { display: flex; gap: 8px; } .ba-row button { flex: 1; min-height: 38px; }
+.ba-card label { display: flex; align-items: center; gap: 8px; font-size: 12px; min-height: 28px; cursor: pointer; }
+.ba-card label input { width: 18px; height: 18px; flex: none; margin: 0; }
+.ba-note { font-size: 11px; line-height: 1.4; color: var(--tx-dim); }
+.ba-log { display: flex; flex-direction: column; font-size: 11.5px; } .ba-log div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid var(--bd); }
 .ctx-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; flex: none; }
 #ctxScore { font-size: 10.5px; font-weight: 700; color: var(--tx-dim); }
 .votes-list.ctx { flex: none; overflow: visible; padding-right: 0; }
@@ -1343,7 +1358,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
           <div class="core-grid" id="coreCards"></div>
           <div class="core-info mono" id="coreInfo"></div>
-          <div class="rule-note" id="biasChg" style="margin:0"></div>
+          <div class="ba-card" id="biasAlertCard">
+            <span class="micro-lbl">Alertes de changement de biais</span>
+            <div class="ba-row">
+              <button type="button" class="sec sm mono" id="notifBtnBias">🔔 Alertes : …</button>
+              <button type="button" class="sec sm mono" id="biasTestBtn">▶ Tester</button>
+            </div>
+            <label><input type="checkbox" id="biasPreChk"> Me prévenir aussi avant la clôture 15m</label>
+            <label><input type="checkbox" id="biasWakeChk"> Garder l'écran allumé</label>
+            <div class="ba-note" id="biasAlertNote"></div>
+            <div class="ba-log mono" id="biasLog"></div>
+          </div>
 
           <!-- CONTEXTE : les 3 autres votes, utiles au score de la stratégie FVG -->
           <div class="ctx-head">
@@ -1613,6 +1638,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 </div>
 
 <div id="toast"></div>
+<div id="biasBanner" role="alert"></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -3867,32 +3893,114 @@ function notifOnce(key, title, body, cooldownMs = 30 * 60 * 1000, quiet = false)
   tqNotify(title, body, key, quiet);
 }
 function renderNotifBtn() {
-  const on = !!S.notif && ('Notification' in window) && Notification.permission === 'granted';
-  ['notifBtn', 'notifBtnMob'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = on ? '🔔 Alertes : ON' : '🔕 Alertes : OFF'; });
+  ['notifBtn', 'notifBtnMob', 'notifBtnBias'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = S.notif ? '🔔 Alertes : ON' : '🔕 Alertes : OFF'; });
 }
+// Les alertes à l'écran et le son marchent partout ; la notification système s'ajoute si l'appareil l'autorise
 async function toggleNotif() {
-  if (S.notif) { S.notif = false; save(); renderNotifBtn(); toast('🔕 Alertes désactivées'); return; }
-  if (!('Notification' in window)) { toast('Alertes indisponibles ici : ajoute l\'app à l\'écran d\'accueil (Partager → Sur l\'écran d\'accueil), ouvre-la, puis réactive.', 6000); return; }
-  const p = await Notification.requestPermission();
-  S.notif = p === 'granted'; save(); renderNotifBtn();
-  if (S.notif) { toast('🔔 Alertes activées (app ouverte)'); tqNotify('TradeQuest', 'Alertes activées. Elles arrivent tant que l\'app est ouverte.', 'tq-test'); }
-  else toast('Permission refusée dans les réglages iOS');
+  S.notif = !S.notif; save(); renderNotifBtn(); renderBiasAlerts();
+  if (!S.notif) { toast('🔕 Alertes désactivées'); setWakeLock(); return; }
+  unlockSound(); setWakeLock(); toast('🔔 Alertes activées tant que l\'app est ouverte', 3000);
+  try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
 }
-let BIAS_PREV = null, BIAS_VOTES = null;
-function renderBiasLine() {
-  const el = document.getElementById('biasChg'); if (!el) return;
-  const b = S.biasLast;
-  el.textContent = b && b.d === pp(Date.now()).d ? `🧭 Dernier changement de biais : ${b.from} → ${b.to} à ${b.hm}` : '';
+
+/* --- ALERTE DE CHANGEMENT DE BIAIS ---
+   Alerte confirmée : à la clôture 15m, la règle des stratégies A et B. Pré-alerte : le prix passe de l'autre côté et y reste 20 s. */
+const BIAS_NAME = d => d > 0 ? 'Long' : d < 0 ? 'Short' : 'Neutre', BIAS_ICO = d => d > 0 ? '🟢' : d < 0 ? '🔴' : '⚪';
+let SND = null, WAKE = null, BIAS_LIVE = null, BIAS_PRE_SEEN = '';
+function unlockSound() {
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    if (!SND) { SND = new A(); SND.onstatechange = () => { try { renderBiasAlerts(); } catch (e) {} }; }
+    if (SND.state !== 'running') { const p = SND.resume(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) {}
 }
-function biasWatch(title, votes, lC, sC) {
-  const ico = e => e === 'long' ? '▲' : e === 'short' ? '▼' : '•';
-  const m = {}; (votes || []).forEach(v => { m[(v.cond || v.key || '?').replace(/^\d+\.\s*/, '').replace(/\s*\(.*$/, '')] = v.etat; });
-  if (BIAS_PREV === null) { BIAS_PREV = title; BIAS_VOTES = m; return; }
-  if (title === BIAS_PREV) { BIAS_VOTES = m; return; }
-  const flips = Object.keys(m).filter(k => BIAS_VOTES && BIAS_VOTES[k] !== m[k]).map(k => `${k} ${ico(BIAS_VOTES[k])}→${ico(m[k])}`);
-  S.biasLast = { from: BIAS_PREV, to: title, hm: pp(Date.now()).hm, d: pp(Date.now()).d }; save();
-  notifOnce('bias|' + title, `🧭 Biais ${BIAS_PREV} → ${title}`, `${lC}▲ ${sC}▼${flips.length ? ' · ' + flips.join(' · ') : ''}`, 5 * 60 * 1000, true);
-  BIAS_PREV = title; BIAS_VOTES = m; renderBiasLine();
+function playBiasSound(dir, soft) {
+  if (!SND || SND.state !== 'running') return;
+  const seq = soft ? [660] : dir > 0 ? [523, 659, 784, 1047] : dir < 0 ? [784, 622, 523, 392] : [587, 587], t0 = SND.currentTime + .03;
+  seq.forEach((hz, i) => {
+    const o = SND.createOscillator(), g = SND.createGain(), t = t0 + i * .19;
+    o.type = 'triangle'; o.frequency.value = hz;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(soft ? .2 : .55, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18);
+    o.connect(g); g.connect(SND.destination); o.start(t); o.stop(t + .2);
+  });
+}
+async function setWakeLock() {
+  try {
+    if (S.notif && S.biasWake && !document.hidden && 'wakeLock' in navigator) { if (!WAKE || WAKE.released) WAKE = await navigator.wakeLock.request('screen'); }
+    else if (WAKE) { const w = WAKE; WAKE = null; await w.release(); }
+  } catch (e) { WAKE = null; }
+}
+let bannerTmr;
+function biasBanner(cls, title, body, ms) {
+  const b = $('#biasBanner'); if (!b) return;
+  b.className = 'on ' + cls; b.innerHTML = `<b>${title}</b><span>${body}</span><i>Touche pour fermer</i>`;
+  clearTimeout(bannerTmr); if (ms) bannerTmr = setTimeout(() => { b.className = ''; }, ms);
+}
+function biasHoursNote(ts) {
+  const p = pp(ts), wd = new Date(p.d + 'T12:00:00Z').getUTCDay();
+  return wd === 0 || wd === 6 || p.m < 480 || p.m >= 1320 ? ' Hors horaires des stratégies A et B : pas d\'entrée.' : '';
+}
+function biasAlert(from, dir, end, late) {
+  const t = `${BIAS_ICO(dir)} Biais ${BIAS_NAME(from)} → ${BIAS_NAME(dir)}`;
+  const body = (late ? `Changé à ${pp(end).hm}, pendant que l'app était en pause.` : `Confirmé à la clôture 15m de ${pp(end).hm}.`) +
+    (dir ? ` Cherche seulement des ${BIAS_NAME(dir).toLowerCase()}s.` : ' Les 2 clés se contredisent : aucune nouvelle entrée.') + biasHoursNote(Date.now());
+  biasBanner(dir > 0 ? 'long' : dir < 0 ? 'short' : '', t, body, 0);
+  playBiasSound(dir, false);
+  tqNotify(t, body, 'biais|' + end, false);
+}
+// Compare la dernière clôture 15m connue à celle déjà vue, même après une pause de l'app
+function biasTick() {
+  const now = Date.now(), v = coreClosedBias(), K = K_15M;
+  if (!v || !v.hist || now < v.end + 2500) return;
+  if (now - v.end > 9e5 + 6e4 || K[K.length - 1].t + (K[1].t - K[0].t) <= now) return; // données pas à jour : on attend
+  const sym = btSym(), seen = S.biasSeen;
+  if (!seen || seen.sym !== sym || seen.end > v.end || now - seen.end > 864e5) { S.biasSeen = { sym, end: v.end, dir: v.dir }; save(); renderBiasAlerts(); return; }
+  if (seen.end >= v.end) return;
+  let d = seen.dir; const ch = [];
+  v.hist.forEach(h => { if (h.end > seen.end && h.dir !== d) { ch.push({ from: d, dir: h.dir, end: h.end, sym }); d = h.dir; } });
+  S.biasSeen = { sym, end: v.end, dir: v.dir };
+  if (ch.length) S.biasLog = ch.slice().reverse().concat(Array.isArray(S.biasLog) ? S.biasLog : []).slice(0, 12);
+  save(); renderBiasAlerts();
+  if (!ch.length || !S.notif) return;
+  const z = ch[ch.length - 1];
+  if (z.dir === seen.dir && ch.length > 1 && now - z.end > 18e4) return; // aller-retour pendant la pause : visible dans la liste
+  biasAlert(now - z.end > 18e4 ? seen.dir : z.from, z.dir, z.end, now - z.end > 18e4);
+}
+// Biais « à l'instant T », avant la clôture
+function biasLive(dir, ready) {
+  const now = Date.now();
+  if (!ready) { BIAS_LIVE = null; return; }
+  if (!BIAS_LIVE || BIAS_LIVE.dir !== dir) BIAS_LIVE = { dir, ts: now };
+}
+function biasPreTick() {
+  const v = coreClosedBias(), now = Date.now();
+  if (!S.notif || S.biasPre === false || !BIAS_LIVE || !v || BIAS_LIVE.dir === v.dir || now - BIAS_LIVE.ts < 20000) return;
+  if (S.connMode === 'ws' && now - (WS_STATE.lastMsgTs || 0) > 15000) return;
+  const end = v.end + 9e5, left = end - now, key = end + '|' + BIAS_LIVE.dir;
+  if (left < 15000 || left > 9e5 || BIAS_PRE_SEEN === key) return;
+  BIAS_PRE_SEEN = key;
+  const t = `🟠 Le biais passe ${BIAS_NAME(BIAS_LIVE.dir)}`, body = `Pas encore confirmé (clôture 15m : ${BIAS_NAME(v.dir)}). Attends la clôture de ${pp(end).hm}.`;
+  biasBanner('pre', t, body, 20000); playBiasSound(0, true); tqNotify(t, body, 'biaispre|' + key, true);
+}
+function renderBiasAlerts() {
+  const n = $('#biasAlertNote'); if (!n) return;
+  $('#biasPreChk').checked = S.biasPre !== false; $('#biasWakeChk').checked = !!S.biasWake;
+  $('#biasWakeChk').disabled = !('wakeLock' in navigator);
+  n.innerHTML = !S.notif ? 'Active les alertes pour avoir une bannière et un son à chaque changement.'
+    : (SND && SND.state === 'running' ? '🔊 Son prêt.' : '🔇 Touche l\'écran une fois pour activer le son.') + ' <b>Marche tant que TradeQuest est ouvert à l\'écran.</b> Si le téléphone est verrouillé, tu verras le changement en revenant.';
+  const L = (Array.isArray(S.biasLog) ? S.biasLog : []).filter(x => x.sym === btSym()).slice(0, 5);
+  $('#biasLog').innerHTML = L.length ? L.map(x => `<div><span>${pp(x.end).dm || pp(x.end).d.slice(8) + '/' + pp(x.end).d.slice(5, 7)} ${pp(x.end).hm}</span><b>${BIAS_NAME(x.from)} → ${BIAS_ICO(x.dir)} ${BIAS_NAME(x.dir)}</b></div>`).join('') : '<div><span>Aucun changement vu pour l\'instant</span></div>';
+}
+function initBiasAlerts() {
+  $('#notifBtnBias').onclick = toggleNotif;
+  $('#biasTestBtn').onclick = () => { unlockSound(); setTimeout(() => { biasBanner('long', '🟢 Test : Biais Short → Long', 'Voilà à quoi ressemble une alerte. Pas de son ? Désactive le mode silencieux de l\'iPhone et monte le volume.', 0); playBiasSound(1, false); tqNotify('🟢 Test : Biais Short → Long', 'Ceci est un test.', 'biais-test', false); }, 150); };
+  $('#biasPreChk').onchange = e => { S.biasPre = e.target.checked; save(); };
+  $('#biasWakeChk').onchange = e => { S.biasWake = e.target.checked; save(); setWakeLock(); if (S.biasWake && !S.notif) toast('Active aussi les alertes', 2500); };
+  $('#biasBanner').onclick = () => { $('#biasBanner').className = ''; };
+  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { if (S.notif) { if (!SND || SND.state !== 'running') unlockSound(); setWakeLock(); } }, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setWakeLock(); });
+  setInterval(() => { try { biasTick(); biasPreTick(); } catch (e) {} }, 1000);
+  renderNotifBtn(); renderBiasAlerts();
 }
 
 /* --- STRATÉGIE A EN DIRECT ---
@@ -4051,7 +4159,9 @@ function coreClosedBias() {
     if (dir != null) {
       let since = K[e].t + dt;
       for (let i = e - 1; i >= s; i--) { if ((K[i].t + dt) % 9e5) continue; if (at(i) !== dir) break; since = K[i].t + dt; }
-      v = { dir, end: K[e].t + dt, since };
+      const hist = []; // biais à chaque clôture 15m du jour
+      for (let i = s; i <= e; i++) { if ((K[i].t + dt) % 9e5) continue; const d = at(i); if (d != null) hist.push({ end: K[i].t + dt, dir: d }); }
+      v = { dir, end: K[e].t + dt, since, hist };
     }
   }
   CORE_CACHE = { key, v };
@@ -4093,6 +4203,7 @@ function renderCoreBias(votes, px) {
   const open = !we && now.m >= 480 && now.m < 1320;
   row('Entrées 8h–22h, lun–ven', open ? 'ouvertes jusqu’à 22h' : we || (wd === 5 && now.m >= 1320) ? 'fermées · lundi 8h' : now.m < 480 ? 'fermées · 8h' : 'fermées · demain 8h', open ? 'var(--good)' : 'var(--warn)');
   $('#coreInfo').innerHTML = rows.join('');
+  biasLive(dir, ready);
   return { dir, title, votes: cv };
 }
 
@@ -4108,7 +4219,6 @@ function renderResult(res) {
 
   // Colonne droite : biais principal (SMA 200 30m + Jour de Paris), puis contexte
   const core = renderCoreBias(votes, px);
-  biasWatch(core.title, core.votes, core.votes.filter(v => v.etat === 'long').length, core.votes.filter(v => v.etat === 'short').length);
   renderCompactRing(votes);
   $('#ctxScore').textContent = `${lC > sC ? 'Long' : sC > lC ? 'Short' : 'Neutre'} ${Math.max(lC, sC)}/5 (min ${minReq})`;
 
@@ -4142,7 +4252,7 @@ function renderResult(res) {
 
 /* --- HUD --- */
 function renderHUD() {
-  try { renderNotifBtn(); renderBiasLine(); } catch (e) {}
+  try { renderNotifBtn(); renderBiasAlerts(); } catch (e) {}
   $('#edgeToggle').checked = !!S.edge;
   $$('#tfPills .tf-btn').forEach(b => b.classList.toggle('on', b.getAttribute('data-tf') === (S.tf || '15m')));
 }
@@ -6238,7 +6348,7 @@ if ($('#mobMenuBtn')) {
 }
 if ($('#notifBtn')) $('#notifBtn').onclick = toggleNotif;
 if ($('#notifBtnMob')) $('#notifBtnMob').onclick = toggleNotif;
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+initBiasAlerts();
 if ($('#openGlossaryBtnMob')) $('#openGlossaryBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#glossaryModal').classList.add('open'); };
 if ($('#openAiModalBtnMob')) $('#openAiModalBtnMob').onclick = () => { $('#mobTopDrawer').classList.remove('open'); $('#aiModal').classList.add('open'); };
 if ($('#mobToggleConnBtn')) {
